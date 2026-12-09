@@ -188,53 +188,78 @@ def build_duckdb_views(con: duckdb.DuckDBPyConnection, root: Path) -> None:
     )
 
     # 4. NOAA Storm Events (49 file .csv.gz, strict_mode=false để xử lý dấu ngoặc kép năm 1997)
-    # Lọc CZ_TYPE = 'C', chuẩn hóa 5-digit county_fips, tổng hợp theo (county_fips, event_year)
+    # Phương án B:
+    #   - CZ_TYPE = 'C' (cấp hạt): lũ nội địa & mưa lớn (Flash Flood, Flood, Heavy Rain)
+    #   - CZ_TYPE = 'Z' (cấp bang, STATE_FIPS): bão nhiệt đới, ngập ven biển & nước dâng (Tropical/Hurricane/Coastal Flood/Storm Surge)
     con.execute(
         f"""
+        CREATE OR REPLACE TABLE t_noaa_raw_parsed AS
+        SELECT
+            YEAR::INTEGER AS event_year,
+            CZ_TYPE,
+            LPAD(CAST(STATE_FIPS AS VARCHAR), 2, '0') AS state_fips,
+            LPAD(CAST(STATE_FIPS AS VARCHAR), 2, '0') || LPAD(CAST(CZ_FIPS AS VARCHAR), 3, '0') AS county_fips,
+            EVENT_TYPE,
+            -- Parse hậu tố K/M/B trong DAMAGE_PROPERTY thành USD danh nghĩa
+            CASE
+                WHEN DAMAGE_PROPERTY IS NULL OR TRIM(CAST(DAMAGE_PROPERTY AS VARCHAR)) = '' THEN 0.0
+                WHEN UPPER(RIGHT(TRIM(CAST(DAMAGE_PROPERTY AS VARCHAR)), 1)) = 'K'
+                    THEN COALESCE(TRY_CAST(LEFT(TRIM(CAST(DAMAGE_PROPERTY AS VARCHAR)), LENGTH(TRIM(CAST(DAMAGE_PROPERTY AS VARCHAR))) - 1) AS DOUBLE), 0.0) * 1e3
+                WHEN UPPER(RIGHT(TRIM(CAST(DAMAGE_PROPERTY AS VARCHAR)), 1)) = 'M'
+                    THEN COALESCE(TRY_CAST(LEFT(TRIM(CAST(DAMAGE_PROPERTY AS VARCHAR)), LENGTH(TRIM(CAST(DAMAGE_PROPERTY AS VARCHAR))) - 1) AS DOUBLE), 0.0) * 1e6
+                WHEN UPPER(RIGHT(TRIM(CAST(DAMAGE_PROPERTY AS VARCHAR)), 1)) = 'B'
+                    THEN COALESCE(TRY_CAST(LEFT(TRIM(CAST(DAMAGE_PROPERTY AS VARCHAR)), LENGTH(TRIM(CAST(DAMAGE_PROPERTY AS VARCHAR))) - 1) AS DOUBLE), 0.0) * 1e9
+                ELSE COALESCE(TRY_CAST(TRIM(CAST(DAMAGE_PROPERTY AS VARCHAR)) AS DOUBLE), 0.0)
+            END AS dmg_prop_usd
+        FROM read_csv_auto('{noaa_glob}', union_by_name=true, strict_mode=false)
+        WHERE STATE_FIPS IS NOT NULL
+          AND CZ_FIPS IS NOT NULL
+          AND CZ_TYPE IN ('C', 'Z')
+          AND YEAR BETWEEN 2010 AND 2025
+        """
+    )
+
+    con.execute(
+        """
         CREATE OR REPLACE TABLE t_noaa_county_year AS
-        WITH parsed AS (
-            SELECT
-                YEAR::INTEGER AS event_year,
-                LPAD(CAST(STATE_FIPS AS VARCHAR), 2, '0') || LPAD(CAST(CZ_FIPS AS VARCHAR), 3, '0') AS county_fips,
-                EVENT_TYPE,
-                -- Parse hậu tố K/M/B trong DAMAGE_PROPERTY thành USD danh nghĩa
-                CASE
-                    WHEN DAMAGE_PROPERTY IS NULL OR TRIM(CAST(DAMAGE_PROPERTY AS VARCHAR)) = '' THEN 0.0
-                    WHEN UPPER(RIGHT(TRIM(CAST(DAMAGE_PROPERTY AS VARCHAR)), 1)) = 'K'
-                        THEN COALESCE(TRY_CAST(LEFT(TRIM(CAST(DAMAGE_PROPERTY AS VARCHAR)), LENGTH(TRIM(CAST(DAMAGE_PROPERTY AS VARCHAR))) - 1) AS DOUBLE), 0.0) * 1e3
-                    WHEN UPPER(RIGHT(TRIM(CAST(DAMAGE_PROPERTY AS VARCHAR)), 1)) = 'M'
-                        THEN COALESCE(TRY_CAST(LEFT(TRIM(CAST(DAMAGE_PROPERTY AS VARCHAR)), LENGTH(TRIM(CAST(DAMAGE_PROPERTY AS VARCHAR))) - 1) AS DOUBLE), 0.0) * 1e6
-                    WHEN UPPER(RIGHT(TRIM(CAST(DAMAGE_PROPERTY AS VARCHAR)), 1)) = 'B'
-                        THEN COALESCE(TRY_CAST(LEFT(TRIM(CAST(DAMAGE_PROPERTY AS VARCHAR)), LENGTH(TRIM(CAST(DAMAGE_PROPERTY AS VARCHAR))) - 1) AS DOUBLE), 0.0) * 1e9
-                    ELSE COALESCE(TRY_CAST(TRIM(CAST(DAMAGE_PROPERTY AS VARCHAR)) AS DOUBLE), 0.0)
-                END AS dmg_prop_usd
-            FROM read_csv_auto('{noaa_glob}', union_by_name=true, strict_mode=false)
-            WHERE CZ_TYPE = 'C'
-              AND STATE_FIPS IS NOT NULL
-              AND CZ_FIPS IS NOT NULL
-              AND YEAR BETWEEN 2010 AND 2025
-        )
         SELECT
             county_fips,
             event_year,
             COUNT(*) AS noaa_total_events,
             SUM(CASE WHEN lower(EVENT_TYPE) LIKE '%flood%' THEN 1 ELSE 0 END) AS noaa_flood_events,
-            SUM(CASE WHEN lower(EVENT_TYPE) LIKE '%hurricane%'
-                       OR lower(EVENT_TYPE) LIKE '%tropical%'
-                       OR lower(EVENT_TYPE) LIKE '%surge%' THEN 1 ELSE 0 END) AS noaa_tropical_surge_events,
             SUM(CASE WHEN lower(EVENT_TYPE) LIKE '%heavy rain%' THEN 1 ELSE 0 END) AS noaa_heavy_rain_events,
             SUM(dmg_prop_usd) AS noaa_damage_property_usd,
             SUM(CASE WHEN lower(EVENT_TYPE) LIKE '%flood%'
-                       OR lower(EVENT_TYPE) LIKE '%hurricane%'
-                       OR lower(EVENT_TYPE) LIKE '%tropical%'
-                       OR lower(EVENT_TYPE) LIKE '%surge%'
                        OR lower(EVENT_TYPE) LIKE '%heavy rain%' THEN dmg_prop_usd ELSE 0.0 END) AS noaa_hydro_damage_usd
-        FROM parsed
+        FROM t_noaa_raw_parsed
+        WHERE CZ_TYPE = 'C'
         GROUP BY 1, 2
         """
     )
 
-    # 5. Bảng trượt 5 năm hoàn toàn trước yearOfLoss: [yearOfLoss - 5, yearOfLoss - 1]
+    con.execute(
+        """
+        CREATE OR REPLACE TABLE t_noaa_state_zone_year AS
+        SELECT
+            state_fips,
+            event_year,
+            SUM(CASE WHEN lower(EVENT_TYPE) LIKE '%hurricane%'
+                       OR lower(EVENT_TYPE) LIKE '%tropical%' THEN 1 ELSE 0 END) AS noaa_state_tropical_events,
+            SUM(CASE WHEN lower(EVENT_TYPE) LIKE '%coastal flood%'
+                       OR lower(EVENT_TYPE) LIKE '%lakeshore flood%'
+                       OR lower(EVENT_TYPE) LIKE '%surge%' THEN 1 ELSE 0 END) AS noaa_state_coastal_surge_events,
+            SUM(CASE WHEN lower(EVENT_TYPE) LIKE '%hurricane%'
+                       OR lower(EVENT_TYPE) LIKE '%tropical%'
+                       OR lower(EVENT_TYPE) LIKE '%coastal flood%'
+                       OR lower(EVENT_TYPE) LIKE '%lakeshore flood%'
+                       OR lower(EVENT_TYPE) LIKE '%surge%' THEN dmg_prop_usd ELSE 0.0 END) AS noaa_state_zone_hydro_damage_usd
+        FROM t_noaa_raw_parsed
+        WHERE CZ_TYPE = 'Z'
+        GROUP BY 1, 2
+        """
+    )
+
+    # 5a. Bảng trượt 5 năm hoàn toàn trước yearOfLoss cấp hạt (CZ_TYPE = 'C')
     con.execute(
         """
         CREATE OR REPLACE TABLE t_noaa_5yr_lag AS
@@ -254,15 +279,44 @@ def build_duckdb_views(con: duckdb.DuckDBPyConnection, root: Path) -> None:
             g.target_year AS yearOfLoss,
             COALESCE(SUM(n.noaa_total_events), 0)::BIGINT AS noaa_5yr_total_events,
             COALESCE(SUM(n.noaa_flood_events), 0)::BIGINT AS noaa_5yr_flood_events,
-            COALESCE(SUM(n.noaa_tropical_surge_events), 0)::BIGINT AS noaa_5yr_tropical_surge_events,
             COALESCE(SUM(n.noaa_heavy_rain_events), 0)::BIGINT AS noaa_5yr_heavy_rain_events,
             COALESCE(SUM(n.noaa_damage_property_usd), 0.0) AS noaa_5yr_damage_property_usd,
             COALESCE(SUM(n.noaa_hydro_damage_usd), 0.0) AS noaa_5yr_hydro_damage_usd,
-            COUNT(DISTINCT CASE WHEN (n.noaa_flood_events + n.noaa_tropical_surge_events + n.noaa_heavy_rain_events) > 0 THEN n.event_year END)::INTEGER AS noaa_5yr_hydro_active_years
+            COUNT(DISTINCT CASE WHEN (n.noaa_flood_events + n.noaa_heavy_rain_events) > 0 THEN n.event_year END)::INTEGER AS noaa_5yr_hydro_active_years
         FROM grid g
         LEFT JOIN t_noaa_county_year n
             ON g.county_fips = n.county_fips
            AND n.event_year BETWEEN (g.target_year - 5) AND (g.target_year - 1)
+        GROUP BY 1, 2
+        """
+    )
+
+    # 5b. Bảng trượt 5 năm hoàn toàn trước yearOfLoss cấp bang cho bão/ngập ven biển (CZ_TYPE = 'Z')
+    con.execute(
+        """
+        CREATE OR REPLACE TABLE t_noaa_state_5yr_lag AS
+        WITH target_years AS (
+            SELECT UNNEST(RANGE(2015, 2026)) AS target_year
+        ),
+        all_states AS (
+            SELECT DISTINCT state_fips FROM t_noaa_state_zone_year
+        ),
+        grid AS (
+            SELECT s.state_fips, y.target_year
+            FROM all_states s
+            CROSS JOIN target_years y
+        )
+        SELECT
+            g.state_fips,
+            g.target_year AS yearOfLoss,
+            COALESCE(SUM(z.noaa_state_tropical_events), 0)::BIGINT AS noaa_state_5yr_tropical_events,
+            COALESCE(SUM(z.noaa_state_coastal_surge_events), 0)::BIGINT AS noaa_state_5yr_coastal_surge_events,
+            COALESCE(SUM(z.noaa_state_zone_hydro_damage_usd), 0.0) AS noaa_state_5yr_zone_hydro_damage_usd,
+            COUNT(DISTINCT CASE WHEN (z.noaa_state_tropical_events + z.noaa_state_coastal_surge_events) > 0 THEN z.event_year END)::INTEGER AS noaa_state_5yr_tropical_active_years
+        FROM grid g
+        LEFT JOIN t_noaa_state_zone_year z
+            ON g.state_fips = z.state_fips
+           AND z.event_year BETWEEN (g.target_year - 5) AND (g.target_year - 1)
         GROUP BY 1, 2
         """
     )
@@ -497,11 +551,11 @@ def build_master_and_join_audit(con: duckdb.DuckDBPyConnection, output_parquet: 
             n.age_days_at_snap,
             n.county_fips,
             n.state,
-            -- Split 4 tầng (SPEC.md FRT-03)
+            -- Split 4 tầng (Phương án 1: Train -> Validation -> Calibration -> Test)
             CASE
                 WHEN n.yearOfLoss BETWEEN 2015 AND 2019 THEN 'train'
-                WHEN n.yearOfLoss = 2020 THEN 'calibration'
-                WHEN n.yearOfLoss BETWEEN 2021 AND 2022 THEN 'validation'
+                WHEN n.yearOfLoss = 2020 THEN 'validation'
+                WHEN n.yearOfLoss BETWEEN 2021 AND 2022 THEN 'calibration'
                 WHEN n.yearOfLoss BETWEEN 2023 AND 2024 THEN 'test'
             END AS split_4way,
 
@@ -572,15 +626,19 @@ def build_master_and_join_audit(con: duckdb.DuckDBPyConnection, output_parquet: 
             s.svi_rpl_theme4,
             s.svi_rpl_themes,
 
-            -- NOAA Storm Events 5 năm trước yearOfLoss (LEFT JOIN, không có sự kiện = 0)
+            -- NOAA Storm Events 5 năm trước yearOfLoss (Phương án B: CZ_TYPE='C' hạt + CZ_TYPE='Z' bang)
             (noa.county_fips IS NOT NULL) AS flag_noaa_county_in_hist,
             COALESCE(noa.noaa_5yr_total_events, 0) AS noaa_5yr_total_events,
             COALESCE(noa.noaa_5yr_flood_events, 0) AS noaa_5yr_flood_events,
-            COALESCE(noa.noaa_5yr_tropical_surge_events, 0) AS noaa_5yr_tropical_surge_events,
             COALESCE(noa.noaa_5yr_heavy_rain_events, 0) AS noaa_5yr_heavy_rain_events,
             COALESCE(noa.noaa_5yr_damage_property_usd, 0.0) AS noaa_5yr_damage_property_usd,
             COALESCE(noa.noaa_5yr_hydro_damage_usd, 0.0) AS noaa_5yr_hydro_damage_usd,
-            COALESCE(noa.noaa_5yr_hydro_active_years, 0) AS noaa_5yr_hydro_active_years
+            COALESCE(noa.noaa_5yr_hydro_active_years, 0) AS noaa_5yr_hydro_active_years,
+            (noa_st.state_fips IS NOT NULL) AS flag_noaa_state_in_hist,
+            COALESCE(noa_st.noaa_state_5yr_tropical_events, 0) AS noaa_state_5yr_tropical_events,
+            COALESCE(noa_st.noaa_state_5yr_coastal_surge_events, 0) AS noaa_state_5yr_coastal_surge_events,
+            COALESCE(noa_st.noaa_state_5yr_zone_hydro_damage_usd, 0.0) AS noaa_state_5yr_zone_hydro_damage_usd,
+            COALESCE(noa_st.noaa_state_5yr_tropical_active_years, 0) AS noaa_state_5yr_tropical_active_years
 
         FROM v_nfip_raw n
         JOIN cpi_u_tbl c
@@ -591,6 +649,9 @@ def build_master_and_join_audit(con: duckdb.DuckDBPyConnection, output_parquet: 
         LEFT JOIN t_noaa_5yr_lag noa
             ON n.county_fips = noa.county_fips
            AND n.yearOfLoss = noa.yearOfLoss
+        LEFT JOIN t_noaa_state_5yr_lag noa_st
+            ON LEFT(n.county_fips, 2) = noa_st.state_fips
+           AND n.yearOfLoss = noa_st.yearOfLoss
         WHERE n.yearOfLoss >= {STUDY_START_YEAR}
           AND n.loss_date <= DATE '{CUTOFF_DATE_RECOMMENDED}'
           AND n.core_net_loss_nom > 0.0
@@ -658,8 +719,9 @@ def build_master_and_join_audit(con: duckdb.DuckDBPyConnection, output_parquet: 
             COUNT(DISTINCT CASE WHEN flag_svi_matched THEN county_fips END) AS n_svi_matched_counties,
             ROUND(100.0 * COUNT(DISTINCT CASE WHEN flag_svi_matched THEN county_fips END) / NULLIF(COUNT(DISTINCT county_fips), 0), 2) AS pct_svi_matched_counties,
             ROUND(100.0 * AVG(CASE WHEN flag_noaa_county_in_hist THEN 1.0 ELSE 0.0 END), 2) AS pct_noaa_county_matched,
-            ROUND(100.0 * AVG(CASE WHEN noaa_5yr_total_events > 0 THEN 1.0 ELSE 0.0 END), 2) AS pct_noaa_5yr_gt0_events,
-            ROUND(100.0 * AVG(CASE WHEN (noaa_5yr_flood_events + noaa_5yr_tropical_surge_events + noaa_5yr_heavy_rain_events) > 0 THEN 1.0 ELSE 0.0 END), 2) AS pct_noaa_5yr_gt0_hydro
+            ROUND(100.0 * AVG(CASE WHEN (noaa_5yr_flood_events + noaa_5yr_heavy_rain_events) > 0 THEN 1.0 ELSE 0.0 END), 2) AS pct_noaa_cnty_5yr_gt0_hydro,
+            ROUND(100.0 * AVG(CASE WHEN flag_noaa_state_in_hist THEN 1.0 ELSE 0.0 END), 2) AS pct_noaa_state_matched,
+            ROUND(100.0 * AVG(CASE WHEN (noaa_state_5yr_tropical_events + noaa_state_5yr_coastal_surge_events) > 0 THEN 1.0 ELSE 0.0 END), 2) AS pct_noaa_state_5yr_gt0_trop_surge
         FROM t_flood_master_clean
         GROUP BY 1
         UNION ALL
@@ -672,8 +734,9 @@ def build_master_and_join_audit(con: duckdb.DuckDBPyConnection, output_parquet: 
             COUNT(DISTINCT CASE WHEN flag_svi_matched THEN county_fips END),
             ROUND(100.0 * COUNT(DISTINCT CASE WHEN flag_svi_matched THEN county_fips END) / NULLIF(COUNT(DISTINCT county_fips), 0), 2),
             ROUND(100.0 * AVG(CASE WHEN flag_noaa_county_in_hist THEN 1.0 ELSE 0.0 END), 2),
-            ROUND(100.0 * AVG(CASE WHEN noaa_5yr_total_events > 0 THEN 1.0 ELSE 0.0 END), 2),
-            ROUND(100.0 * AVG(CASE WHEN (noaa_5yr_flood_events + noaa_5yr_tropical_surge_events + noaa_5yr_heavy_rain_events) > 0 THEN 1.0 ELSE 0.0 END), 2)
+            ROUND(100.0 * AVG(CASE WHEN (noaa_5yr_flood_events + noaa_5yr_heavy_rain_events) > 0 THEN 1.0 ELSE 0.0 END), 2),
+            ROUND(100.0 * AVG(CASE WHEN flag_noaa_state_in_hist THEN 1.0 ELSE 0.0 END), 2),
+            ROUND(100.0 * AVG(CASE WHEN (noaa_state_5yr_tropical_events + noaa_state_5yr_coastal_surge_events) > 0 THEN 1.0 ELSE 0.0 END), 2)
         FROM t_flood_master_clean
         ORDER BY 1
         """
@@ -738,7 +801,7 @@ def build_master_and_join_audit(con: duckdb.DuckDBPyConnection, output_parquet: 
         FROM labeled
         GROUP BY 1, 2
         ORDER BY
-            CASE split_4way WHEN 'train' THEN 1 WHEN 'calibration' THEN 2 WHEN 'validation' THEN 3 ELSE 4 END,
+            CASE split_4way WHEN 'train' THEN 1 WHEN 'validation' THEN 2 WHEN 'calibration' THEN 3 ELSE 4 END,
             tier_county_quantile
         """
     ).fetchdf()
@@ -823,7 +886,7 @@ def build_master_and_join_audit(con: duckdb.DuckDBPyConnection, output_parquet: 
             SUM(CASE WHEN total_limit_real_2020 <= 0 OR total_limit_real_2020 IS NULL THEN 1 ELSE 0 END)::BIGINT
         FROM t_flood_master_clean
         ORDER BY
-            CASE split_4way WHEN 'train' THEN 1 WHEN 'calibration' THEN 2 WHEN 'validation' THEN 3 WHEN 'test' THEN 4 ELSE 5 END
+            CASE split_4way WHEN 'train' THEN 1 WHEN 'validation' THEN 2 WHEN 'calibration' THEN 3 WHEN 'test' THEN 4 ELSE 5 END
         """
     ).fetchdf()
 
@@ -912,9 +975,11 @@ def write_audit_markdown(
      - Áp dụng mốc cắt cứng `dateOfLoss <= 2024-12-05` (không lọc đơn lẻ từng dòng chưa đóng trong cùng quý để tránh *settlement-speed selection bias*) chỉ loại **{int(dec_a['n_2024_dropped_raw']):,} dòng ({dec_a['pct_2024_dropped']:.2f}%)** của năm 2024 và giữ lại trọn vẹn 2 siêu bão lớn **Helene (09/2024)** và **Milton (10/2024)** trong `Final Test` (`2023–2024`).
 3. **Tỷ lệ khớp 3 nguồn (`OpenFEMA ⋈ CDC SVI ⋈ NOAA 5-yr`):**
    - **OpenFEMA ⋈ CDC SVI (Release-Aligned):** Khớp **{jm_all['pct_svi_matched_claims']:.2f}%** số hồ sơ (`{int(jm_all['n_svi_matched_claims']):,} / {int(jm_all['n_claims']):,}`) và **{jm_all['pct_svi_matched_counties']:.2f}%** số hạt duy nhất. Các dòng không khớp chủ yếu là vùng lãnh thổ ngoài 50 bang (`PR`, `VI`, `GU`) hoặc các hạt đổi mã FIPS (`CT` planning regions 2022, `SD`/`AK`).
-   - **OpenFEMA ⋈ NOAA Storm Events (`CZ_TYPE = 'C'`, 5 năm trước `yearOfLoss`):** **{jm_all['pct_noaa_county_matched']:.2f}%** hồ sơ thuộc các hạt có mặt trong lịch sử NOAA và **{jm_all['pct_noaa_5yr_gt0_hydro']:.2f}%** có ít nhất 1 sự kiện lũ/bão/mưa lớn trong 5 năm trước tổn thất (phần còn lại điền `0` qua `LEFT JOIN`).
-4. **Cảnh báo cỡ mẫu tầng `Sparse` ở `Calibration (2020)` (`SPEC.md` §5.3.3):**
-   - Theo định nghĩa phân vị hạt (`county-quantile` $P_{{50}}/P_{{95}}$ fit trên `Train`), tổng số claim nhóm `Sparse` (+ unseen county) trên tập `Calibration (2020)` là **`{cal_sparse_total:,}` mẫu** ({'đủ ngưỡng $\\ge 200$ mẫu' if cal_sparse_total >= 200 else 'NHỎ HƠN 200 mẫu — cần cân nhắc đổi sang claim-volume quantile theo SPEC.md §5.3.3'}).
+   - **OpenFEMA ⋈ NOAA Storm Events (Phương án B — 5 năm trước `yearOfLoss`):**
+     - **Cấp hạt (`CZ_TYPE = 'C'` — lũ nội địa & mưa lớn):** **{jm_all['pct_noaa_county_matched']:.2f}%** hồ sơ thuộc hạt có trong lịch sử NOAA và **{jm_all['pct_noaa_cnty_5yr_gt0_hydro']:.2f}%** có sự kiện `Flood/Flash Flood/Heavy Rain` 5 năm trước.
+     - **Cấp bang (`CZ_TYPE = 'Z'` — bão nhiệt đới, ngập ven biển & nước dâng):** **{jm_all['pct_noaa_state_matched']:.2f}%** hồ sơ thuộc bang có trong lịch sử Zone NOAA và **{jm_all['pct_noaa_state_5yr_gt0_trop_surge']:.2f}%** có sự kiện `Hurricane/Tropical/Coastal Flood/Storm Surge` 5 năm trước.
+4. **Cỡ mẫu tầng `Sparse` ở `Calibration (2021–2022)` (`SPEC.md` §5.3.3):**
+   - Theo định nghĩa phân vị hạt (`county-quantile` $P_{{50}}/P_{{95}}$ fit trên `Train`), tổng số claim nhóm `Sparse` (+ unseen county) trên tập `Calibration (2021–2022)` là **`{cal_sparse_total:,}` mẫu** ({'đủ ngưỡng $\\ge 200$ mẫu' if cal_sparse_total >= 200 else 'NHỎ HƠN 200 mẫu — cần cân nhắc đổi sang claim-volume quantile theo SPEC.md §5.3.3'}).
 
 ---
 

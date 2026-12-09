@@ -1,13 +1,13 @@
 # Sprint 3 Log — Khung dự đoán Conformal (RQ1) & Kiểm chứng SHAP 20 Seed (RQ2)
 
-**Thời gian:** Tuần 3 | **Tham chiếu:** [`Ke_hoach_Flood_Insurance_v4.1.docx`](../Ke_hoach_Flood_Insurance_v4.1.docx) (Phần 4 — Sprint 3)  
+**Thời gian:** Tuần 3 | **Tham chiếu:** [`Ke_hoach_Flood_Insurance_v4.2.docx`](../Ke_hoach_Flood_Insurance_v4.2.docx) (Phần 4 — Sprint 3)  
 **Trạng thái:** **Chưa bắt đầu** *(phụ thuộc Gate 2)*
 
 ---
 
 ## 1. Lưu ý đầu vào kế thừa từ Gate 1
-- **Bảo vệ khi cắt trần hạn mức (`SPEC.md` §7.1):** Trong `flood_master_clean.parquet` có **7 hồ sơ** (`6` ở `Train`, `1` ở `Validation`) có `total_limit_real_2020 = 0` dù chi trả dương → khi áp dụng cắt cận trên $\min(\text{Upper}_i, \text{Limit}_i)$, **chỉ cắt khi `total_limit_real_2020 > 0`**.
-- **Cỡ mẫu tầng `Sparse` ở `Calibration (2020)`:** Có **6,372 mẫu** (đủ $\ge 200$ mẫu), vẫn giữ logic `fallback = true` nếu kiểm định ở cấp nhóm nhỏ hơn bị $< 200$.
+- **Bảo vệ khi cắt trần hạn mức (`SPEC.md` §7.1):** Trong `flood_master_clean.parquet` có **7 hồ sơ** (`6` ở `Train`, `1` ở `Calibration`) có `total_limit_real_2020 = 0` dù chi trả dương → khi áp dụng cắt cận trên $\min(\text{Upper}_i, \text{Limit}_i)$, **chỉ cắt khi `total_limit_real_2020 > 0`**.
+- **Cỡ mẫu tầng `Sparse` ở `Calibration (2021–2022)`:** Có **17,695 mẫu** (đủ $\ge 200$ mẫu), vẫn giữ logic `fallback = true` nếu kiểm định ở cấp nhóm nhỏ hơn bị $< 200$.
 
 ---
 

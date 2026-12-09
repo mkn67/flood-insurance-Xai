@@ -167,15 +167,10 @@ Không gộp chung ~22,88% dòng bất thường vào một nhãn duy nhất. Ph
 ### 5.1. Chuẩn hóa khóa địa lý
 
 - **OpenFEMA:** `county_fips = LPAD(CAST(countyCode AS VARCHAR), 5, '0')`. Loại và ghi nhận tỷ lệ thiếu `countyCode`.
-- **NOAA:** Lọc cứng `CZ_TYPE = 'C'`, ghép bằng:
-
-```sql
-county_fips =
-    LPAD(CAST(STATE_FIPS AS VARCHAR), 2, '0')
-    || LPAD(CAST(CZ_FIPS AS VARCHAR), 3, '0')
-```
-
-Chỉ tổng hợp trong cửa sổ **5 năm hoàn toàn trước `yearOfLoss`**, tức từ `yearOfLoss - 5` đến `yearOfLoss - 1`.
+- **NOAA (Phương án B — đầy đủ nội địa & bão ven biển):**
+  - Cấp hạt (`CZ_TYPE = 'C'`): lũ nội địa & mưa lớn (`Flash Flood`, `Flood`, `Heavy Rain`), ghép bằng `county_fips = LPAD(CAST(STATE_FIPS AS VARCHAR), 2, '0') || LPAD(CAST(CZ_FIPS AS VARCHAR), 3, '0')`.
+  - Cấp bang (`CZ_TYPE = 'Z'`): bão nhiệt đới, ngập ven biển & nước dâng (`Hurricane/Tropical/Coastal Flood/Storm Surge`, do 99,9%–100% các bản ghi này nằm ở `'Z'`), ghép bằng `state_fips = LPAD(CAST(STATE_FIPS AS VARCHAR), 2, '0')`.
+  - Đọc với `strict_mode=false` (do file 1997 có dấu ngoặc kép chưa escape) và chỉ tổng hợp trong cửa sổ **5 năm hoàn toàn trước `yearOfLoss`** (`yearOfLoss - 5` đến `yearOfLoss - 1`).
 
 - **CDC SVI:** Dùng cột `FIPS` trên mọi mốc và chuẩn hóa thành `LPAD(CAST(FIPS AS VARCHAR), 5, '0')`. Chuyển `-999` thành `NULL`. Loại hạt có `E_HU <= 0` hoặc `NULL` khỏi phép tính mật độ.
 
@@ -204,17 +199,11 @@ Do snapshot `asOfDate = 2025-06-03`, phải xuất báo cáo Gate 1 trước khi
    - *Định nghĩa trưởng thành:* Với snapshot $T_{\text{snap}} = \max(\text{asOfDate}) = \text{2025-06-03}$, một hồ sơ được coi là **đã trưởng thành** khi tuổi hồ sơ $T_{\text{snap}} - \text{dateOfLoss}_i \ge \Delta_{\text{mat}}$, với **cùng một cửa sổ theo dõi thống nhất $\Delta_{\text{mat}}$ cho mọi năm** (chốt ở Gate 1, dự kiến 180–365 ngày dựa trên tốc độ ổn định tỷ lệ `loss_missing` / `loss_nonpositive` theo quý).
    - *Chống thiên lệch chọn mẫu trên Final Test:* **Tuyệt đối không** lọc bỏ từng dòng "chưa đóng / chưa thanh toán xong" trong cùng một quý (vì hồ sơ tổn thất lớn thường đóng chậm hơn hồ sơ nhỏ, gây *settlement-speed selection bias*). Thay vào đó, áp dụng **cắt theo mốc lịch `dateOfLoss <= T_snap - Δ_mat`** (loại nguyên các quý cuối chưa đủ tuổi trưởng thành khỏi `Final Test` và giữ nguyên toàn bộ hồ sơ hợp lệ trước mốc cắt).
 
-**Quy tắc chốt Split 4 tầng chống nhiễm Test (`FRT-03` — khóa sau khi có số liệu Gate 1):**
-- **`Train`:** Huấn luyện mô hình (GLM, LightGBM point & quantile, `proxy_density_tier`, K-Means).
-- **`Calibration`:** Hiệu chỉnh ngưỡng Conformal ($q_g$, trọng số thời gian).
-- **`Validation (Audit-Dev)`:** Chọn hyperparameters, $\lambda, \gamma$, **kiểm định RQ2 (giữ/loại SHAP)** và khóa ngưỡng $\tau$ cho Risk–Coverage. *(Lưu ý bão Ian 2022: nếu năm 2022 bị bão Ian chi phối quá mạnh, cân nhắc gộp `2021–2022` vào Validation hoặc kiểm tra độ nhạy khi loại riêng bão Ian).*
-- **`Final Test (Lockbox)`:** Chỉ mở khóa **đúng 1 lần cuối cùng** để báo cáo độc lập RQ1, RQ2 và RQ3.
-
-Cấu hình năm dự kiến (chốt chính thức sau Gate 1):
-- Nếu Q1–Q4/2024 ổn định so với 2015–2023:  
-  `Train: 2015–2019 | Calibration: 2020 | Validation (Audit-Dev): 2021–2022 | Final Test: 2023–2024` *(hoặc `Cal: 2020–2021 | Val: 2022` nếu 2022 không bị 1 sự kiện chi phối quá mức)*
-- Nếu Q3–Q4/2024 tăng đột biến `loss_missing` hoặc `loss = 0`: Cắt `Final Test` tại hết 2023:  
-  `Train: 2015–2019 | Calibration: 2020 | Validation (Audit-Dev): 2021–2022 | Final Test: 2023` *(hoặc `Train: 2015–2018 | Cal: 2019–2020 | Val: 2021 | Final Test: 2022–2023`)*
+**Quy tắc chốt Split 4 tầng chống nhiễm Test (`FRT-03` — ĐÃ KHÓA sau Gate 1 theo Phương án 1):**
+- **`Train` (`2015–2019`, 270,938 dòng):** Huấn luyện mô hình (GLM, LightGBM point & quantile, `proxy_density_tier`, `Q90_train`, imputers, OOF $\hat{\sigma}(x)$).
+- **`Validation (Audit-Dev)` (`2020`, 24,406 dòng):** Tune hyperparameters, early stopping, $\lambda, \gamma$, **kiểm định RQ2 (giữ/loại SHAP)** và khóa ngưỡng $\tau$ cho Risk–Coverage.
+- **`Calibration` (`2021–2022`, 82,094 dòng):** Hiệu chỉnh ngưỡng Conformal ($q_g$, trọng số thời gian) ngay sát Test và kết hợp cân bằng 2 mùa bão Ida 2021 + Ian 2022 (`Sparse` đạt `17,695` mẫu $\gg 200$).
+- **`Final Test (Lockbox)` (`2023–2024-12-05`, 100,194 dòng):** Khóa theo độ trễ trưởng thành $\Delta_{\text{mat}} = 180$ ngày (`dateOfLoss <= 2024-12-05`), chỉ mở khóa **đúng 1 lần cuối cùng** để báo cáo độc lập RQ1, RQ2 và RQ3.
 
 ---
 

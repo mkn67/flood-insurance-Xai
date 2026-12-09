@@ -77,7 +77,7 @@ flowchart LR
 ### Quy chuẩn chống rò rỉ & Thiết kế Thực nghiệm (`FROZEN v5.1`)
 - **Estimand:** *Insured Net Paid Loss* quy đổi về **USD 2020** theo CPI-U thường niên (`y = log(1 + L_core_real)`). Không dùng `waterDepth`, `floodEvent`, `floodZoneCurrent` làm *feature*.
 - **Release-Aligned SVI:** Chỉ ghép mốc CDC SVI khi `dateOfLoss >= release_date(SVI_Y)` để tránh rò rỉ nhân khẩu học tương lai.
-- **4-Way Temporal Split:** `Train` → `Calibration` → `Validation (Audit-Dev)` → `Final Test (Lockbox)` (áp dụng cắt mốc trưởng thành $\Delta_{\text{mat}}$ thống nhất, không lọc bỏ đơn lẻ hồ sơ chưa đóng).
+- **4-Way Temporal Split:** `Train (2015–2019)` → `Validation (2020)` → `Calibration (2021–2022)` → `Final Test (2023–2024-12-05)` (áp dụng cắt mốc trưởng thành $\Delta_{\text{mat}} = 180$ ngày thống nhất, không lọc bỏ đơn lẻ hồ sơ chưa đóng).
 - **5 Biến thể Conformal (mức danh nghĩa 90%, $\alpha = 0.10$):**
   - `V0`: Pooled Split Conformal
   - `V1`: Mondrian Split Conformal (`Hotspot` / `Medium` / `Sparse`)
@@ -94,7 +94,7 @@ flowchart LR
 | Nguồn dữ liệu | Đường dẫn cục bộ | Quy mô & Ghi chú |
 |---|---|---|
 | **OpenFEMA NFIP Claims (v2)** | `dataset/openfema_nfip_claims/FimaNfipClaims.parquet` (và `.csv`) | **2.712.863 dòng**, 73 cột, snapshot `2025-06-03`. Dữ liệu bồi thường, công trình (`ratedFloodZone`, elevation) & hạn mức hợp đồng. |
-| **NOAA Storm Events** | `dataset/noaa_storm_events/*.csv.gz` | **49 file thường niên (1978–2026)**, ~345 MB. Tổng hợp lịch sử bão, mưa lớn, lũ quét cấp hạt (`CZ_TYPE = 'C'`) trong cửa sổ 5 năm trước tổn thất. |
+| **NOAA Storm Events** | `dataset/noaa_storm_events/*.csv.gz` | **49 file thường niên (1978–2026)**, ~345 MB. Tổng hợp lịch sử 5 năm trước tổn thất: lũ nội địa/mưa lớn cấp hạt (`CZ_TYPE = 'C'`) + bão nhiệt đới/ngập ven biển/nước dâng cấp bang (`CZ_TYPE = 'Z'`). |
 | **CDC/ATSDR SVI** | `dataset/cdc_svi/SVI_*_US_COUNTY.csv` & `SVI_*_US_tract.csv` | ~131 MB. Đủ **7 mốc County** (`2000, 2010, 2014, 2016, 2018, 2020, 2022`) & **2 mốc Census Tract** (`2020, 2022`). |
 
 ---
@@ -112,8 +112,8 @@ flood/
 │   ├── noaa_storm_events/
 │   └── openfema_nfip_claims/
 ├── document/               # Kế hoạch dự án (.docx) & slide kickoff (.pptx)
-├── notebook/               # Notebook / script phân tích & thí nghiệm
-│   └── task1.py
+├── notebook/               # Notebook phân tích & thí nghiệm (Local & Colab)
+│   └── task1.ipynb
 ├── scripts/                # Pipeline ETL, train/eval, conformal & SHAP audit
 ├── docs/                   # Báo cáo kiểm định từng phase
 └── output/                 # Model đã train, bảng kết quả, biểu đồ (ignored)

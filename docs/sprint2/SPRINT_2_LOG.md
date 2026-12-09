@@ -1,16 +1,16 @@
 # Sprint 2 Log — Chạy 2 Mô hình (GLM vs. LightGBM), Chỉ số Tin cậy & Bóc tách Sai số
 
-**Thời gian:** Tuần 2 | **Tham chiếu:** [`Ke_hoach_Flood_Insurance_v4.1.docx`](../Ke_hoach_Flood_Insurance_v4.1.docx) (Phần 4 — Sprint 2)  
+**Thời gian:** Tuần 2 | **Tham chiếu:** [`Ke_hoach_Flood_Insurance_v4.2.docx`](../Ke_hoach_Flood_Insurance_v4.2.docx) (Phần 4 — Sprint 2)  
 **Trạng thái:** **Chưa bắt đầu**
 
 ---
 
 ## 1. Dữ liệu & Tham số đầu vào kế thừa từ Sprint 1
-- **Dữ liệu đầu vào:** `output/data/flood_master_clean.parquet` (**477,632 dòng × 68 cột**).
-- **Mốc chia 4 tập đã kiểm kê ở Gate 1:**
+- **Dữ liệu đầu vào:** `output/data/flood_master_clean.parquet` (**477,632 dòng × 72 cột**).
+- **Mốc chia 4 tập đã khóa ở Gate 1 (Phương án 1):**
   - `Train (2015–2019)`: **270,938** dòng
-  - `Calibration (2020)`: **24,406** dòng
-  - `Validation (2021–2022)`: **82,094** dòng
+  - `Validation (2020)`: **24,406** dòng
+  - `Calibration (2021–2022)`: **82,094** dòng
   - `Test (2023–2024-12-01)`: **100,194** dòng *(giữ lockbox, chỉ mở ở Sprint 4)*
 - **Lưu ý tiền xử lý từ Gate 1:** Nhóm cột cao độ (`elevation*`, `lowestAdjacentGrade`, `baseFloodElevation`) và `crsClassificationCode`, `obstructionType` thiếu tự nhiên `52%–86%` → `M0 GLM` phải **impute + thêm biến cờ `is_missing_*`**, tuyệt đối không `dropna()`.
 

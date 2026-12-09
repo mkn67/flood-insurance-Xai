@@ -17,9 +17,11 @@
      - Áp dụng mốc cắt cứng `dateOfLoss <= 2024-12-05` (không lọc đơn lẻ từng dòng chưa đóng trong cùng quý để tránh *settlement-speed selection bias*) chỉ loại **170 dòng (0.17%)** của năm 2024 và giữ lại trọn vẹn 2 siêu bão lớn **Helene (09/2024)** và **Milton (10/2024)** trong `Final Test` (`2023–2024`).
 3. **Tỷ lệ khớp 3 nguồn (`OpenFEMA ⋈ CDC SVI ⋈ NOAA 5-yr`):**
    - **OpenFEMA ⋈ CDC SVI (Release-Aligned):** Khớp **99.87%** số hồ sơ (`476,992 / 477,632`) và **98.99%** số hạt duy nhất. Các dòng không khớp chủ yếu là vùng lãnh thổ ngoài 50 bang (`PR`, `VI`, `GU`) hoặc các hạt đổi mã FIPS (`CT` planning regions 2022, `SD`/`AK`).
-   - **OpenFEMA ⋈ NOAA Storm Events (`CZ_TYPE = 'C'`, 5 năm trước `yearOfLoss`):** **99.87%** hồ sơ thuộc các hạt có mặt trong lịch sử NOAA và **97.24%** có ít nhất 1 sự kiện lũ/bão/mưa lớn trong 5 năm trước tổn thất (phần còn lại điền `0` qua `LEFT JOIN`).
-4. **Cảnh báo cỡ mẫu tầng `Sparse` ở `Calibration (2020)` (`SPEC.md` §5.3.3):**
-   - Theo định nghĩa phân vị hạt (`county-quantile` $P_{50}/P_{95}$ fit trên `Train`), tổng số claim nhóm `Sparse` (+ unseen county) trên tập `Calibration (2020)` là **`6,372` mẫu** (đủ ngưỡng $\ge 200$ mẫu).
+   - **OpenFEMA ⋈ NOAA Storm Events (Phương án B — 5 năm trước `yearOfLoss`):**
+     - **Cấp hạt (`CZ_TYPE = 'C'` — lũ nội địa & mưa lớn):** **99.87%** hồ sơ thuộc hạt có trong lịch sử NOAA và **97.24%** có sự kiện `Flood/Flash Flood/Heavy Rain` 5 năm trước.
+     - **Cấp bang (`CZ_TYPE = 'Z'` — bão nhiệt đới, ngập ven biển & nước dâng):** **99.89%** hồ sơ thuộc bang có trong lịch sử Zone NOAA và **94.21%** có sự kiện `Hurricane/Tropical/Coastal Flood/Storm Surge` 5 năm trước.
+4. **Cỡ mẫu tầng `Sparse` ở `Calibration (2021–2022)` (`SPEC.md` §5.3.3):**
+   - Theo định nghĩa phân vị hạt (`county-quantile` $P_{50}/P_{95}$ fit trên `Train`), tổng số claim nhóm `Sparse` (+ unseen county) trên tập `Calibration (2021–2022)` là **`17,695` mẫu** (đủ ngưỡng $\ge 200$ mẫu).
 
 ---
 
@@ -178,15 +180,15 @@
 
 ### 6.1. Tỷ lệ khớp theo từng mốc SVI Release-Aligned và Tổng thể
 
-| svi_vintage | n_claims | n_unique_counties | n_svi_matched_claims | pct_svi_matched_claims | n_svi_matched_counties | pct_svi_matched_counties | pct_noaa_county_matched | pct_noaa_5yr_gt0_events | pct_noaa_5yr_gt0_hydro |
-| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| 2010 | 96,238 | 1,616 | 96,234 | 100.00 | 1,612 | 99.75 | 99.99 | 99.93 | 99.20 |
-| 2014 | 145,679 | 1,653 | 145,256 | 99.71 | 1,631 | 98.67 | 99.71 | 99.70 | 99.42 |
-| 2016 | 29,232 | 1,363 | 29,230 | 99.99 | 1,362 | 99.93 | 99.98 | 99.97 | 98.98 |
-| 2018 | 103,077 | 1,562 | 102,996 | 99.92 | 1,546 | 98.98 | 99.89 | 99.48 | 94.95 |
-| 2020 | 25,582 | 1,070 | 25,566 | 99.94 | 1,066 | 99.63 | 99.87 | 99.75 | 97.49 |
-| 2022 | 77,824 | 656 | 77,710 | 99.85 | 648 | 98.78 | 99.94 | 99.93 | 93.01 |
-| ALL (2015–2024-12-05) | 477,632 | 2,469 | 476,992 | 99.87 | 2,444 | 98.99 | 99.87 | 99.76 | 97.24 |
+| svi_vintage | n_claims | n_unique_counties | n_svi_matched_claims | pct_svi_matched_claims | n_svi_matched_counties | pct_svi_matched_counties | pct_noaa_county_matched | pct_noaa_cnty_5yr_gt0_hydro | pct_noaa_state_matched | pct_noaa_state_5yr_gt0_trop_surge |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 2010 | 96,238 | 1,616 | 96,234 | 100.00 | 1,612 | 99.75 | 99.99 | 99.20 | 100.00 | 92.08 |
+| 2014 | 145,679 | 1,653 | 145,256 | 99.71 | 1,631 | 98.67 | 99.71 | 99.42 | 99.71 | 95.47 |
+| 2016 | 29,232 | 1,363 | 29,230 | 99.99 | 1,362 | 99.93 | 99.98 | 98.98 | 99.99 | 78.49 |
+| 2018 | 103,077 | 1,562 | 102,996 | 99.92 | 1,546 | 98.98 | 99.89 | 94.95 | 99.92 | 95.08 |
+| 2020 | 25,582 | 1,070 | 25,566 | 99.94 | 1,066 | 99.63 | 99.87 | 97.49 | 99.94 | 96.31 |
+| 2022 | 77,824 | 656 | 77,710 | 99.85 | 648 | 98.78 | 99.94 | 93.01 | 99.99 | 98.54 |
+| ALL (2015–2024-12-05) | 477,632 | 2,469 | 476,992 | 99.87 | 2,444 | 98.99 | 99.87 | 97.24 | 99.89 | 94.21 |
 
 ### 6.2. Top 20 `county_fips` không khớp CDC SVI (Giải trình ngoại lệ địa lý)
 
@@ -207,9 +209,9 @@
 | PR | 72021 | 2014 | 10 |
 | PR | 72059 | 2014 | 10 |
 | GU | 66010 | 2020 | 9 |
+| PR | 72003 | 2014 | 8 |
 | PR | 72153 | 2014 | 8 |
 | PR | 72061 | 2014 | 8 |
-| PR | 72003 | 2014 | 8 |
 | PR | 72087 | 2014 | 6 |
 | PR | 72011 | 2018 | 6 |
 
@@ -225,14 +227,14 @@
 | train | Medium (P50-P95) | 63,757 | 23.53 |
 | train | Sparse (<P50) | 12,576 | 4.64 |
 | train | Unseen_or_NoHU (Sparse) | 429 | 0.16 |
-| calibration | Hotspot (>=P95) | 4,396 | 18.01 |
-| calibration | Medium (P50-P95) | 13,638 | 55.88 |
-| calibration | Sparse (<P50) | 6,246 | 25.59 |
-| calibration | Unseen_or_NoHU (Sparse) | 126 | 0.52 |
-| validation | Hotspot (>=P95) | 11,789 | 14.36 |
-| validation | Medium (P50-P95) | 52,610 | 64.09 |
-| validation | Sparse (<P50) | 17,432 | 21.23 |
-| validation | Unseen_or_NoHU (Sparse) | 263 | 0.32 |
+| validation | Hotspot (>=P95) | 4,396 | 18.01 |
+| validation | Medium (P50-P95) | 13,638 | 55.88 |
+| validation | Sparse (<P50) | 6,246 | 25.59 |
+| validation | Unseen_or_NoHU (Sparse) | 126 | 0.52 |
+| calibration | Hotspot (>=P95) | 11,789 | 14.36 |
+| calibration | Medium (P50-P95) | 52,610 | 64.09 |
+| calibration | Sparse (<P50) | 17,432 | 21.23 |
+| calibration | Unseen_or_NoHU (Sparse) | 263 | 0.32 |
 | test | Hotspot (>=P95) | 8,164 | 8.15 |
 | test | Medium (P50-P95) | 82,184 | 82.02 |
 | test | Sparse (<P50) | 9,479 | 9.46 |
@@ -252,8 +254,8 @@
 | split_4way | n_claims | n_dr_gt_1 | pct_dr_gt_1 | n_loss_gt_limit | pct_loss_gt_limit | n_zero_or_null_limit |
 | --- | --- | --- | --- | --- | --- | --- |
 | train | 270,938 | 1,424 | 0.53 | 1,745 | 0.64 | 6 |
-| calibration | 24,406 | 58 | 0.24 | 65 | 0.27 | 0 |
-| validation | 82,094 | 362 | 0.44 | 443 | 0.54 | 1 |
+| validation | 24,406 | 58 | 0.24 | 65 | 0.27 | 0 |
+| calibration | 82,094 | 362 | 0.44 | 443 | 0.54 | 1 |
 | test | 100,194 | 102 | 0.10 | 201 | 0.20 | 0 |
 | ALL (2015–2024-12-05) | 477,632 | 1,946 | 0.41 | 2,454 | 0.51 | 7 |
 

@@ -1,7 +1,7 @@
 # AGENTS.md — Repository Rules for AI Coding Agents (Codex, Claude Code, Antigravity, Cursor)
 
 > **Read this file and `SPEC.md` + `docs/PROJECT_LOG.md` BEFORE editing any code or running experiments.**
-> This repository implements **Conditional Loss Severity Forecasting and Model Reliability Auditing for Flood Insurance Underwriting** (`SPEC.md` v5.1 FROZEN, 5-Sprint plan in `docs/Ke_hoach_Flood_Insurance_v4.1.docx`).
+> This repository implements **Conditional Loss Severity Forecasting and Model Reliability Auditing for Flood Insurance Underwriting** (`SPEC.md` v5.1 FROZEN, 5-Sprint plan in `docs/Ke_hoach_Flood_Insurance_v4.2.docx`).
 
 ---
 
@@ -19,6 +19,7 @@ flood/
 ├── document/                   # Reference kickoff docs (.docx/.pptx). Do not overwrite.
 ├── docs/                       # Sprint logs & audit reports (tracked in Git)
 │   ├── PROJECT_LOG.md          # Master index across Sprints 1–5
+│   ├── Ke_hoach_Flood_Insurance_v4.2.docx
 │   ├── Ke_hoach_Flood_Insurance_v4.1.docx
 │   ├── sprint1/                # Sprint 1 COMPLETE (01_STATE_AND_DATA_AUDIT.md, SPRINT_1_LOG.md)
 │   ├── sprint2/                # SPRINT_2_LOG.md (update as Sprint 2 progresses)
@@ -39,7 +40,7 @@ flood/
 
 ### Strict Structural Rules
 1. **Never rename or merge existing folders** (including `docs/sprint 4/` and `docs/sprint 5/`), and never dump loose scripts, `.csv`, `.parquet`, or `.png` files into the repo root or directly into `output/`.
-2. **Sprint 1 is DONE & LOCKED:** Reuse `output/data/flood_master_clean.parquet` (477,632 rows × 68 cols) as the single source of truth for Sprints 2–4. Do not re-invent another ETL or alter `scripts/phase1_gate1_etl.py` unless fixing a verified bug.
+2. **Sprint 1 is DONE & LOCKED:** Reuse `output/data/flood_master_clean.parquet` (477,632 rows × 72 cols) as the single source of truth for Sprints 2–4. Do not re-invent another ETL or alter `scripts/phase1_gate1_etl.py` unless fixing a verified bug.
 3. **Script + Notebook Parity:** Put reusable, deterministic logic in `scripts/` (e.g., `scripts/phase2_models.py`) and keep `notebook/task*.ipynb` clean, importing from `scripts/` and supporting both Local and Google Colab (`"google.colab" in sys.modules`).
 4. **Update Sprint Logs:** After completing a task in Sprint $k$, update the corresponding `docs/sprint*/SPRINT_*_LOG.md` and `docs/PROJECT_LOG.md`. Never fabricate metrics—only write numbers observed from actual script output.
 
@@ -53,10 +54,10 @@ Violating any rule below invalidates the entire study:
    - NEVER use post-event or current-snapshot columns as model features `X`: `waterDepth`, `buildingDamageAmount`, `contentsDamageAmount`, `causeOfDamage`, `floodWaterDuration`, `netBuildingPaymentAmount`, `netContentsPaymentAmount`, `netIccPaymentAmount`, `amountPaidOn*`, `asOfDate`, `floodZoneCurrent`, `nfipCommunityNumberCurrent`, `nonPaymentReason*`.
    - `eval_flood_event` (`floodEvent`) is **evaluation-only metadata** — NEVER pass it into training features `X`.
    - Never pass CPI-U values as a model feature.
-2. **4-Way Temporal Split (`split_4way` column in `flood_master_clean.parquet`):**
+2. **4-Way Temporal Split (`split_4way` column in `flood_master_clean.parquet` — Phương án 1):**
    - `train` (`2015–2019`, 270,938 rows): Fit `M0 GLM`, `M1/M2/M3 LightGBM`, `Proxy Density Tier`, `Q90_train`, imputers, and OOF $\hat{\sigma}(x)$ **ONLY on `train`**.
-   - `calibration` (`2020`, 24,406 rows): Fit Conformal quantiles (`Pooled`, `Mondrian`, `Time-Weighted`) ONLY here. Never tune model hyperparameters on `calibration`.
-   - `validation` (`2021–2022`, 82,094 rows): Tune LightGBM, early stopping, Duan's smearing check, select $\lambda, \gamma, \tau$, and run **RQ2 SHAP audit (20+ seeds)** ONLY here.
+   - `validation` (`2020`, 24,406 rows): Tune LightGBM, early stopping, Duan's smearing check, select $\lambda, \gamma, \tau$, and run **RQ2 SHAP audit (20+ seeds)** ONLY here.
+   - `calibration` (`2021–2022`, 82,094 rows): Fit Conformal quantiles (`Pooled`, `Mondrian`, `Time-Weighted`) ONLY here. Never tune model hyperparameters on `calibration`.
    - `test` (`2023–2024-12-01`, 100,194 rows): **LOCKBOX.** Do NOT read, tune on, or evaluate `split_4way == 'test'` during Sprint 2 or Sprint 3. `test` is opened **exactly once** in Sprint 4.
 3. **Known Data Quirks (already verified in Gate 1):**
    - **Elevation / CRS missingness (`52%–86%` `NULL`):** Natural NFIP behavior. For `M0 GLM`, **impute + add `is_missing_*` indicator flags** — NEVER `dropna()`.

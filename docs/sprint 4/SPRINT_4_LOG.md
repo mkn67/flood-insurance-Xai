@@ -1,6 +1,6 @@
 # Sprint 4 Log — Phân luồng Tự duyệt Risk–Coverage (RQ3) & Demo Streamlit
 
-**Thời gian:** Tuần 4 | **Tham chiếu:** [`Ke_hoach_Flood_Insurance_v4.1.docx`](../Ke_hoach_Flood_Insurance_v4.1.docx) (Phần 4 — Sprint 4)  
+**Thời gian:** Tuần 4 | **Tham chiếu:** [`Ke_hoach_Flood_Insurance_v4.2.docx`](../Ke_hoach_Flood_Insurance_v4.2.docx) (Phần 4 — Sprint 4)  
 **Trạng thái:** **Chưa bắt đầu** *(phụ thuộc Gate 3 — chỉ mở khóa `Test` đúng 1 lần)*
 
 ---
