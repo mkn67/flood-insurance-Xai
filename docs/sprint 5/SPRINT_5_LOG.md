@@ -1,6 +1,6 @@
 # Sprint 5 Log — Kiểm thử Tái lập, Báo cáo Khoa học, Slide & Phản biện
 
-**Thời gian:** Tuần 5 | **Tham chiếu:** [`Ke_hoach_Flood_Insurance_v4.2.docx`](../Ke_hoach_Flood_Insurance_v4.2.docx) (Phần 4 — Sprint 5)  
+**Thời gian:** Tuần 5 | **Tham chiếu:** [`Kế hoạch đồng bộ v5.2`](../../document/Ke_hoach_Flood_Insurance_v4.2.docx) (Phần 11 — Sprint 5)  
 **Trạng thái:** **Chưa bắt đầu** *(phụ thuộc Gate 4)*
 
 ---

@@ -3,7 +3,7 @@
 > **Dự báo Tổn thất có Điều kiện và Kiểm định Độ tin cậy Mô hình trong Thẩm định Bảo hiểm Lũ lụt**  
 > *Conditional Loss Severity Forecasting and Model Reliability Auditing for Flood Insurance Underwriting*
 
-[![Spec](https://img.shields.io/badge/Spec-FROZEN%20v5.1-blue.svg)](./SPEC.md)
+[![Spec](https://img.shields.io/badge/Spec-FROZEN%20v5.2-blue.svg)](./SPEC.md)
 [![Python](https://img.shields.io/badge/Python-3.10%20~%203.12-3776AB.svg?logo=python&logoColor=white)](https://www.python.org/)
 [![DuckDB](https://img.shields.io/badge/Engine-DuckDB%20%2B%20PyArrow-FFF000.svg?logo=duckdb&logoColor=black)](https://duckdb.org/)
 [![LightGBM](https://img.shields.io/badge/Model-GLM%20%2B%20LightGBM-02569B.svg)](https://lightgbm.readthedocs.io/)
@@ -30,9 +30,9 @@ Thay vì tự chế thuật toán dự báo điểm mới, dự án tập trung 
 
 | Mã | Câu hỏi nghiên cứu | Tiêu chí kiểm chứng chính |
 |---|---|---|
-| **RQ1** | **Khôi phục độ phủ dưới lệch mật độ & trôi thời gian:** Trong thiết lập *out-of-time*, **Mondrian CQR** kết hợp **Time-Weighted / Delayed-Feedback ACI** theo từng tầng có giữ độ phủ ổn định hơn Pooled/Split Conformal tại vùng *Sparse* và qua các năm/sự kiện lớn không? | Giảm $\max_{g,t}\lvert \text{Cov}_{g,t} - 0.90 \rvert$ (mục tiêu danh nghĩa 90%), thu hẹp sai lệch tầng *Sparse* so với `V0/V1`, kèm **95% CI cluster bootstrap** (County & Event-year). |
+| **RQ1** | **Khôi phục độ phủ dưới lệch mật độ & trôi thời gian:** Trong thiết lập *out-of-time*, **Mondrian CQR** kết hợp **Time-Weighted / Delayed-Feedback ACI** theo từng tầng có giữ độ phủ ổn định hơn Pooled/Split Conformal tại vùng *Sparse* và qua các năm/sự kiện lớn không? | Phép chính: V4 vs. V0 ở tier `Sparse`. Dùng county-cluster bootstrap làm CI chính; leave-one-event-out chỉ là stress test mô tả. Phân tích V0–V4 × tier × năm là khám phá hoặc hiệu chỉnh Holm. |
 | **RQ2** | **Ý nghĩa bất ổn giải thích XAI cấp hồ sơ:** Sau khi tách riêng `SHAP_bg` (tập nền) và `SHAP_model` (retraining), bất ổn cục bộ của `SHAP_model` có tương quan riêng phần với sai số thực tế và cải thiện Risk–Coverage trên `Validation (Audit-Dev)` không? | Kiểm định đăng ký trước: $\rho_{\text{partial}} > 0.05$ (95% CI $> 0$) **VÀ** giảm `AURC` trên `Validation` so với chỉ dùng độ rộng CQR; nếu không đạt sẽ loại SHAP khỏi chỉ số phân luồng trước khi mở `Final Test`. |
-| **RQ3** | **Hiệu quả phân luồng thẩm định (*Selective Underwriting*):** Trên `Final Test` độc lập ở dải *Automation Rate* **60%–85%**, cơ chế phân luồng dựa trên chỉ số tin cậy giúp giảm sai số tự duyệt và giữ lại hồ sơ nghiêm trọng (*Serious Escalation Recall*) tốt hơn bao nhiêu so với ngẫu nhiên, ngưỡng $\hat{L}_i$, và cận trên Oracle? | Báo cáo **pAURC-WAPE**, **pAURC-SER**, `WAPE`, `Serious MAE`, `Serious Error Rate`, và **Serious Escalation Recall** theo cả ngưỡng khóa `Fixed-τ` và `Rank-based`. |
+| **RQ3** | **Hiệu quả phân luồng claims triage:** Trên `Final Test` độc lập ở dải *Automation Rate* **60%–85%**, cơ chế phân luồng dựa trên độ bất định và dự báo điểm giúp giảm sai số tự duyệt và giữ lại hồ sơ nghiêm trọng tốt hơn ngẫu nhiên, Predicted-Loss và Oracle không? | So sánh chính CQR USD-width vs. Predicted-Loss ở 80%; các mức khác là phân tích phụ. pAURC chỉ dùng rank-based. Fixed-τ báo tỷ lệ tự duyệt thực tế thay cho pAURC. |
 
 > Xem đặc tả chi tiết toàn bộ estimand, quy tắc chống rò rỉ (*anti-leakage*), 4-way temporal split và Decision Log tại [`SPEC.md`](./SPEC.md).
 
@@ -74,7 +74,7 @@ flowchart LR
     D1 --> D2 --> D3
 ```
 
-### Quy chuẩn chống rò rỉ & Thiết kế Thực nghiệm (`FROZEN v5.1`)
+### Quy chuẩn chống rò rỉ & Thiết kế Thực nghiệm (`FROZEN v5.2`)
 - **Estimand:** *Insured Net Paid Loss* quy đổi về **USD 2020** theo CPI-U thường niên (`y = log(1 + L_core_real)`). Không dùng `waterDepth`, `floodEvent`, `floodZoneCurrent` làm *feature*.
 - **Release-Aligned SVI:** Chỉ ghép mốc CDC SVI khi `dateOfLoss >= release_date(SVI_Y)` để tránh rò rỉ nhân khẩu học tương lai.
 - **4-Way Temporal Split:** `Train (2015–2019)` → `Validation (2020)` → `Calibration (2021–2022)` → `Final Test (2023–2024-12-05)` (áp dụng cắt mốc trưởng thành $\Delta_{\text{mat}} = 180$ ngày thống nhất, không lọc bỏ đơn lẻ hồ sơ chưa đóng).
@@ -103,7 +103,7 @@ flowchart LR
 
 ```text
 flood/
-├── SPEC.md                 # Đặc tả kỹ thuật đóng băng (v5.1)
+├── SPEC.md                 # Đặc tả kỹ thuật đóng băng (v5.2)
 ├── README.md               # Tài liệu tổng quan & hướng dẫn chạy
 ├── requirements.txt        # Danh sách thư viện Python
 ├── .gitignore              # Loại trừ dataset/, output/, .venv/, file trung gian

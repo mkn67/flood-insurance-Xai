@@ -1,6 +1,6 @@
 # Sprint 1 Log — Gom dữ liệu sạch, Chặn rò rỉ & Gate 1 Audit
 
-**Thời gian:** Tuần 1 | **Tham chiếu:** [`Ke_hoach_Flood_Insurance_v4.2.docx`](../Ke_hoach_Flood_Insurance_v4.2.docx) (Phần 4 — Sprint 1)  
+**Thời gian:** Tuần 1 | **Tham chiếu:** [`Kế hoạch đồng bộ v5.2`](../../document/Ke_hoach_Flood_Insurance_v4.2.docx) (Phần 11 — Sprint 1)  
 **Trạng thái:** **Cơ bản hoàn tất** *(đã chạy thành công toàn bộ ETL & Gate 1; còn phần đóng gói `configs/svi_release.yaml` và `tests/` nếu muốn tách riêng)*
 
 ---

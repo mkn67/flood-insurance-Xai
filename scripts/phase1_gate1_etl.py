@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """
 Phase 1 — Gate 1 Audit & 3-Source Reproducible DuckDB ETL Pipeline
-Project: Flood Insurance XAI (SPEC.md v5.1 FROZEN)
+Project: Flood Insurance XAI (SPEC.md v5.2 FROZEN)
 
 Chạy độc lập:
     .venv/bin/python scripts/phase1_gate1_etl.py
@@ -38,7 +38,7 @@ import pandas as pd
 
 
 # ==============================================================================
-# CẤU HÌNH KHÓA CỨNG (SPEC.md v5.1)
+# CẤU HÌNH KHÓA CỨNG (SPEC.md v5.2)
 # ==============================================================================
 SNAPSHOT_DATE = "2025-06-03"
 STUDY_START_YEAR = 2015

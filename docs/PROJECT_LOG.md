@@ -1,8 +1,8 @@
 # PROJECT_LOG.md — Nhật ký Tổng hợp Dự án Flood Insurance XAI
 
 **Repository:** `https://github.com/mkn67/flood-insurance-Xai.git` (`main`)  
-**Kế hoạch & Đặc tả:** [`Ke_hoach_Flood_Insurance_v4.2.docx`](./Ke_hoach_Flood_Insurance_v4.2.docx) *(cập nhật từ `v4.1`)* · [`SPEC.md`](../SPEC.md) · [`AGENTS.md`](../AGENTS.md)  
-**Cập nhật lần cuối:** 2026-12-09
+**Kế hoạch & Đặc tả:** [`Ke_hoach_Flood_Insurance_v4.2.docx`](../document/Ke_hoach_Flood_Insurance_v4.2.docx) *(bản đồng bộ khoa học v5.2)* · [`SPEC.md`](../SPEC.md) · [`AGENTS.md`](../AGENTS.md)  
+**Cập nhật lần cuối:** 2026-12-10
 
 ---
 
@@ -21,5 +21,5 @@
 ## Mốc Git đã ghi nhận
 - `e15082a` — `chore: initial project setup`
 - `90df68d` — `docs: add README for Flood Insurance XAI project`
-- *(Chưa commit)* — Toàn bộ code, kế hoạch `v4.2` & báo cáo **Sprint 1** (`AGENTS.md`, `CLAUDE.md`, `scripts/phase1_gate1_etl.py`, `notebook/task1.ipynb`, `docs/Ke_hoach_Flood_Insurance_v4.2.docx`, `docs/sprint1/`, log 5 sprint).
+- *(Chưa commit)* — Toàn bộ code, kế hoạch đồng bộ `v5.2` & báo cáo **Sprint 1** (`AGENTS.md`, `CLAUDE.md`, `scripts/phase1_gate1_etl.py`, `notebook/task1.ipynb`, `document/Ke_hoach_Flood_Insurance_v4.2.docx`, `docs/sprint1/`, log 5 sprint).
 - **Mốc khóa sau Gate 1 (`v4.2`):** 4-way split Phương án 1 (`Train 2015–2019`: `270,938` | `Val 2020`: `24,406` | `Cal 2021–2022`: `82,094` | `Test 2023–2024-12-05`: `100,194`), NOAA Phương án B (`CZ_TYPE='C'` hạt `99.87%` + `CZ_TYPE='Z'` bang `99.89%`), Parquet `477,632 × 72` cột.
