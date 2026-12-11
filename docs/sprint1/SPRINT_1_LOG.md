@@ -25,3 +25,19 @@
 - `[x]` **Bảng claim theo tầng × tập:** Tầng `Sparse (<P50)` ở `Calibration (2021–2022)` đạt **17,432 mẫu** (+263 unseen = **17,695 mẫu**, vượt xa ngưỡng $\ge 200$).
 - `[x]` **Bảng thành phần sự kiện từng tập:** Đã bóc tách top 3 `floodEvent` mỗi năm (`Ida 2021` & `Ian 2022` nằm trong `Calibration`; `Helene` & `Milton 2024` nằm trong `Test`).
 - `[x]` **Tái lập đa máy:** Đã chạy thông toàn bộ `scripts/phase1_gate1_etl.py` và `pytest tests/test_no_leakage.py -v` trên môi trường cục bộ Windows Python 3.12 (`477,632` dòng).
+---
+
+## 3. Bổ sung Phân tích Khám phá Chuyên sâu (EDA — Train 2015–2019 & Validation 2020)
+
+- **Phạm vi & Tuân thủ Anti-Leakage:** Chạy [`scripts/phase1_eda.py`](../../scripts/phase1_eda.py) qua [`notebook/task1_eda.ipynb`](../../notebook/task1_eda.ipynb) trên **295,344 hồ sơ** (`Train 2015–2019`: 270,938 dòng; `Validation 2020`: 24,406 dòng; giữ khóa tuyệt đối Lockbox `Test 2023–2024`), kiểm tra đúng **50 đặc trưng allowlist** trong `configs/config.yaml`. Xuất 3 biểu đồ (`eda_01_loss_distribution_by_year.png`, `eda_02_policy_limit_and_storms.png`, `eda_03_tier_and_svi_analysis.png`) và 5 bảng CSV (`eda_01_*` – `eda_03_*`) vào `output/phase1_gate1/`.
+- **Biến động tổn thất theo năm (`eda_01_loss_summary_by_year.csv`):**
+  - Năm 2017 (`train`, 112,178 đơn) đạt đỉnh tổn thất với trung vị **$64,749.97**, trung bình **$99,677.90**, Q90 **$254,888.00**, Q95 **$333,428.01** (`mean_log_y = 10.7220`).
+  - Năm 2020 (`validation`, 24,406 đơn) giảm về mức trung vị **$15,306.66**, trung bình **$37,954.60**, Q90 **$96,090.87**, Q95 **$139,903.71** (`mean_log_y = 9.5748`), xác nhận hiện tượng dịch chuyển phân phối theo thời gian (*temporal drift*).
+- **Chặn trần hợp đồng & Siêu bão (`eda_02_top_events_and_limits.csv`):**
+  - **Hurricane Harvey** dẫn đầu với **76,605 đơn** (tổng tổn thất **$9,531.74M**, trung vị **$95,153.20**), tỷ lệ chạm trần hạn mức đạt **7.55%** (`DR > 1`: **0.42%**); tiếp theo là **Mid-summer severe storms** (**27,328 đơn**, tổng **$2,712.06M**, chạm trần **6.49%**, `DR > 1`: **1.11%**).
+- **3 tầng mật độ & Chỉ số SVI (`eda_03_density_tier_summary.csv`, `eda_03_svi_quartile_summary.csv`, `eda_03_null_rate_by_tier.csv`):**
+  - `Hotspot` (113 hạt, **198,572 đơn**): trung vị **$56,768.58**, Q90 **$213,599.23**, chạm trần **5.03%**, tỷ lệ NULL trung bình **10.21%**.
+  - `Medium` (1,016 hạt, **77,395 đơn**): trung vị **$18,523.01**, Q90 **$102,890.70**, chạm trần **3.28%**, tỷ lệ NULL trung bình **10.82%**.
+  - `Sparse` (1,214 hạt, **19,377 đơn**): trung vị **$11,887.58**, Q90 **$76,126.41**, chạm trần **1.51%**, tỷ lệ NULL trung bình **12.02%**.
+  - Nhóm tứ phân vị **SVI Q3 (Trung bình cao)** ghi nhận mức tổn thất và tỷ lệ chạm trần cao nhất (**73,549 đơn**, trung vị **$73,423.32**, Q90 **$263,963.57**, chạm trần **7.07%**).
+  - Các biến cao độ & hạng cộng đồng giữ mức khuyết tự nhiên cao nhất ở tầng `Sparse` (`crsClassificationCode` **87.18%**, `lowestAdjacentGrade` **82.07%**, `lowestFloorElevation` **81.69%**, `baseFloodElevation` **81.26%**, `elevationDifference` **80.73%**), khẳng định yêu cầu bắt buộc giữ cơ chế *impute + missing indicator flags* cho `M0 GLM`.
