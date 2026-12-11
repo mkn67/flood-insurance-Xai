@@ -1,6 +1,6 @@
 # AGENTS.md — Repository Rules for AI Coding Agents (Codex, Claude Code, Antigravity, Cursor)
 
-> **Read this file and `SPEC.md` + `docs/PROJECT_LOG.md` BEFORE editing any code or running experiments.**
+> **Read this file and `HANDOFF.md` (+ the active `docs/sprint*/SPRINT_*_LOG.md`) BEFORE editing or running anything. Read `SPEC.md` when the task involves modeling, conformal, SHAP, metrics, or scientific design, and `docs/PROJECT_LOG.md` when historical decisions are needed.**
 > This repository implements **Conditional Loss Severity Forecasting and Model Reliability Auditing for Flood Insurance Underwriting** (`SPEC.md` v5.2 FROZEN, 5-Sprint plan in `document/Ke_hoach_Flood_Insurance_v4.2.docx`).
 
 ---
@@ -10,7 +10,8 @@
 ```text
 flood/
 ├── AGENTS.md                   # Canonical rules for all AI coding assistants (this file)
-├── CLAUDE.md                   # Entry point for Claude Code (imports AGENTS.md)
+├── CLAUDE.md                   # Short Claude entry point (imports AGENTS.md + env commands)
+├── HANDOFF.md                  # Current session snapshot, latest results, issues & next task
 ├── SPEC.md                     # FROZEN v5.2 technical specification (do not alter without team sign-off)
 ├── README.md                   # Project overview & Local/Colab quickstart
 ├── requirements.txt            # Locked Python dependencies (numpy<2.2.0)
