@@ -1,0 +1,195 @@
+# ==============================================================================
+# CẤU HÌNH KHÓA CỨNG DỰ ÁN — FLOOD INSURANCE XAI (SPEC.md v5.2 FROZEN)
+# ==============================================================================
+
+project:
+  name: "Flood Insurance XAI — Conditional Loss Severity & Model Reliability"
+  spec_version: "5.2"
+  seed: 42
+  n_min_stratum: 200
+  nominal_coverage: 0.90
+  snapshot_date: "2025-06-03"
+  maturity_days: 180
+  cutoff_date: "2024-12-05"
+
+paths:
+  master_parquet: "output/data/flood_master_clean.parquet"
+  etl_script: "scripts/phase1_gate1_etl.py"
+
+# ==============================================================================
+# 1. MỐC CHIA 4 TẬP DỮ LIỆU (4-WAY TEMPORAL SPLIT — PHƯƠNG ÁN 1)
+# ==============================================================================
+temporal_split:
+  column: "split_4way"
+  train:
+    years: [2015, 2016, 2017, 2018, 2019]
+    date_start: "2015-01-01"
+    date_end: "2019-12-31"
+    expected_rows: 270938
+  validation:
+    years: [2020]
+    date_start: "2020-01-01"
+    date_end: "2020-12-31"
+    expected_rows: 24406
+  calibration:
+    years: [2021, 2022]
+    date_start: "2021-01-01"
+    date_end: "2022-12-31"
+    expected_rows: 82094
+  test:
+    years: [2023, 2024]
+    date_start: "2023-01-01"
+    date_end: "2024-12-05"
+    expected_rows: 100194
+    lockbox: true
+
+# ==============================================================================
+# 2. BẢNG QUY ĐỔI LẠM PHÁT CPI-U (BLS Series CUUR0000SA0, Base 2020 = 258.811)
+# ==============================================================================
+cpi_u:
+  base_year: 2020
+  base_value: 258.811
+  annual_index:
+    2015: 237.017
+    2016: 240.007
+    2017: 245.120
+    2018: 251.107
+    2019: 255.657
+    2020: 258.811
+    2021: 270.970
+    2022: 292.655
+    2023: 304.702
+    2024: 313.689
+    2025: 320.000  # Provisional — bị loại bởi maturity cutoff 2024-12-05
+
+# ==============================================================================
+# 3. DANH SÁCH CỘT ĐẦU VÀO X ĐƯỢC PHÉP TRAIN (ALLOWLIST — CHỈ BIẾN TRƯỚC SỰ CỐ)
+# ==============================================================================
+features:
+  # Nhóm M1: Đặc trưng OpenFEMA biết trước dateOfLoss (33 cột)
+  openfema_features:
+    - "ratedFloodZone"
+    - "elevationDifference"
+    - "baseFloodElevation"
+    - "lowestFloorElevation"
+    - "lowestAdjacentGrade"
+    - "construction_year"
+    - "building_age_at_loss"
+    - "numberOfFloorsInTheInsuredBuilding"
+    - "occupancyType"
+    - "elevatedBuildingIndicator"
+    - "postFIRMConstructionIndicator"
+    - "basementEnclosureCrawlspaceType"
+    - "floodproofedIndicator"
+    - "obstructionType"
+    - "locationOfContents"
+    - "numberOfUnits"
+    - "primaryResidenceIndicator"
+    - "rentalPropertyIndicator"
+    - "smallBusinessIndicatorBuilding"
+    - "agricultureStructureIndicator"
+    - "nonProfitIndicator"
+    - "stateOwnedIndicator"
+    - "policyCount"
+    - "nfipRatedCommunityNumber"
+    - "crsClassificationCode"
+    - "rateMethod"
+    - "buildingDeductibleCode"
+    - "contentsDeductibleCode"
+    - "bldg_coverage_real_2020"
+    - "cont_coverage_real_2020"
+    - "total_limit_real_2020"
+    - "latitude"
+    - "longitude"
+
+  # Nhóm M2 bổ sung: Đặc trưng xã hội CDC SVI (Release-Aligned, 7 cột)
+  svi_features:
+    - "svi_e_totpop"
+    - "svi_e_hu"
+    - "svi_rpl_theme1"
+    - "svi_rpl_theme2"
+    - "svi_rpl_theme3"
+    - "svi_rpl_theme4"
+    - "svi_rpl_themes"
+
+  # Nhóm M2 bổ sung: Lịch sử thiên tai NOAA 5 năm trước yearOfLoss (10 cột)
+  noaa_features:
+    - "noaa_5yr_total_events"
+    - "noaa_5yr_flood_events"
+    - "noaa_5yr_heavy_rain_events"
+    - "noaa_5yr_damage_property_usd"
+    - "noaa_5yr_hydro_damage_usd"
+    - "noaa_5yr_hydro_active_years"
+    - "noaa_state_5yr_tropical_events"
+    - "noaa_state_5yr_coastal_surge_events"
+    - "noaa_state_5yr_zone_hydro_damage_usd"
+    - "noaa_state_5yr_tropical_active_years"
+
+# ==============================================================================
+# 4. BIẾN MỤC TIÊU (TARGETS) & CỘT METADATA / ĐỊNH DANH (KHÔNG ĐƯA VÀO X)
+# ==============================================================================
+targets:
+  primary_log: "y_log_core_real"
+  primary_usd: "core_net_loss_real_2020"
+  auxiliary:
+    - "core_net_loss_nom"
+    - "total_net_loss_nom"
+    - "total_net_loss_real_2020"
+    - "building_damage_ratio"
+
+metadata_and_ids:
+  - "id"
+  - "loss_date"
+  - "yearOfLoss"
+  - "loss_quarter"
+  - "as_of_date"
+  - "age_days_at_snap"
+  - "county_fips"
+  - "state"
+  - "split_4way"
+  - "flag_coverage_invalid"
+  - "flag_at_policy_limit"
+  - "eval_flood_event"
+  - "svi_vintage"
+  - "flag_svi_matched"
+  - "flag_noaa_county_in_hist"
+  - "flag_noaa_state_in_hist"
+
+# ==============================================================================
+# 5. DANH SÁCH CỘT CẤM TUYỆT ĐỐI (ANTI-LEAKAGE BLOCKLIST)
+# ==============================================================================
+forbidden_columns:
+  # Cột hậu sự cố / thanh toán trong OpenFEMA gốc
+  post_event_raw:
+    - "waterDepth"
+    - "buildingDamageAmount"
+    - "contentsDamageAmount"
+    - "causeOfDamage"
+    - "floodWaterDuration"
+    - "netBuildingPaymentAmount"
+    - "netContentsPaymentAmount"
+    - "netIccPaymentAmount"
+    - "amountPaidOnBuildingClaim"
+    - "amountPaidOnContentsClaim"
+    - "amountPaidOnIncreasedCostOfComplianceClaim"
+    - "nonPaymentReasonBuilding"
+    - "nonPaymentReasonContents"
+  # Snapshot hiện tại (không phản ánh thời điểm nhận hồ sơ FNOL)
+  current_snapshot:
+    - "asOfDate"
+    - "as_of_date"
+    - "floodZoneCurrent"
+    - "nfipCommunityNumberCurrent"
+  # Metadata chỉ dùng để đánh giá sau dự báo & biến mục tiêu
+  eval_and_targets:
+    - "floodEvent"
+    - "eval_flood_event"
+    - "core_net_loss_nom"
+    - "total_net_loss_nom"
+    - "core_net_loss_real_2020"
+    - "total_net_loss_real_2020"
+    - "y_log_core_real"
+    - "building_damage_ratio"
+    - "flag_at_policy_limit"
+    - "cpi_u"
+    - "cpi_factor_2020"
