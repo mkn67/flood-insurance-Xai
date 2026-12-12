@@ -16,7 +16,7 @@
      - Từ **`2024-12`** trở đi (tuổi $< 180$ ngày), tỷ lệ `L_core <= 0` tăng vọt lên **`69.57%`** (`2024-12`), và `zero_no_nonpay_reason` bùng nổ từ **`11.41%`** (`2024-12`) lên **`26.45%–48.79%`** trong `2025-Q1/Q2`.
      - Áp dụng mốc cắt cứng `dateOfLoss <= 2024-12-05` (không lọc đơn lẻ từng dòng chưa đóng trong cùng quý để tránh *settlement-speed selection bias*) chỉ loại **170 dòng (0.17%)** của năm 2024 và giữ lại trọn vẹn 2 siêu bão lớn **Helene (09/2024)** và **Milton (10/2024)** trong `Final Test` (`2023–2024`).
 3. **Tỷ lệ khớp 3 nguồn (`OpenFEMA ⋈ CDC SVI ⋈ NOAA 5-yr`):**
-   - **OpenFEMA ⋈ CDC SVI (Release-Aligned):** Khớp **99.87%** số hồ sơ (`476,992 / 477,632`) và **98.99%** số hạt duy nhất. Các dòng không khớp chủ yếu là vùng lãnh thổ ngoài 50 bang (`PR`, `VI`, `GU`) hoặc các hạt đổi mã FIPS (`CT` planning regions 2022, `SD`/`AK`).
+   - **OpenFEMA ⋈ CDC SVI (Release-Aligned):** Khớp **99.89%** số hồ sơ (`477,101 / 477,632`) và **98.99%** số hạt duy nhất. Các dòng không khớp còn lại chủ yếu là vùng lãnh thổ ngoài 50 bang (`PR`, `VI`, `GU`); riêng các hạt `CT` từ `2024-06` trở đi đã được fallback về SVI 2020 theo `configs/svi_release.yaml` (`SPEC.md` §10).
    - **OpenFEMA ⋈ NOAA Storm Events (Phương án B — 5 năm trước `yearOfLoss`):**
      - **Cấp hạt (`CZ_TYPE = 'C'` — lũ nội địa & mưa lớn):** **99.87%** hồ sơ thuộc hạt có trong lịch sử NOAA và **97.24%** có sự kiện `Flood/Flash Flood/Heavy Rain` 5 năm trước.
      - **Cấp bang (`CZ_TYPE = 'Z'` — bão nhiệt đới, ngập ven biển & nước dâng):** **99.89%** hồ sơ thuộc bang có trong lịch sử Zone NOAA và **94.21%** có sự kiện `Hurricane/Tropical/Coastal Flood/Storm Surge` 5 năm trước.
@@ -171,8 +171,8 @@
 | 2. Cắt mốc trưởng thành Δ_mat = 180 ngày (<= 2024-12-05, loại 2025 & T12/2024) | 606,759 | 7,001 | 1.14 | 98.86 |
 | 3. Lọc Positive Core Loss (L_core > 0; loại loss_nonpositive & loss_missing) | 478,887 | 127,872 | 21.07 | 78.03 |
 | 4. Lọc có County FIPS hợp lệ (Master Clean Parquet) | 477,632 | 1,255 | 0.26 | 77.82 |
-| 5. (Ghi nhận) Khớp được CDC SVI Release-Aligned | 476,992 | 640 | 0.13 | 77.72 |
-| 6. (Ghi nhận) Khớp SVI & có Building Coverage > 0 (dùng cho Damage Ratio) | 469,804 | 7,188 | 1.51 | 76.55 |
+| 5. (Ghi nhận) Khớp được CDC SVI Release-Aligned | 477,101 | 531 | 0.11 | 77.73 |
+| 6. (Ghi nhận) Khớp SVI & có Building Coverage > 0 (dùng cho Damage Ratio) | 469,911 | 7,190 | 1.51 | 76.56 |
 
 ---
 
@@ -186,9 +186,9 @@
 | 2014 | 145,679 | 1,653 | 145,256 | 99.71 | 1,631 | 98.67 | 99.71 | 99.42 | 99.71 | 95.47 |
 | 2016 | 29,232 | 1,363 | 29,230 | 99.99 | 1,362 | 99.93 | 99.98 | 98.98 | 99.99 | 78.49 |
 | 2018 | 103,077 | 1,562 | 102,996 | 99.92 | 1,546 | 98.98 | 99.89 | 94.95 | 99.92 | 95.08 |
-| 2020 | 25,582 | 1,070 | 25,566 | 99.94 | 1,066 | 99.63 | 99.87 | 97.49 | 99.94 | 96.31 |
-| 2022 | 77,824 | 656 | 77,710 | 99.85 | 648 | 98.78 | 99.94 | 93.01 | 99.99 | 98.54 |
-| ALL (2015–2024-12-05) | 477,632 | 2,469 | 476,992 | 99.87 | 2,444 | 98.99 | 99.87 | 97.24 | 99.89 | 94.21 |
+| 2020 | 25,691 | 1,070 | 25,675 | 99.94 | 1,066 | 99.63 | 99.88 | 97.50 | 99.94 | 96.33 |
+| 2022 | 77,715 | 651 | 77,710 | 99.99 | 648 | 99.54 | 99.94 | 93.00 | 99.99 | 98.54 |
+| ALL (2015–2024-12-05) | 477,632 | 2,469 | 477,101 | 99.89 | 2,444 | 98.99 | 99.87 | 97.24 | 99.89 | 94.21 |
 
 ### 6.2. Top 20 `county_fips` không khớp CDC SVI (Giải trình ngoại lệ địa lý)
 
@@ -196,24 +196,24 @@
 | --- | --- | --- | --- |
 | VI | 78030 | 2014 | 101 |
 | VI | 78010 | 2014 | 90 |
-| CT | 09001 | 2022 | 75 |
 | PR | 72137 | 2014 | 49 |
 | PR | 72013 | 2014 | 34 |
 | PR | 72031 | 2014 | 28 |
-| CT | 09009 | 2022 | 27 |
 | PR | 72013 | 2018 | 27 |
 | PR | 72069 | 2014 | 25 |
 | PR | 72137 | 2018 | 24 |
 | PR | 72011 | 2014 | 14 |
 | PR | 72113 | 2014 | 11 |
-| PR | 72021 | 2014 | 10 |
 | PR | 72059 | 2014 | 10 |
+| PR | 72021 | 2014 | 10 |
 | GU | 66010 | 2020 | 9 |
+| PR | 72061 | 2014 | 8 |
 | PR | 72003 | 2014 | 8 |
 | PR | 72153 | 2014 | 8 |
-| PR | 72061 | 2014 | 8 |
 | PR | 72087 | 2014 | 6 |
 | PR | 72011 | 2018 | 6 |
+| VI | 78010 | 2020 | 5 |
+| GU | 66010 | 2014 | 5 |
 
 ---
 

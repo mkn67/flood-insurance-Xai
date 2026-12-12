@@ -1,12 +1,15 @@
+import ast
 import re
 from pathlib import Path
 import pandas as pd
+import pyarrow.parquet as pq
 import pytest
 import yaml
 
 ROOT = Path(__file__).resolve().parent.parent
 CONFIG_PATH = ROOT / "configs" / "config.yaml"
 ETL_SCRIPT_PATH = ROOT / "scripts" / "phase1_gate1_etl.py"
+EDA_SCRIPT_PATH = ROOT / "scripts" / "phase1_eda.py"
 PARQUET_PATH = ROOT / "output" / "data" / "flood_master_clean.parquet"
 
 
@@ -62,11 +65,10 @@ def test_config_matches_etl_script(cfg):
         assert re.search(pattern, etl_text), f"CPI-U năm {year} ({val}) không khớp với ETL script!"
 
 
-@pytest.mark.skipif(not PARQUET_PATH.exists(), reason="Chưa có file output/data/flood_master_clean.parquet trên máy")
 def test_parquet_schema_and_splits(cfg, allowed_features, forbidden_set):
-    """3. Kiểm tra file flood_master_clean.parquet khớp 100% với config.yaml."""
-    df = pd.read_parquet(PARQUET_PATH)
-    cols = set(df.columns)
+    """3. Kiểm tra schema và phân tập flood_master_clean.parquet khớp config.yaml mà không nạp dữ liệu tập test."""
+    assert PARQUET_PATH.exists(), f"Không tìm thấy {PARQUET_PATH}"
+    cols = set(pq.read_schema(PARQUET_PATH).names)
 
     # Toàn bộ cột train X phải tồn tại trong Parquet
     missing_x = set(allowed_features) - cols
@@ -86,9 +88,31 @@ def test_parquet_schema_and_splits(cfg, allowed_features, forbidden_set):
     raw_post_leaked = cols & set(cfg["forbidden_columns"]["post_event_raw"])
     assert not raw_post_leaked, f"Parquet chứa cột hậu sự cố bị cấm: {raw_post_leaked}"
 
-    # Kiểm tra số dòng từng tập train/validation/calibration/test
-    split_counts = df["split_4way"].value_counts().to_dict()
+    # Chỉ đọc cột split_4way để kiểm tra số dòng từng tập
+    split_counts = (
+        pd.read_parquet(PARQUET_PATH, columns=["split_4way"])["split_4way"]
+        .value_counts()
+        .to_dict()
+    )
     for split_name in ["train", "validation", "calibration", "test"]:
         expected = cfg["temporal_split"][split_name]["expected_rows"]
         actual = split_counts.get(split_name, 0)
         assert actual == expected, f"Tập {split_name}: kỳ vọng {expected} dòng, thực tế {actual} dòng!"
+
+
+def test_eda_restricts_to_train_and_validation():
+    """4. Kiểm tra phase1_eda.py chỉ phân tích train và validation, không đọc calibration/test."""
+    tree = ast.parse(EDA_SCRIPT_PATH.read_text(encoding="utf-8"))
+    prep_fn = next(
+        node for node in tree.body
+        if isinstance(node, ast.FunctionDef) and node.name == "prepare_eda_dataframe"
+    )
+    allowed_splits_vals = None
+    for node in ast.walk(prep_fn):
+        if isinstance(node, ast.Assign):
+            for target in node.targets:
+                if isinstance(target, ast.Name) and target.id == "allowed_splits":
+                    allowed_splits_vals = ast.literal_eval(node.value)
+    assert allowed_splits_vals == ["train", "validation"], (
+        f"EDA allowed_splits phải là ['train', 'validation'], thực tế: {allowed_splits_vals}"
+    )

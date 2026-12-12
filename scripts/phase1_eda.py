@@ -148,7 +148,7 @@ def run_phase1_eda(
 
     plt.tight_layout()
     fig1_path = figures_dir / "eda_01_loss_distribution_by_year.png"
-    fig1.savefig(fig1_path, dpi=150)
+    fig1.savefig(fig1_path, dpi=300, bbox_inches="tight")
     plt.close(fig1)
 
     # NHÓM 2: Tỷ lệ chạm trần hạn mức hợp đồng & Ảnh hưởng siêu bão (2015–2020)
@@ -174,8 +174,9 @@ def run_phase1_eda(
     fig2, axes2 = plt.subplots(1, 2, figsize=(15, 5.2))
 
     # 2a. Scatter mẫu 15,000 điểm chứng minh hiện tượng bị chặn trần tại Limit_i
-    sample_sc = df_eda[df_eda["total_limit_real_2020"] > 0].sample(
-        n=min(15000, len(df_eda)), random_state=int(cfg["project"]["seed"])
+    pos_lim = df_eda[df_eda["total_limit_real_2020"] > 0]
+    sample_sc = pos_lim.sample(
+        n=min(15000, len(pos_lim)), random_state=int(cfg["project"]["seed"])
     )
     axes2[0].scatter(
         sample_sc["total_limit_real_2020"] / 1e3,
@@ -205,11 +206,12 @@ def run_phase1_eda(
 
     plt.tight_layout()
     fig2_path = figures_dir / "eda_02_policy_limit_and_storms.png"
-    fig2.savefig(fig2_path, dpi=150)
+    fig2.savefig(fig2_path, dpi=300, bbox_inches="tight")
     plt.close(fig2)
 
     # NHÓM 3: So sánh 3 tầng mật độ (Hotspot/Medium/Sparse) & Tứ phân vị SVI
     tier_order = ["Hotspot", "Medium", "Sparse"]
+    df_eda["_row_null_pct"] = df_eda[allowed_features].isna().mean(axis=1) * 100.0
     tier_summary = (
         df_eda.groupby("density_tier", as_index=False)
         .agg(
@@ -218,7 +220,7 @@ def run_phase1_eda(
             median_usd=("core_net_loss_real_2020", "median"),
             q90_usd=("core_net_loss_real_2020", lambda s: np.quantile(s, 0.90)),
             pct_at_limit=("flag_at_policy_limit", lambda s: 100.0 * s.mean()),
-            avg_feature_null_pct=("id", lambda idx: float(df_eda.loc[idx.index, allowed_features].isna().mean().mean() * 100.0)),
+            avg_feature_null_pct=("_row_null_pct", "mean"),
         )
     )
     tier_summary["density_tier"] = pd.Categorical(tier_summary["density_tier"], categories=tier_order, ordered=True)
@@ -245,9 +247,7 @@ def run_phase1_eda(
 
     # Tỷ lệ NULL của các cột allowlist có missing > 1% theo từng tầng mật độ
     null_by_tier = (
-        df_eda.groupby("density_tier")[allowed_features]
-        .apply(lambda g: g.isna().mean() * 100.0)
-        .T
+        df_eda[allowed_features].isna().groupby(df_eda["density_tier"]).mean().T * 100.0
     )
     null_by_tier = null_by_tier[null_by_tier.max(axis=1) > 1.0].sort_values(by="Sparse", ascending=False)
     null_by_tier.to_csv(tables_dir / "eda_03_null_rate_by_tier.csv")
@@ -259,8 +259,11 @@ def run_phase1_eda(
         data=df_eda,
         x="density_tier",
         y="y_log_core_real",
+        hue="density_tier",
         order=tier_order,
+        hue_order=tier_order,
         palette=["#D32F2F", "#FFA000", "#1976D2"],
+        legend=False,
         showfliers=False,
         ax=axes3[0],
     )
@@ -283,11 +286,14 @@ def run_phase1_eda(
     ax3_twin = axes3[2].twinx()
     ax3_twin.plot(x_svi, svi_summary["pct_at_limit"], color="#C62828", marker="o", linewidth=2, label="% Chạm trần hợp đồng")
     ax3_twin.set_ylabel("Tỷ lệ chạm trần (%)", color="#C62828")
+    handles1, labels1 = axes3[2].get_legend_handles_labels()
+    handles2, labels2 = ax3_twin.get_legend_handles_labels()
+    axes3[2].legend(handles1 + handles2, labels1 + labels2, loc="upper left", fontsize=8.5)
     axes3[2].set_title("Tổn thất & Chạm trần theo Tứ phân vị SVI")
 
     plt.tight_layout()
     fig3_path = figures_dir / "eda_03_tier_and_svi_analysis.png"
-    fig3.savefig(fig3_path, dpi=150)
+    fig3.savefig(fig3_path, dpi=300, bbox_inches="tight")
     plt.close(fig3)
 
     return {
@@ -300,3 +306,17 @@ def run_phase1_eda(
         "null_by_tier": null_by_tier,
         "figure_paths": [fig1_path, fig2_path, fig3_path],
     }
+
+
+if __name__ == "__main__":
+    root = Path(__file__).resolve().parent.parent
+    res = run_phase1_eda(
+        parquet_path=root / "output" / "data" / "flood_master_clean.parquet",
+        project_root=root,
+        figures_dir=root / "output" / "phase1_gate1" / "figures",
+        tables_dir=root / "output" / "phase1_gate1" / "tables",
+    )
+    print("=== PHASE 1 EDA COMPLETED (TRAIN 2015–2019 & VALIDATION 2020) ===")
+    print(f"Rows analyzed     : {res['n_eda_rows']:,}")
+    print(f"Allowed features  : {res['n_allowed_features']}")
+    print("Generated figures :", ", ".join(p.name for p in res["figure_paths"]))

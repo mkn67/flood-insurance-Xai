@@ -1,0 +1,47 @@
+# ==============================================================================
+# CDC/ATSDR SVI RELEASE SCHEDULE & ANTI-LOOKAHEAD RULES (SPEC.md §10)
+# ==============================================================================
+# Only assign an SVI vintage when its official ATSDR release date precedes dateOfLoss.
+
+vintages:
+  2010:
+    atsdr_release_date: "2011-01-01"
+    effective_from: "2015-01-01"
+    effective_to: "2016-12-31"
+  2014:
+    atsdr_release_date: "2016-06-01"
+    effective_from: "2017-01-01"
+    effective_to: "2018-12-31"
+  2016:
+    atsdr_release_date: "2018-06-01"
+    effective_from: "2019-01-01"
+    effective_to: "2020-01-31"
+  2018:
+    atsdr_release_date: "2020-01-31"
+    effective_from: "2020-02-01"
+    effective_to: "2022-10-31"
+  2020:
+    atsdr_release_date: "2022-10-27"
+    effective_from: "2022-11-01"
+    effective_to: "2024-05-31"
+  2022:
+    atsdr_release_date: "2024-05-15"
+    effective_from: "2024-06-01"
+    effective_to: null
+
+connecticut_2022_fallback:
+  state_fips: "09"
+  legacy_county_fips:
+    - "09001"
+    - "09003"
+    - "09005"
+    - "09007"
+    - "09009"
+    - "09011"
+    - "09013"
+    - "09015"
+  fallback_vintage: 2020
+  reason: >-
+    SVI 2022 migrated Connecticut from 8 legacy counties to 9 planning regions
+    (09110-09190), leaving 109 NFIP claims unmatched. Per SPEC.md §10, fall
+    back to SVI 2020 (atsdr_release_date 2022-10-27 < 2024-06-01, zero look-ahead).

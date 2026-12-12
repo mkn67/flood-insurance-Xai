@@ -15,6 +15,7 @@ project:
 paths:
   master_parquet: "output/data/flood_master_clean.parquet"
   etl_script: "scripts/phase1_gate1_etl.py"
+  svi_release_config: "configs/svi_release.yaml"
 
 # ==============================================================================
 # 1. MỐC CHIA 4 TẬP DỮ LIỆU (4-WAY TEMPORAL SPLIT — PHƯƠNG ÁN 1)

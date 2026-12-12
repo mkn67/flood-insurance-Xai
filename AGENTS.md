@@ -62,7 +62,7 @@ Violating any rule below invalidates the entire study:
    - `test` (`2023–2024-12-01`, 100,194 rows): **LOCKBOX.** Do NOT read, tune on, or evaluate `split_4way == 'test'` during Sprint 2 or Sprint 3. `test` is opened **exactly once** in Sprint 4.
 3. **Known Data Quirks (already verified in Gate 1):**
    - **Elevation / CRS missingness (`52%–86%` `NULL`):** Natural NFIP behavior. For `M0 GLM`, **impute + add `is_missing_*` indicator flags** — NEVER `dropna()`.
-   - **Zero-limit edge case:** `7` positive claims (`6` train, `1` validation) have `total_limit_real_2020 == 0`. When capping Conformal upper bounds at policy limit, apply the cap **only when `total_limit_real_2020 > 0`**.
+   - **Zero-limit edge case:** `7` positive claims (`6` train, `1` calibration) have `total_limit_real_2020 == 0`. When capping Conformal upper bounds at policy limit, apply the cap **only when `total_limit_real_2020 > 0`**.
    - **NOAA CSV parsing:** If reading `dataset/noaa_storm_events/*.csv.gz` via DuckDB, always pass `union_by_name=true, strict_mode=false` (1997 file has unescaped quotes).
    - **OpenFEMA `net*PaymentAmount`:** Uses `0.0` instead of `NULL`; maturity cutoff `dateOfLoss <= 2024-12-05` ($\Delta_{\text{mat}} = 180$ days) is already applied in `flood_master_clean.parquet`.
 

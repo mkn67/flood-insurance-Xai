@@ -35,6 +35,7 @@ from typing import Dict, Any
 import duckdb
 import numpy as np
 import pandas as pd
+import yaml
 
 
 # ==============================================================================
@@ -63,6 +64,58 @@ CPI_BASE_2020 = 258.811
 
 SVI_VINTAGES = [2010, 2014, 2016, 2018, 2020, 2022]
 
+_DEFAULT_SVI_RELEASE: Dict[str, Any] = {
+    "vintages": {
+        2010: {"effective_from": "2015-01-01", "effective_to": "2016-12-31"},
+        2014: {"effective_from": "2017-01-01", "effective_to": "2018-12-31"},
+        2016: {"effective_from": "2019-01-01", "effective_to": "2020-01-31"},
+        2018: {"effective_from": "2020-02-01", "effective_to": "2022-10-31"},
+        2020: {"effective_from": "2022-11-01", "effective_to": "2024-05-31"},
+        2022: {"effective_from": "2024-06-01", "effective_to": None},
+    },
+    "connecticut_2022_fallback": {
+        "legacy_county_fips": [
+            "09001", "09003", "09005", "09007", "09009", "09011", "09013", "09015"
+        ],
+        "fallback_vintage": 2020,
+    },
+}
+
+
+def load_svi_release_config(root: Path) -> Dict[str, Any]:
+    """Đọc cấu hình mốc phát hành SVI từ configs/svi_release.yaml (fallback về mặc định nếu chưa có)."""
+    cfg_path = root / "configs" / "svi_release.yaml"
+    if cfg_path.exists():
+        with cfg_path.open("r", encoding="utf-8") as f:
+            return yaml.safe_load(f)
+    return _DEFAULT_SVI_RELEASE
+
+
+def _build_svi_vintage_sql(svi_cfg: Dict[str, Any]) -> str:
+    """Sinh biểu thức CASE ... END AS svi_vintage từ cấu hình mốc SVI & quy tắc CT 2022 fallback."""
+    vintages = sorted((int(k), v) for k, v in svi_cfg["vintages"].items())
+    first_start = vintages[0][1]["effective_from"]
+    loss_dt = "TRY_CAST(LEFT(dateOfLoss, 10) AS DATE)"
+    when_lines = [f"WHEN {loss_dt} < DATE '{first_start}' THEN NULL"]
+    for yr, meta in vintages:
+        if meta.get("effective_to") is not None:
+            when_lines.append(f"WHEN {loss_dt} <= DATE '{meta['effective_to']}' THEN {yr}")
+
+    ct_fb = svi_cfg.get("connecticut_2022_fallback") or {}
+    ct_fips = ct_fb.get("legacy_county_fips") or []
+    if ct_fips:
+        fips_list = ", ".join(f"'{c}'" for c in ct_fips)
+        fb_vintage = int(ct_fb["fallback_vintage"])
+        when_lines.append(
+            f"WHEN countyCode IS NOT NULL "
+            f"AND LPAD(TRIM(CAST(countyCode AS VARCHAR)), 5, '0') IN ({fips_list}) "
+            f"THEN {fb_vintage}"
+        )
+
+    last_yr = vintages[-1][0]
+    joined_whens = "\n                ".join(when_lines)
+    return f"CASE\n                {joined_whens}\n                ELSE {last_yr}\n            END AS svi_vintage"
+
 
 def resolve_project_root(start_dir: Path | None = None) -> Path:
     """Tìm thư mục gốc dự án chứa thư mục dataset/."""
@@ -85,6 +138,8 @@ def build_duckdb_views(con: duckdb.DuckDBPyConnection, root: Path) -> None:
     nfip_path = (root / "dataset" / "openfema_nfip_claims" / "FimaNfipClaims.parquet").as_posix()
     noaa_glob = (root / "dataset" / "noaa_storm_events" / "*.csv.gz").as_posix()
     svi_dir = root / "dataset" / "cdc_svi"
+    svi_cfg = load_svi_release_config(root)
+    svi_case_sql = _build_svi_vintage_sql(svi_cfg)
 
     # 1. Bảng CPI-U cố định
     cpi_df = pd.DataFrame(
@@ -139,16 +194,8 @@ def build_duckdb_views(con: duckdb.DuckDBPyConnection, root: Path) -> None:
                     / (COALESCE(totalBuildingInsuranceCoverage, 0.0) + COALESCE(totalContentsInsuranceCoverage, 0.0))
                 ) >= 0.99
             ) AS flag_at_policy_limit,
-            -- Mốc SVI Release-Aligned theo Bảng 5.2 SPEC.md (chống rò rỉ)
-            CASE
-                WHEN TRY_CAST(LEFT(dateOfLoss, 10) AS DATE) < DATE '2015-01-01' THEN NULL
-                WHEN TRY_CAST(LEFT(dateOfLoss, 10) AS DATE) <= DATE '2016-12-31' THEN 2010
-                WHEN TRY_CAST(LEFT(dateOfLoss, 10) AS DATE) <= DATE '2018-12-31' THEN 2014
-                WHEN TRY_CAST(LEFT(dateOfLoss, 10) AS DATE) <= DATE '2020-01-31' THEN 2016
-                WHEN TRY_CAST(LEFT(dateOfLoss, 10) AS DATE) <= DATE '2022-10-31' THEN 2018
-                WHEN TRY_CAST(LEFT(dateOfLoss, 10) AS DATE) <= DATE '2024-05-31' THEN 2020
-                ELSE 2022
-            END AS svi_vintage
+            -- Mốc SVI Release-Aligned theo configs/svi_release.yaml (chống rò rỉ + fallback CT 2022->2020)
+            {svi_case_sql}
         FROM '{nfip_path}'
         """
     )
@@ -890,7 +937,7 @@ def build_master_and_join_audit(con: duckdb.DuckDBPyConnection, output_parquet: 
         """
     ).fetchdf()
 
-    # 7. Kiểm toán tỷ lệ NULL > 1% trên toàn bộ 68 cột (chuẩn bị impute cho M0 GLM ở Phase 2)
+    # 7. Kiểm toán tỷ lệ NULL > 1% trên toàn bộ 72 cột (chuẩn bị impute cho M0 GLM ở Phase 2)
     cols = [r[0] for r in con.execute("DESCRIBE t_flood_master_clean").fetchall()]
     null_exprs = ", ".join(
         [f'ROUND(100.0 * AVG(CASE WHEN "{c}" IS NULL THEN 1.0 ELSE 0.0 END), 2) AS "{c}"' for c in cols]
@@ -974,7 +1021,7 @@ def write_audit_markdown(
      - Từ **`2024-12`** trở đi (tuổi $< 180$ ngày), tỷ lệ `L_core <= 0` tăng vọt lên **`69.57%`** (`2024-12`), và `zero_no_nonpay_reason` bùng nổ từ **`11.41%`** (`2024-12`) lên **`26.45%–48.79%`** trong `2025-Q1/Q2`.
      - Áp dụng mốc cắt cứng `dateOfLoss <= 2024-12-05` (không lọc đơn lẻ từng dòng chưa đóng trong cùng quý để tránh *settlement-speed selection bias*) chỉ loại **{int(dec_a['n_2024_dropped_raw']):,} dòng ({dec_a['pct_2024_dropped']:.2f}%)** của năm 2024 và giữ lại trọn vẹn 2 siêu bão lớn **Helene (09/2024)** và **Milton (10/2024)** trong `Final Test` (`2023–2024`).
 3. **Tỷ lệ khớp 3 nguồn (`OpenFEMA ⋈ CDC SVI ⋈ NOAA 5-yr`):**
-   - **OpenFEMA ⋈ CDC SVI (Release-Aligned):** Khớp **{jm_all['pct_svi_matched_claims']:.2f}%** số hồ sơ (`{int(jm_all['n_svi_matched_claims']):,} / {int(jm_all['n_claims']):,}`) và **{jm_all['pct_svi_matched_counties']:.2f}%** số hạt duy nhất. Các dòng không khớp chủ yếu là vùng lãnh thổ ngoài 50 bang (`PR`, `VI`, `GU`) hoặc các hạt đổi mã FIPS (`CT` planning regions 2022, `SD`/`AK`).
+   - **OpenFEMA ⋈ CDC SVI (Release-Aligned):** Khớp **{jm_all['pct_svi_matched_claims']:.2f}%** số hồ sơ (`{int(jm_all['n_svi_matched_claims']):,} / {int(jm_all['n_claims']):,}`) và **{jm_all['pct_svi_matched_counties']:.2f}%** số hạt duy nhất. Các dòng không khớp còn lại chủ yếu là vùng lãnh thổ ngoài 50 bang (`PR`, `VI`, `GU`); riêng các hạt `CT` từ `2024-06` trở đi đã được fallback về SVI 2020 theo `configs/svi_release.yaml` (`SPEC.md` §10).
    - **OpenFEMA ⋈ NOAA Storm Events (Phương án B — 5 năm trước `yearOfLoss`):**
      - **Cấp hạt (`CZ_TYPE = 'C'` — lũ nội địa & mưa lớn):** **{jm_all['pct_noaa_county_matched']:.2f}%** hồ sơ thuộc hạt có trong lịch sử NOAA và **{jm_all['pct_noaa_cnty_5yr_gt0_hydro']:.2f}%** có sự kiện `Flood/Flash Flood/Heavy Rain` 5 năm trước.
      - **Cấp bang (`CZ_TYPE = 'Z'` — bão nhiệt đới, ngập ven biển & nước dâng):** **{jm_all['pct_noaa_state_matched']:.2f}%** hồ sơ thuộc bang có trong lịch sử Zone NOAA và **{jm_all['pct_noaa_state_5yr_gt0_trop_surge']:.2f}%** có sự kiện `Hurricane/Tropical/Coastal Flood/Storm Surge` 5 năm trước.
