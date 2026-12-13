@@ -2,26 +2,28 @@
 
 - **Updated:** `2026-12-13`
 - **Branch / HEAD:** `main` @ `44530ac` *(plus verified Sprint 1 fixes pending commit)*
-- **Active Sprint:** Sprint 1 **LOCKED (100% Verified)** → **Sprint 2** ([`docs/sprint2/SPRINT_2_LOG.md`](./docs/sprint2/SPRINT_2_LOG.md))
+- **Active Sprint:** Sprint 2 - S2.1 complete; S2.2 next ([`docs/sprint2/SPRINT_2_LOG.md`](./docs/sprint2/SPRINT_2_LOG.md))
 - **Test Split (`2023–2024-12-05`):** **LOCKED** (Sprint 4 only — do not read or evaluate)
 
 ---
 
 ## Current State & Latest Verified Run
 
-- **Sprint 1 ETL, Audit, EDA & Tests:** Verified end-to-end on `.venv` (Python 3.12) with zero warnings.
+- **Sprint 1 ETL, Audit, EDA & Tests:** Latest local rerun on `.venv` Python 3.12.10 (`DuckDB 2.0.1`, `pandas 3.1.2`, `NumPy 2.1.3`): `notebook/task1.ipynb` executed 11/11 code cells and `notebook/task1_eda.ipynb` 3/3, with no cell errors. Nbconvert emitted startup-only notebook-ID and Windows Proactor/pyzmq warnings; notebook cells produced no stderr.
   - Clean SSOT dataset: `output/data/flood_master_clean.parquet` (**477,632 rows × 72 cols**, ~40.5 MB ZSTD).
   - Configs locked: [`configs/config.yaml`](./configs/config.yaml) (`50` allowed `X` features, `16` metadata/IDs, `6` targets, `SEED = 42`, `N_min = 200`) & [`configs/svi_release.yaml`](./configs/svi_release.yaml) (ATSDR dates + CT 2022→2020 fallback; overall SVI match **99.89%**, 0 unmatched CT claims).
   - Split counts (`split_4way`): `train` `270,938` | `validation` `24,406` | `calibration` `82,094` | `test` `100,194`.
   - EDA (`train` + `validation`, `295,344` rows): [`scripts/phase1_eda.py`](./scripts/phase1_eda.py) & [`notebook/task1_eda.ipynb`](./notebook/task1_eda.ipynb) passed with 0 `FutureWarning`s; 3 `eda_*.png` figures at **300 DPI** + 5 CSVs in `output/phase1_gate1/`.
+  - S2.1 verified: `Q90_train = 189,467.40` USD 2020; train-only density cutoffs P50 `0.00041182627794841874` and P95 `0.008267698118714275`; county tiers Dense `113`, Moderate `1,016`, Sparse `1,150`; unseen counties fall back to Sparse. `split_index.parquet` has train/validation/calibration only (`377,438` IDs); Test remains unopened. Artifacts: `output/phase2_models/tables/`.
+  - Latest generated outputs: 14 Gate 1 CSVs, 5 EDA CSVs, 3 Gate 1 PNGs, 3 EDA PNGs (verified at approximately 300 DPI), and the 40.5 MB clean parquet.
   - Tests: `.venv/bin/python -m pytest tests/ -v -W error::FutureWarning` → **`9 passed in 0.55s`** (`test_no_leakage.py`, `test_temporal.py`, `test_split_integrity.py`, `test_svi_asof.py`, `test_limit_touch_and_dr.py`).
-- **Sprints 2–5:** Not started.
+- Sprint 2 is active (S2.1 complete); Sprints 3-5 have not started.
 
 ---
 
 ## Open Issues / Gaps
 
-1. Commit local Sprint 1 audit fixes (`configs/svi_release.yaml`, `scripts/`, `notebook/`, `tests/`, `docs/`, `AGENTS.md`, `CLAUDE.md`, `HANDOFF.md`, `requirements.txt`, `.gitignore`).
+1. Commit pending Sprint 1 audit updates and S2.1 implementation (`scripts/phase2_models.py`, `notebook/task2.ipynb`, Sprint 2 logs).
 2. `S1.4` slide extras: `eda_02` covers policy-limit scatter & top storms (`2015–2020`) and `eda_03` covers tier loss/SVI, which may already suffice; only split into standalone charts if presentation slides require separate panels.
 3. Colab sync: `output/data/flood_master_clean.parquet` is gitignored, so Sprint 2 Colab runs must copy it from Google Drive (`flood insurance` or `flood` folder) as done in `task1_eda.ipynb`.
 
@@ -29,8 +31,9 @@
 
 ## Next Task (Start Here)
 
-1. Start **Sprint 2 (`S2.1`–`S2.5`)** in `scripts/phase2_models.py` + Colab/Local `notebook/task2.ipynb`:
-   - `S2.1`: Fit `county_tier` (`Sparse/Moderate/Dense`) & `Q90_train` on `train` only.
-   - `S2.2`: Train `M0` (Gamma GLM log-link + `is_missing_*` flags; + OLS `log(1+L)` aux) and save `validation` & `calibration` predictions.
-   - `S2.3–S2.5`: Train `M1`/`M2` LightGBM (tune/early-stop on `validation` only), score `WAPE` / `Serious MAE` / `Serious Error Rate`, and build OOF $\hat{\sigma}(x)$ / CQR reliability score.
-2. After completion, run smallest relevant verification, update `HANDOFF.md` + `docs/sprint2/SPRINT_2_LOG.md`, and summarize changed files.
+1. Continue Sprint 2 (`S2.2`-`S2.5`) in `scripts/phase2_models.py` and Local/Colab `notebook/task2.ipynb`:
+   - `S2.2`: Train M0 (Gamma GLM log-link with missing indicators; OLS `log(1+L)` auxiliary) and save validation/calibration predictions.
+   - `S2.3`: Train M1/M2 LightGBM; tune and early-stop on validation only.
+   - `S2.4`-`S2.5`: Score models on validation and build train-only OOF sigma/CQR reliability score.
+   - Keep Test unopened until Sprint 4.
+2. After each task, run its script/notebook, update `HANDOFF.md` and the Sprint 2 log, and record only observed outputs.

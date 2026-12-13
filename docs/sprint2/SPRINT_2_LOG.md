@@ -1,7 +1,7 @@
 # Sprint 2 Log — Chạy 2 Mô hình (GLM vs. LightGBM), Chỉ số Tin cậy & Bóc tách Sai số
 
 **Thời gian:** Tuần 2 | **Tham chiếu:** [`Kế hoạch đồng bộ v5.2`](../../document/Ke_hoach_Flood_Insurance_v4.2.docx) (Phần 11 — Sprint 2)  
-**Trạng thái:** **Chưa bắt đầu**
+**Status:** **In progress - S2.1 complete**
 
 ---
 
@@ -20,17 +20,25 @@
 
 | Mã | Tên việc | Phụ trách | Trạng thái | Đầu ra bắt buộc |
 |---|---|---|---|---|
-| **S2.1** | Chia 4 tập & phân tầng không gian | TV1 (Data) | `[ ]` Chưa làm | `county_tier_train.parquet`, `split_index.parquet`, hằng số `Q90_train` khóa cứng (fit chỉ trên `Train`). |
-| **S2.2** | Chạy Gamma GLM (`M0` Baseline) | TV3 (review: TV2) | `[ ]` Chưa làm | Huấn luyện Gamma GLM (link log) trên Real Loss + OLS phụ trên $\log(1+L)$; lưu `pred_glm_*.parquet` cho `Validation`, `Calibration`, `Test`. |
+| **S2.1** | Spatial tiers and split index | TV1 (Data) | `[x]` Complete | `county_tier_train.parquet`, `split_index.parquet` (train/validation/calibration only), and `s2_1_fit_constants.json`; county tiers, P50/P95 and `Q90_train` fit on train only. |
+| **S2.2** | Gamma GLM (`M0` baseline) | TV3 (review: TV2) | `[ ]` Not started | Fit Gamma GLM log-link on real loss plus OLS on `log(1+L)`; save validation and calibration predictions. Do not open Test in Sprint 2/3. |
 | **S2.3** | Chạy LightGBM (`M1`, `M2`) & độ nhạy | TV2 (Model) | `[ ]` Chưa làm | Huấn luyện `M1` (OpenFEMA only) & `M2` (+SVI +NOAA), tune & early stopping **chỉ trên Validation**, áp dụng Duan's smearing khi đảo log, chạy độ nhạy `+ICC` và `Building Damage Ratio` (tách riêng 1,946 ca $DR > 1$). |
 | **S2.4** | Chấm điểm & bóc tách siêu bão | TV3 (Visual) | `[ ]` Chưa làm | Bảng so sánh `M0–M2` trên `Validation` theo `WAPE`, `Serious MAE (P90+)`, `Serious Error Rate` (tổng thể, 3 tầng, từng năm, từng `floodEvent` + Cliff's Delta). |
 | **S2.5** | Thiết kế chỉ số tin cậy ($\hat{\sigma}(x)$ hoặc CQR) | TV2 (Model) | `[ ]` Chưa làm | Huấn luyện $\hat{\sigma}(x)$ out-of-fold theo khối năm trên `Train`, kiểm tra phân phối `Relative Width` theo tầng (không suy biến về hằng số) hoặc chuyển sang **CQR**. |
+
+### S2.1 - Verified run (2026-12-13)
+- Ran `scripts/phase2_models.py` and `notebook/task2.ipynb` on Python 3.12.10; notebook 2/2 code cells completed without cell errors.
+- `Q90_train = 189,467.40` USD 2020, computed from 270,938 positive train rows (`core_net_loss_real_2020`, quantile 0.90).
+- Proxy density is train claims with positive `svi_e_hu` divided by the county maximum `svi_e_hu` in train. Train-only cutoffs: P50 `0.00041182627794841874`, P95 `0.008267698118714275`, from 2,257 counties with a valid proxy.
+- Tier map: Dense 113 counties / 194,176 train claims; Moderate 1,016 / 63,757; Sparse 1,150 / 13,005. Counties without a valid housing-unit proxy and unseen counties both fall back to Sparse.
+- `split_index.parquet` contains 377,438 unique IDs: train 270,938; validation 24,406; calibration 82,094. The Test lockbox was not selected, counted, fitted, or exported.
+- Artifacts are under `output/phase2_models/tables/`: `county_tier_train.parquet`, `split_index.parquet`, and `s2_1_fit_constants.json`.
 
 ---
 
 ## 3. Definition of Done — Gate 2 (Cuối Tuần 2)
 - `[ ]` Có bảng so sánh `M0 (GLM)` vs. `M1/M2 (LightGBM)` trên 3 thước đo khóa cứng tại `Validation` (theo 3 tầng & từng siêu bão).
-- `[ ]` Đã lưu dự báo điểm trên `Validation`, `Calibration`, `Test`.
+- `[ ]` Predictions saved for Validation and Calibration only; Test remains locked until Sprint 4.
 - `[ ]` Đã chốt cơ chế chỉ số tin cậy ($\hat{\sigma}(x)$ chuẩn hóa hoặc CQR) và kiểm tra độ rộng khung không suy biến.
 - `[ ]` Khóa cứng ngưỡng tiêu chí thành công `RQ1–RQ3` trước khi sang Sprint 3.
 - `[ ]` Hoàn thành bản nháp báo cáo Sprint 2 trong `docs/sprint2/`.

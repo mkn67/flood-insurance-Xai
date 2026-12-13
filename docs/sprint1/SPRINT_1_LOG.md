@@ -25,6 +25,7 @@
 - `[x]` **Bảng claim theo tầng × tập:** Tầng `Sparse (<P50)` ở `Calibration (2021–2022)` đạt **17,432 mẫu** (+263 unseen = **17,695 mẫu**, vượt xa ngưỡng $\ge 200$).
 - `[x]` **Bảng thành phần sự kiện từng tập:** Đã bóc tách top 3 `floodEvent` mỗi năm (`Ida 2021` & `Ian 2022` nằm trong `Calibration`; `Helene` & `Milton 2024` nằm trong `Test`).
 - `[x]` **Tái lập đa máy:** Đã chạy thông toàn bộ `scripts/phase1_gate1_etl.py`, `notebook/task1.ipynb`, `scripts/phase1_eda.py` (300 DPI, 0 warning), `notebook/task1_eda.ipynb` và `pytest tests/` trên `.venv` Python 3.12 (`477,632 × 72` cột).
+- **Verified rerun (2026-12-13):** `notebook/task1.ipynb` (11/11 code cells) and `notebook/task1_eda.ipynb` (3/3) executed with no cell errors on Python 3.12.10, DuckDB 2.0.1, pandas 3.1.2, and NumPy 2.1.3. Rebuilt the 477,632 × 72 master parquet with split counts matching Gate 1, plus 3 EDA figures verified at approximately 300 DPI and 5 EDA CSV tables. Nbconvert emitted startup-only notebook-ID and Windows Proactor/pyzmq warnings; notebook cells produced no stderr.
 ---
 
 ## 3. Bổ sung Phân tích Khám phá Chuyên sâu (EDA — Train 2015–2019 & Validation 2020)
