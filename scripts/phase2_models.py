@@ -386,15 +386,26 @@ def run_s2_2(project_root: Path | None = None) -> dict[str, Any]:
         raise ValueError("M0 requires finite, positive losses.")
 
     x_train, y_train = x.loc[train_mask], y.loc[train_mask]
+    start_params = np.zeros(x_train.shape[1])
+    start_params[0] = np.log(y_train.mean())
+
     gamma = sm.GLM(
         y_train,
         x_train,
         family=sm.families.Gamma(link=sm.families.links.Log()),
-    ).fit(maxiter=100)
-    ols = sm.OLS(np.log1p(y_train), x_train).fit()
+    ).fit(
+        method="lbfgs",
+        start_params=start_params,
+        max_start_irls=0,
+        maxiter=500,
+        cov_type="eim",
+        disp=False,
+    )
 
-    if not gamma.converged:
+    if not gamma.mle_retvals.get("converged", False):
         raise RuntimeError("M0 Gamma GLM did not converge.")
+
+    ols = sm.OLS(np.log1p(y_train), x_train).fit()
 
     coefficients = pd.concat(
         [
