@@ -11,6 +11,10 @@ from typing import Any
 import duckdb
 import yaml
 
+import numpy as np
+import pandas as pd
+import statsmodels.api as sm
+from scipy.linalg import qr
 
 SERIOUS_QUANTILE = 0.90
 SPLITS_FOR_SPRINT_2 = ("train", "validation", "calibration")
@@ -276,6 +280,176 @@ def run_s2_1(project_root: Path | None = None) -> dict[str, Any]:
     finally:
         con.close()
 
+def _m0_design(rows, train_mask, numeric, categorical):
+    design = {"const": np.ones(len(rows))}
+
+    for name in (*numeric, *categorical):
+        if name in numeric:
+            values = pd.to_numeric(rows[name], errors="coerce").astype(float)
+            values = values.replace([np.inf, -np.inf], np.nan)
+        else:
+            values = rows[name].astype("string").str.strip().replace("", pd.NA)
+
+        observed = values.loc[train_mask].dropna()
+        if observed.empty:
+            continue
+        if values.loc[train_mask].isna().any():
+            design[f"is_missing_{name}"] = values.isna().astype(float)
+
+        if name in numeric:
+            filled = values.fillna(observed.median())
+            train_values = filled.loc[train_mask]
+            scale = train_values.std(ddof=0)
+            if scale > 0:
+                design[name] = (filled - train_values.mean()) / scale
+        else:
+            counts = observed.value_counts()
+            levels = counts.index[:12].tolist()
+            reference = levels[0]
+            filled = values.fillna(reference)
+
+            for level in levels[1:]:
+                design[f"{name}={level}"] = filled.eq(level).astype(float)
+            if len(counts) > len(levels):
+                design[f"{name} (other)"] = (~filled.isin(levels)).astype(float)
+
+    x = pd.DataFrame(design, index=rows.index)
+    slopes = x.columns.drop("const")
+
+    if len(slopes):
+        # Remove exact dependencies, e.g. identical elevation missing flags.
+        z = x.loc[train_mask, slopes].to_numpy(copy=True)
+        z -= z.mean(axis=0)
+        r, pivot = qr(z, mode="r", pivoting=True)
+        diagonal = np.abs(np.diag(r))
+        tol = np.finfo(float).eps * max(z.shape) * diagonal[0]
+        independent = sorted(pivot[: np.count_nonzero(diagonal > tol)])
+        x = x[["const", *slopes[independent]]]
+
+    return x
+
+
+def run_s2_2(project_root: Path | None = None) -> dict[str, Any]:
+    root = resolve_project_root(project_root)
+    config = yaml.safe_load(
+        (root / "configs/config.yaml").read_text(encoding="utf-8")
+    )
+    master = root / config["paths"]["master_parquet"]
+    if not master.is_file():
+        raise FileNotFoundError(f"Missing clean Parquet: {master}")
+
+    target = config["targets"]["primary_usd"]
+    numeric = (
+        "building_age_at_loss",
+        "elevationDifference",
+        "baseFloodElevation",
+        "lowestFloorElevation",
+        "lowestAdjacentGrade",
+        "bldg_coverage_real_2020",
+        "cont_coverage_real_2020",
+    )
+    categorical = (
+        "ratedFloodZone",
+        "occupancyType",
+        "obstructionType",
+        "crsClassificationCode",
+    )
+
+    if not set(numeric + categorical) <= set(config["features"]["openfema_features"]):
+        raise ValueError("M0 features must be in the OpenFEMA allowlist.")
+
+    columns = ("id", "loss_date", "split_4way", target, *numeric, *categorical)
+    select_sql = ", ".join(f'"{name}"' for name in columns)
+
+    with duckdb.connect() as con:
+        rows = con.execute(
+            f"""
+            SELECT {select_sql}
+            FROM read_parquet({_sql_literal(master.as_posix())})
+            WHERE split_4way IN ('train', 'validation', 'calibration')
+            ORDER BY loss_date, id
+            """
+        ).fetchdf()
+
+    counts = rows["split_4way"].value_counts().to_dict()
+    expected = {
+        name: config["temporal_split"][name]["expected_rows"]
+        for name in SPLITS_FOR_SPRINT_2
+    }
+    if counts != expected or rows["id"].isna().any() or not rows["id"].is_unique:
+        raise ValueError(f"Invalid split counts or claim IDs. Observed counts: {counts}")
+
+    train_mask = rows["split_4way"].eq("train")
+    x = _m0_design(rows, train_mask, numeric, categorical)
+    y = rows[target].astype(float)
+    if not np.isfinite(y).all() or (y <= 0).any():
+        raise ValueError("M0 requires finite, positive losses.")
+
+    x_train, y_train = x.loc[train_mask], y.loc[train_mask]
+    start_params = np.zeros(x_train.shape[1])
+    start_params[0] = np.log(y_train.mean())
+
+    gamma = sm.GLM(
+        y_train,
+        x_train,
+        family=sm.families.Gamma(link=sm.families.links.Log()),
+    ).fit(
+        method="lbfgs",
+        start_params=start_params,
+        max_start_irls=0,
+        maxiter=500,
+        cov_type="eim",
+        disp=False,
+    )
+
+    if not gamma.mle_retvals.get("converged", False):
+        raise RuntimeError("M0 Gamma GLM did not converge.")
+
+    ols = sm.OLS(np.log1p(y_train), x_train).fit()
+
+    coefficients = pd.concat(
+        [
+            pd.DataFrame(
+                {
+                    "model": model_name,
+                    "term": fit.params.index,
+                    "coefficient": fit.params.to_numpy(),
+                    "std_error": fit.bse.to_numpy(),
+                }
+            )
+            for model_name, fit in (("M0_gamma", gamma), ("OLS_log1p", ols))
+        ],
+        ignore_index=True,
+    )
+    if not np.isfinite(coefficients[["coefficient", "std_error"]]).all().all():
+        raise RuntimeError("Encountered non-finite coefficients or standard errors.")
+
+    predictions = {}
+    for split in ("validation", "calibration"):
+        mask = rows["split_4way"].eq(split)
+        result = rows.loc[mask, ["id", "loss_date", "split_4way", target]].copy()
+        result["pred_m0_gamma_usd_2020"] = gamma.predict(x.loc[mask])
+        result["pred_ols_log1p"] = ols.predict(x.loc[mask])
+
+        pred_cols = ["pred_m0_gamma_usd_2020", "pred_ols_log1p"]
+        if not np.isfinite(result[pred_cols]).all().all() or (result[pred_cols[0]] <= 0).any():
+            raise RuntimeError(f"Invalid predictions for {split}.")
+
+        predictions[split] = result
+
+    output = root / "output/phase2_models"
+    (output / "predictions").mkdir(parents=True, exist_ok=True)
+    (output / "tables").mkdir(parents=True, exist_ok=True)
+
+    paths = {}
+    for split, result in predictions.items():
+        path = output / "predictions" / f"m0_{split}.parquet"
+        result.to_parquet(path, index=False)
+        paths[split] = path
+
+    paths["coefficients"] = output / "tables/m0_coefficients.csv"
+    coefficients.to_csv(paths["coefficients"], index=False)
+    return {"counts": counts, "paths": paths}
 
 def main() -> None:
     parser = argparse.ArgumentParser(description="Run Sprint 2 S2.1 data artifacts")

@@ -1,8 +1,8 @@
 # HANDOFF.md — Current Session Snapshot
 
-- **Updated:** `2026-12-13`
-- **Branch / HEAD:** `main` @ `44530ac` *(plus verified Sprint 1 fixes pending commit)*
-- **Active Sprint:** Sprint 2 - S2.1 complete; S2.2 next ([`docs/sprint2/SPRINT_2_LOG.md`](./docs/sprint2/SPRINT_2_LOG.md))
+- **Updated:** `2026-12-15`
+- **Verified M0 commit:** `feat/s2-2-m0` @ `bbba0c5`
+- **Active Sprint:** Sprint 2. S2.1 and S2.2 are complete. S2.3 is next ([Sprint 2 Log](./docs/sprint2/SPRINT_2_LOG.md)).
 - **Test Split (`2023–2024-12-05`):** **LOCKED** (Sprint 4 only — do not read or evaluate)
 
 ---
@@ -17,13 +17,14 @@
   - S2.1 verified: `Q90_train = 189,467.40` USD 2020; train-only density cutoffs P50 `0.00041182627794841874` and P95 `0.008267698118714275`; county tiers Dense `113`, Moderate `1,016`, Sparse `1,150`; unseen counties fall back to Sparse. `split_index.parquet` has train/validation/calibration only (`377,438` IDs); Test remains unopened. Artifacts: `output/phase2_models/tables/`.
   - Latest generated outputs: 14 Gate 1 CSVs, 5 EDA CSVs, 3 Gate 1 PNGs, 3 EDA PNGs (verified at approximately 300 DPI), and the 40.5 MB clean parquet.
   - Tests: `.venv/bin/python -m pytest tests/ -v -W error::FutureWarning` → **`9 passed in 0.55s`** (`test_no_leakage.py`, `test_temporal.py`, `test_split_integrity.py`, `test_svi_asof.py`, `test_limit_touch_and_dr.py`).
-- Sprint 2 is active (S2.1 complete); Sprints 3-5 have not started.
+- **S2.2 verified on Colab (2026-12-15).** Fitted Gamma GLM with a log link using L-BFGS and auxiliary OLS on `log(1+L)`, both on Train only. Saved 24,406 Validation predictions, 82,094 Calibration predictions, and one coefficient table with 61 terms per model in the [team Drive folder](https://drive.google.com/drive/folders/1VkH0wmExxfR9akMLiKtaR85JF8dSO9T7).
+- Sprint 2 remains active. Sprints 3–5 have not started.
 
 ---
 
 ## Open Issues / Gaps
 
-1. Commit pending Sprint 1 audit updates and S2.1 implementation (`scripts/phase2_models.py`, `notebook/task2.ipynb`, Sprint 2 logs).
+1. Review the verified S2.2 changes on `feat/s2-2-m0` before merging into `main`.
 2. `S1.4` slide extras: `eda_02` covers policy-limit scatter & top storms (`2015–2020`) and `eda_03` covers tier loss/SVI, which may already suffice; only split into standalone charts if presentation slides require separate panels.
 3. Colab sync: `output/data/flood_master_clean.parquet` is gitignored, so Sprint 2 Colab runs must copy it from Google Drive (`flood insurance` or `flood` folder) as done in `task1_eda.ipynb`.
 
@@ -31,8 +32,7 @@
 
 ## Next Task (Start Here)
 
-1. Continue Sprint 2 (`S2.2`-`S2.5`) in `scripts/phase2_models.py` and Local/Colab `notebook/task2.ipynb`:
-   - `S2.2`: Train M0 (Gamma GLM log-link with missing indicators; OLS `log(1+L)` auxiliary) and save validation/calibration predictions.
+1. Continue Sprint 2 (`S2.3`–`S2.5`) in `scripts/phase2_models.py` and Local/Colab `notebook/task2.ipynb`:
    - `S2.3`: Train M1/M2 LightGBM; tune and early-stop on validation only.
    - `S2.4`-`S2.5`: Score models on validation and build train-only OOF sigma/CQR reliability score.
    - Keep Test unopened until Sprint 4.
