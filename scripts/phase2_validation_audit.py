@@ -10,9 +10,24 @@ import numpy as np
 import pandas as pd
 import yaml
 import json
+import filecmp
 from scipy.stats import rankdata
 
 from scripts.phase2_models import resolve_project_root, _sql_literal
+
+SER_RELATIVE_ERROR_THRESHOLD = 0.50
+
+
+def serious_error_counts(y: pd.Series, pred: pd.Series, serious: pd.Series) -> tuple[int, int, float]:
+    """Count strict relative errors among positive Serious claims."""
+    denominator = int(serious.sum())
+    if denominator == 0:
+        return 0, 0, np.nan
+    serious_y = y.loc[serious]
+    if not np.isfinite(serious_y).all() or (serious_y <= 0).any():
+        raise ValueError("Serious relative error requires positive finite targets")
+    numerator = int(((pred.loc[serious] - serious_y).abs() / serious_y > SER_RELATIVE_ERROR_THRESHOLD).sum())
+    return numerator, denominator, numerator / denominator
 
 
 def score_groups(frame: pd.DataFrame, q90: float, n_min: int) -> pd.DataFrame:
@@ -25,8 +40,11 @@ def score_groups(frame: pd.DataFrame, q90: float, n_min: int) -> pd.DataFrame:
         serious = part["y_usd"] >= q90
         for model in ("M0", "M1", "M2"):
             error = (part["y_usd"] - part[f"pred_{model.lower()}"]).abs()
+            n_serious_errors, n_serious, ser = serious_error_counts(
+                part["y_usd"], part[f"pred_{model.lower()}"], serious)
             records.append({"scope": scope, "group": group, "model": model,
-                            "n": len(part), "n_serious": int(serious.sum()),
+                            "n": len(part), "n_serious": n_serious,
+                            "n_serious_errors": n_serious_errors, "ser_ratio": ser,
                             "below_n_min": len(part) < n_min,
                             "wape_ratio": error.sum() / part["y_usd"].sum() if part["y_usd"].sum() > 0 else np.nan,
                             "mae_usd_2020": error.mean(),
@@ -101,17 +119,24 @@ def validate_and_join(predictions: dict[str, pd.DataFrame], metadata: pd.DataFra
     return base
 
 
-def run_s2_4(project_root: Path | None = None) -> dict:
+def run_s2_4(project_root: Path | None = None, *, replace_existing: bool = False,
+             backup_dir: Path | None = None) -> dict:
     root = resolve_project_root(project_root)
     config = yaml.safe_load((root / "configs/config.yaml").read_text(encoding="utf-8"))
     base = root / "output/phase2_models"
     tables = base / "tables"
     outputs = (tables / "s2_4_validation_metrics.csv", base / "figures/s2_4_validation_overall.png")
-    pair_output = tables / "s2_4_cliffs_delta.csv"
-    if any(path.exists() for path in outputs):
-        raise FileExistsError("S2.4 output already exists")
-    if pair_output.exists():
-        raise FileExistsError(pair_output)
+    definition_output = tables / "s2_4_ser_definition.json"
+    existing_outputs = [path for path in outputs if path.exists()]
+    if existing_outputs:
+        if not replace_existing or backup_dir is None:
+            raise FileExistsError("S2.4 output already exists; verified backup required")
+        for path in existing_outputs:
+            saved = backup_dir / path.name
+            if not saved.is_file() or not filecmp.cmp(path, saved, shallow=False):
+                raise ValueError(f"Missing or mismatched backup: {saved}")
+    if definition_output.exists():
+        raise FileExistsError(definition_output)
     paths = {model: base / "predictions" / f"{model.lower()}_validation.parquet" for model in ("M0", "M1", "M2")}
     for path in (*paths.values(), tables / "county_tier_train.parquet", tables / "s2_1_fit_constants.json"):
         if not path.is_file():
@@ -136,9 +161,9 @@ def run_s2_4(project_root: Path | None = None) -> dict:
     outputs[1].parent.mkdir(parents=True, exist_ok=True)
     metrics.to_csv(outputs[0], index=False)
     overall = metrics.loc[metrics.scope.eq("overall")]
-    fig, axes = plt.subplots(1, 3, figsize=(12, 4))
-    for ax, column, title in zip(axes, ("wape_ratio", "mae_usd_2020", "serious_mae_usd_2020"),
-                                 ("WAPE (ratio)", "MAE (USD 2020)", "Serious MAE (USD 2020)")):
+    fig, axes = plt.subplots(1, 4, figsize=(16, 4))
+    for ax, column, title in zip(axes, ("wape_ratio", "mae_usd_2020", "serious_mae_usd_2020", "ser_ratio"),
+                                 ("WAPE (ratio)", "MAE (USD 2020)", "Serious MAE (USD 2020)", "SER (ratio)")):
         ax.bar(overall.model, overall[column], color=("#667788", "#3478a4", "#4a9673"))
         ax.set_title(title)
         ax.grid(axis="y", alpha=0.2)
@@ -146,7 +171,16 @@ def run_s2_4(project_root: Path | None = None) -> dict:
     fig.tight_layout()
     fig.savefig(outputs[1], dpi=200)
     plt.close(fig)
-    return {"metrics": metrics, "paths": outputs, "q90": q90}
+    definition = {"name": "Serious Error Rate", "status": "project implementation choice; not defined in frozen SPEC",
+                  "serious_rule": "y_usd >= Q90_train", "q90_train_usd_2020": q90,
+                  "error_rule": "abs(pred_usd - y_usd) / y_usd > 0.50, both directions, strict greater-than",
+                  "relative_error_threshold": SER_RELATIVE_ERROR_THRESHOLD,
+                  "numerator_column": "n_serious_errors", "denominator_column": "n_serious",
+                  "rate_column": "ser_ratio", "rate_unit": "ratio 0-1",
+                  "zero_serious_group": "ser_ratio is NA; n_serious_errors is 0",
+                  "scope": "validation only"}
+    definition_output.write_text(json.dumps(definition, indent=2, sort_keys=True) + "\n", encoding="utf-8")
+    return {"metrics": metrics, "paths": (*outputs, definition_output), "q90": q90}
 
 
 def run_s2_4_cliffs(project_root: Path | None = None) -> Path:

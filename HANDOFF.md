@@ -1,8 +1,8 @@
 # HANDOFF.md — Current Session Snapshot
 
-- **Updated:** `2026-12-15`
+- **Updated:** `2026-12-16`
 - **Verified M0 commit:** `feat/s2-2-m0` @ `bbba0c5`
-- **Active Sprint:** Sprint 2. S2.1/S2.2, M1/M2 of S2.3, the defined S2.4 metrics, and S2.5 OOF sigma are complete. S2.3 sensitivity and S2.4 Serious Error Rate remain ([Sprint 2 Log](./docs/sprint2/SPRINT_2_LOG.md)).
+- **Active Sprint:** Sprint 2. S2.1/S2.2, M1/M2 of S2.3, S2.4 metrics including the implementation-defined Serious Error Rate, and S2.5 OOF sigma are complete. S2.3 sensitivity remains ([Sprint 2 Log](./docs/sprint2/SPRINT_2_LOG.md)).
 - **Test Split (`2023–2024-12-05`):** **LOCKED** (Sprint 4 only — do not read or evaluate)
 
 ---
@@ -36,7 +36,7 @@
 
 1. Complete the open Sprint 2 items without changing frozen M1/M2 models:
    - `S2.3`: Sensitivity branches `+ICC` and Building Damage Ratio remain.
-   - `S2.4`: Serious Error Rate has no definition in current documents; do not substitute Serious Share Error.
+   - `S2.4`: Serious Error Rate is complete under the later project implementation choice `abs(pred-y)/y > 0.50` among `y >= Q90_train`. This definition was not in the frozen SPEC and is not Serious Share Error.
    - `S2.5`: OOF sigma is complete. Conformal calibration and final intervals belong to Sprint 3.
    - Keep Test unopened until Sprint 4.
 2. After each task, run its script/notebook, update `HANDOFF.md` and the Sprint 2 log, and record only observed outputs.

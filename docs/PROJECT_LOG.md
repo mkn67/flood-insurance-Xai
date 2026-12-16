@@ -11,7 +11,7 @@
 | Sprint | Trọng tâm & Gate | Trạng thái | File Log chi tiết |
 |---|---|---|---|
 | **Sprint 1 (Tuần 1)** | Gate 1 Audit, DuckDB ETL 3 nguồn, EDA, Anti-Leakage & Chốt mốc 4 tập | **Hoàn tất 100% (Locked)** *(9/9 pytest passed)* | [`docs/sprint1/SPRINT_1_LOG.md`](./sprint1/SPRINT_1_LOG.md) · [`01_STATE_AND_DATA_AUDIT.md`](./sprint1/01_STATE_AND_DATA_AUDIT.md) |
-| **Sprint 2 (Week 2)** | Gate 2 - split, Gamma GLM (`M0`), LightGBM (`M1/M2`), reliability | **In progress - S2.5 OOF sigma complete; S2.3 sensitivity and S2.4 Serious Error Rate remain** | [`docs/sprint2/SPRINT_2_LOG.md`](./sprint2/SPRINT_2_LOG.md) |
+| **Sprint 2 (Week 2)** | Gate 2 - split, Gamma GLM (`M0`), LightGBM (`M1/M2`), reliability | **In progress - S2.4/S2.5 complete; S2.3 sensitivity remains** | [`docs/sprint2/SPRINT_2_LOG.md`](./sprint2/SPRINT_2_LOG.md) |
 | **Sprint 3 (Tuần 3)** | Gate 3 — Conformal 3 nhánh (`RQ1`) & SHAP 20 seed (`RQ2`) | *Chưa bắt đầu* | [`docs/sprint3/SPRINT_3_LOG.md`](./sprint3/SPRINT_3_LOG.md) |
 | **Sprint 4 (Tuần 4)** | Gate 4 — Risk–Coverage 60–85% (`RQ3`), Ablation & Streamlit Demo | *Chưa bắt đầu* | [`docs/sprint 4/SPRINT_4_LOG.md`](./sprint%204/SPRINT_4_LOG.md) |
 | **Sprint 5 (Tuần 5)** | Gate 5 — Kiểm thử tái lập, Báo cáo PDF, Slide & Phản biện | *Chưa bắt đầu* | [`docs/sprint 5/SPRINT_5_LOG.md`](./sprint%205/SPRINT_5_LOG.md) |
@@ -32,3 +32,4 @@
 - **Sprint 2 S2.4 phần metric đã định nghĩa (2026-12-16):** Đã xác nhận ID và target ba mô hình khớp trên 24,406 hồ sơ validation; có 666 ca Serious theo Q90 train. Xuất WAPE, MAE, Serious MAE tổng thể và theo tier/năm/sự kiện trong `output/phase2_models/`. Serious Error Rate còn thiếu công thức; xem [Sprint 2 Log](./sprint2/SPRINT_2_LOG.md).
 - **Sprint 2 S2.4 bổ sung Cliff's Delta (2026-12-16):** Xuất `output/phase2_models/tables/s2_4_cliffs_delta.csv` cho sai số tuyệt đối USD 2020 giữa các cặp mô hình, kèm tỷ lệ thắng trên cùng ID. Chỉ diễn giải mô tả, không dùng kiểm định hai mẫu độc lập.
 - **Sprint 2 S2.5 (2026-12-16):** Đã chạy OOF M2 bốn fold theo năm trên Train, tạo 244,984 residual log và mô hình sigma; validation có 24,406 sigma hữu hạn/dương. Cả ba tier không gần hằng số theo tiêu chí IQR đã ghi. Cấu hình, hash master, artifact và giới hạn của Relative Width proxy trong [Sprint 2 Log](./sprint2/SPRINT_2_LOG.md). Calibration/conformal để Sprint 3.
+- **Sprint 2 S2.4 SER bổ sung (2026-12-16):** Theo định nghĩa triển khai được chốt sau SPEC, ngưỡng sai lệch tương đối nghiêm ngặt `>50%` trên ca Serious. Validation có 666 ca Serious; M0 sai nghiêm trọng 504, M1 665, M2 665. CSV lưu SER dạng tỷ lệ; metric S2.4 cũ giữ nguyên. Xem [Sprint 2 Log](./sprint2/SPRINT_2_LOG.md) và metadata `output/phase2_models/tables/s2_4_ser_definition.json`.

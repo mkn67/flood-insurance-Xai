@@ -2,7 +2,7 @@ import numpy as np
 import pandas as pd
 import pytest
 
-from scripts.phase2_validation_audit import score_groups, validate_and_join, cliffs_delta, paired_error_comparison
+from scripts.phase2_validation_audit import score_groups, validate_and_join, cliffs_delta, paired_error_comparison, serious_error_counts
 
 
 def test_metrics_and_join_by_id():
@@ -40,3 +40,26 @@ def test_cliffs_delta_ties_and_direction():
     assert cliffs_delta([1, 2], [2, 3]) == pytest.approx(-0.75)
     assert cliffs_delta([2, 3], [1, 2]) == pytest.approx(0.75)
     assert cliffs_delta([1, 1], [1, 1]) == 0.0
+
+
+def test_ser_strict_threshold_both_directions_and_serious_boundary():
+    y = pd.Series([99., 100., 100., 100., 100., 100., 100.])
+    pred = pd.Series([0., 51., 50., 49., 149., 150., 151.])
+    serious = y >= 100.
+    numerator, denominator, rate = serious_error_counts(y, pred, serious)
+    assert (numerator, denominator, rate) == (2, 6, pytest.approx(2 / 6))
+    assert bool(serious.iloc[1])  # y equal to Q90 is Serious
+    assert not bool(serious.iloc[0])
+    empty = serious_error_counts(y, pred, y >= 101.)
+    assert empty[:2] == (0, 0) and np.isnan(empty[2])
+    with pytest.raises(ValueError, match="positive"):
+        serious_error_counts(pd.Series([0.]), pd.Series([1.]), pd.Series([True]))
+
+
+def test_ser_no_serious_group_is_na():
+    frame = pd.DataFrame({"y_usd": [10.], "pred_m0": [8.], "pred_m1": [8.], "pred_m2": [8.],
+                          "county_tier": ["Sparse"], "yearOfLoss": [2020], "eval_flood_event": ["A"]})
+    result = score_groups(frame, q90=100., n_min=200)
+    assert (result.n_serious == 0).all()
+    assert (result.n_serious_errors == 0).all()
+    assert result.ser_ratio.isna().all()

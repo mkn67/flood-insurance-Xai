@@ -23,7 +23,7 @@
 | **S2.1** | Spatial tiers and split index | TV1 (Data) | `[x]` Complete | `county_tier_train.parquet`, `split_index.parquet` (train/validation/calibration only), and `s2_1_fit_constants.json`; county tiers, P50/P95 and `Q90_train` fit on train only. |
 | **S2.2** | Gamma GLM (`M0` baseline) | TV3 (review: TV2) | `[x]` Complete (Colab run verified) | Fit Gamma GLM log-link on real loss plus OLS on `log(1+L)`; save validation and calibration predictions. Do not open Test in Sprint 2/3. |
 | **S2.3** | Chạy LightGBM (`M1`, `M2`) & độ nhạy | TV2 (Model) | `[~]` M1/M2 hoàn thành; độ nhạy chưa chạy | Huấn luyện `M1` (OpenFEMA only) & `M2` (+SVI +NOAA), tune & early stopping **chỉ trên Validation**, áp dụng Duan's smearing khi đảo log, chạy độ nhạy `+ICC` và `Building Damage Ratio` (tách riêng 1,946 ca $DR > 1$). |
-| **S2.4** | Chấm điểm & bóc tách siêu bão | TV3 (Visual) | `[~]` WAPE/MAE/Serious MAE hoàn thành | Bảng so sánh `M0–M2` trên `Validation` theo `WAPE`, `Serious MAE (P90+)`, `Serious Error Rate` (tổng thể, 3 tầng, từng năm, từng `floodEvent` + Cliff's Delta). |
+| **S2.4** | Chấm điểm & bóc tách siêu bão | TV3 (Visual) | `[x]` Hoàn thành theo định nghĩa SER triển khai | Bảng so sánh `M0–M2` trên `Validation` theo `WAPE`, `Serious MAE (P90+)`, `Serious Error Rate` (tổng thể, 3 tầng, từng năm, từng `floodEvent` + Cliff's Delta). |
 | **S2.5** | Thiết kế chỉ số tin cậy ($\hat{\sigma}(x)$ hoặc CQR) | TV2 (Model) | `[x]` OOF sigma log hoàn thành; conformal để Sprint 3 | Huấn luyện $\hat{\sigma}(x)$ out-of-fold theo khối năm trên `Train`, kiểm tra phân phối `Relative Width` theo tầng (không suy biến về hằng số) hoặc chuyển sang **CQR**. |
 
 ### S2.1 - Verified run (2026-12-13)
@@ -64,10 +64,23 @@
 | M2 | 0.787292 | 29,881.356127 | 273,721.462929 |
 
 - Bảng theo tổng thể, 3 tier, năm và 9 nhóm sự kiện (gồm `Missing`) ở `output/phase2_models/tables/s2_4_validation_metrics.csv`; biểu đồ tổng thể ở `output/phase2_models/figures/s2_4_validation_overall.png`. Mỗi hàng có `n`, `n_serious`, cờ `below_n_min` (`N_min=200`); Serious MAE để NA nếu nhóm không có ca Serious. Validation chỉ có một năm 2020. Chênh lệch WAPE M1–M2 nhỏ, chưa đủ căn cứ kết luận M2 cải thiện rõ rệt.
-- `Serious Error Rate` chưa có công thức trong SPEC/HANDOFF/log, nên chưa tính; không dùng Serious Share Error thay thế. Test và calibration không được đọc để đánh giá.
+- Ở lần đánh giá ban đầu, `Serious Error Rate` chưa có công thức trong SPEC/HANDOFF/log nên chưa tính; không dùng Serious Share Error thay thế. Định nghĩa triển khai và kết quả bổ sung nằm dưới đây. Test và calibration không được đọc để đánh giá.
 - Bổ sung Cliff's Delta mô tả trong `output/phase2_models/tables/s2_4_cliffs_delta.csv` (42 hàng cho tổng thể, tier, năm, sự kiện). Đại lượng so sánh là sai số tuyệt đối USD 2020 của model A và B; `delta = P(error_A > error_B) - P(error_A < error_B)` trên mọi cặp giá trị giữa hai phân phối. Delta âm nghĩa là A thường có sai số thấp hơn. Vì hai mô hình dự báo cùng ID, đây chỉ là mô tả phân phối, không dùng giả định hai mẫu độc lập hay p-value để suy diễn. File còn có tỷ lệ hồ sơ cùng ID mà A có sai số thấp hơn B và tỷ lệ hòa.
 - Tổng thể: M1 so M0 delta `-0.479869`, tỷ lệ thắng theo ID `0.713103`; M2 so M0 `-0.480994`, `0.709948`; M2 so M1 `-0.014542`, `0.513685`. M1/M2 có WAPE và MAE tổng thể thấp hơn M0; M0 có Serious MAE thấp hơn. Chênh lệch M1–M2 nhỏ, chưa khẳng định cải thiện rõ rệt. Không tune lại mô hình theo phân nhóm.
-- **Serious Error Rate: chưa có định nghĩa trong tài liệu.** Chỉ số này vẫn chưa được tính, không thay bằng Serious Share Error.
+- Tại thời điểm phân tích Cliff's Delta, Serious Error Rate chưa được định nghĩa trong tài liệu và chưa tính. Định nghĩa triển khai sau đó được ghi dưới đây, không thay bằng Serious Share Error.
+
+### S2.4 bổ sung SER theo định nghĩa triển khai
+
+- Nhóm đã chốt SER cho triển khai sau kết quả trên. Đây **không phải công thức có sẵn trong SPEC FROZEN**. Serious là `y >= Q90_train` từ S2.1. Một ca Serious sai nghiêm trọng khi `abs(pred_usd - y_usd) / y_usd > 0.50`, xét cả dự báo thấp và cao; đúng 50% không tính. SER bằng số ca sai nghiêm trọng chia số ca Serious. Nhóm không có ca Serious nhận SER `NA`.
+- Ngưỡng 50% được giữ cố định, không thử nhiều ngưỡng. CSV ghi `n_serious`, `n_serious_errors` và `ser_ratio` dạng tỷ lệ 0–1 ở tổng thể, tier, năm và sự kiện. Metadata định nghĩa nằm ở `output/phase2_models/tables/s2_4_ser_definition.json`.
+
+| Model | Ca Serious sai nghiêm trọng | Ca Serious | SER ratio | SER percent |
+|---|---:|---:|---:|---:|
+| M0 | 504 | 666 | 0.756757 | 75.68% |
+| M1 | 665 | 666 | 0.998498 | 99.85% |
+| M2 | 665 | 666 | 0.998498 | 99.85% |
+
+- Hai artifact cũ đã sao lưu và xác minh hash ở `output/phase2_models/backup/s2_4_before_ser_20261216/` trước khi thay `s2_4_validation_metrics.csv` và `s2_4_validation_overall.png`. Đối chiếu 42 hàng xác nhận tất cả metric cũ giữ nguyên chính xác. Biểu đồ mới thêm SER. Chỉ đọc validation và dùng dự báo đã lưu; không huấn luyện hoặc tune lại.
 
 ### Kế hoạch ban đầu S2.5 (ghi lại để đối chiếu triển khai)
 

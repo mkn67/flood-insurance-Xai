@@ -17,7 +17,11 @@ PowerShell commands for a fresh output directory follow. Each runner refuses to 
 
 S2.3 reads train, validation and calibration, fits M1/M2 on train, selects the fixed search grid and early stopping on validation, then predicts calibration. S2.4 reads validation only. S2.5 reads train and validation only. Test stays locked until Sprint 4. S2.5 uses the M2 settings selected on validation and creates year-block OOF residuals for train rows from 2016–2019. Each row is predicted by a model that has not fitted that row, while configuration selection is not fully independent of validation.
 
-The S2.5 `sigma_log` estimates the scale of absolute log residuals and is not a calibrated standard deviation. Relative Width is an uncalibrated diagnostic proxy, not a coverage-guaranteed interval or the ranking score. Conformal calibration and final intervals belong to Sprint 3. **Serious Error Rate has no definition in the current documents**, so S2.4 does not compute it.
+The S2.5 `sigma_log` estimates the scale of absolute log residuals and is not a calibrated standard deviation. Relative Width is an uncalibrated diagnostic proxy, not a coverage-guaranteed interval or the ranking score. Conformal calibration and final intervals belong to Sprint 3.
+
+S2.4 Serious Error Rate uses a **project implementation choice made after the frozen SPEC**. Serious means `y_usd >= Q90_train` from S2.1. An error counts when `abs(pred_usd-y_usd)/y_usd > 0.50`, in either direction. Exactly 50% does not count. SER is the error count divided by the Serious count; groups with no Serious claims have `NA`. The CSV column `ser_ratio` is a ratio from 0 to 1, with `n_serious_errors` and `n_serious` as numerator and denominator. The threshold is fixed and was not selected by comparing model outcomes. Metadata is saved at `output/phase2_models/tables/s2_4_ser_definition.json`.
+
+To refresh an existing S2.4 table and figure, first copy both old files to a new directory under `output/phase2_models/backup/` and verify their hashes. Then pass that directory as `backup_dir` with `replace_existing=True` to `run_s2_4()`. The runner checks byte equality before replacing either file. On a fresh output directory, the default call above applies.
 
 Three synthetic test files can be run together without reading the master or Test.
 
