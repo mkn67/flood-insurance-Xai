@@ -25,5 +25,15 @@ SHA-256 and file size in bytes. Paths are relative to the repository root. Share
 | `output/phase2_models/tables/s2_4_ser_definition.json` | 568 | `67105EF535EB94396565268C031F55A3136145430EFA35BFF4B321EF5AD5C78D` |
 | `output/phase2_models/backup/s2_4_before_ser_20261216/s2_4_validation_metrics.csv` | 4328 | `BE77C355725DC25E9EB1D1B2E2C9829F738554650A3BD8F7DAAA510BE80BCE7F` |
 | `output/phase2_models/backup/s2_4_before_ser_20261216/s2_4_validation_overall.png` | 59679 | `613E2D5EEE814050A18059C81B50306D6A3FC450F50542CF34C5B5B12F8BB899` |
+| `output/phase2_models/sensitivity/models/dr_m1.joblib` | 262362 | `E2931601310E028632BA36DC9D2418C1A7E89F4498979C00F611307743C84FD8` |
+| `output/phase2_models/sensitivity/models/dr_m2.joblib` | 250190 | `994C60FBED2B5A2EA1ED924EFA4BEF8B2D3B916B38C0060B460DE291C191D1F3` |
+| `output/phase2_models/sensitivity/models/icc_m1.joblib` | 749292 | `74FD30861359E274BF21B91804466BC395C7DC201FA45F0D82FFE172D1D95E70` |
+| `output/phase2_models/sensitivity/models/icc_m2.joblib` | 936277 | `B09E0FF5AA0004C523283C4FE2EAE5D2E6A2E0CE8CE2A337AD8B75E65501375A` |
+| `output/phase2_models/sensitivity/models/sensitivity_config.json` | 5510 | `BF66E0AAC038BC8C1C57C80688CE82576426FEC08E9F728975D607FB066DACEF` |
+| `output/phase2_models/sensitivity/predictions/dr_m1_validation.parquet` | 1148994 | `329CA56281645035B1C75330BE35365CBA22C88B5623838AFC88574290D9AB8C` |
+| `output/phase2_models/sensitivity/predictions/dr_m2_validation.parquet` | 1141001 | `5A9F1A8DF04D878C88FB7A0DB08D962AAD4E6C6325B16524323FCB32FABE80FE` |
+| `output/phase2_models/sensitivity/predictions/icc_m1_validation.parquet` | 1294429 | `5CC64AC7AE6FB81066B5DD503DEE187AA860F1AA2B324DBA48034FF56533B391` |
+| `output/phase2_models/sensitivity/predictions/icc_m2_validation.parquet` | 1308665 | `924F90FE3CFB3FFD167856A408462CF9AEF85F2D514B18E4A7F21ECCD531CFD9` |
+| `output/phase2_models/sensitivity/tables/sensitivity_validation.csv` | 478 | `22359A76351CEFED4F2236DFF1BC97E5469E1F805A0591C78B8BAB75F1846544` |
 
 The master parquet and M0 artifacts are already on the shared Drive and are not duplicated in this manifest. The master SHA-256 used for S2.3–S2.5 is `6F0D5B1929C08806AB0878BAEED9053534C4CD1B2E889C507C86E695376DE81F`.

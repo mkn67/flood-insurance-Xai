@@ -1,7 +1,7 @@
 # Sprint 2 Log — Chạy 2 Mô hình (GLM vs. LightGBM), Chỉ số Tin cậy & Bóc tách Sai số
 
 **Thời gian:** Tuần 2 | **Tham chiếu:** [`Kế hoạch đồng bộ v5.2`](../../document/Ke_hoach_Flood_Insurance_v4.2.docx) (Phần 11 — Sprint 2)  
-**Status:** **In progress - S2.1 and S2.2 complete**
+**Status:** **S2.1–S2.5 implemented; Sprint 2 remains active pending team review**
 
 ---
 
@@ -22,7 +22,7 @@
 |---|---|---|---|---|
 | **S2.1** | Spatial tiers and split index | TV1 (Data) | `[x]` Complete | `county_tier_train.parquet`, `split_index.parquet` (train/validation/calibration only), and `s2_1_fit_constants.json`; county tiers, P50/P95 and `Q90_train` fit on train only. |
 | **S2.2** | Gamma GLM (`M0` baseline) | TV3 (review: TV2) | `[x]` Complete (Colab run verified) | Fit Gamma GLM log-link on real loss plus OLS on `log(1+L)`; save validation and calibration predictions. Do not open Test in Sprint 2/3. |
-| **S2.3** | Chạy LightGBM (`M1`, `M2`) & độ nhạy | TV2 (Model) | `[~]` M1/M2 hoàn thành; độ nhạy chưa chạy | Huấn luyện `M1` (OpenFEMA only) & `M2` (+SVI +NOAA), tune & early stopping **chỉ trên Validation**, áp dụng Duan's smearing khi đảo log, chạy độ nhạy `+ICC` và `Building Damage Ratio` (tách riêng 1,946 ca $DR > 1$). |
+| **S2.3** | Chạy LightGBM (`M1`, `M2`) & độ nhạy | TV2 (Model) | `[x]` M1/M2 và độ nhạy +ICC/DR hoàn thành | Huấn luyện `M1` (OpenFEMA only) & `M2` (+SVI +NOAA), tune & early stopping **chỉ trên Validation**, áp dụng Duan's smearing khi đảo log, chạy độ nhạy `+ICC` và `Building Damage Ratio` (tách riêng 1,946 ca $DR > 1$). |
 | **S2.4** | Chấm điểm & bóc tách siêu bão | TV3 (Visual) | `[x]` Hoàn thành theo định nghĩa SER triển khai | Bảng so sánh `M0–M2` trên `Validation` theo `WAPE`, `Serious MAE (P90+)`, `Serious Error Rate` (tổng thể, 3 tầng, từng năm, từng `floodEvent` + Cliff's Delta). |
 | **S2.5** | Thiết kế chỉ số tin cậy ($\hat{\sigma}(x)$ hoặc CQR) | TV2 (Model) | `[x]` OOF sigma log hoàn thành; conformal để Sprint 3 | Huấn luyện $\hat{\sigma}(x)$ out-of-fold theo khối năm trên `Train`, kiểm tra phân phối `Relative Width` theo tầng (không suy biến về hằng số) hoặc chuyển sang **CQR**. |
 
@@ -50,7 +50,23 @@
 - M2 chọn `num_leaves=15`, `best_iteration=111`, không áp dụng smearing. Hệ số train tính được `1.6856212254676521`, hệ số dùng `1.0`; WAPE validation `0.7872921388324378`.
 - Mỗi mô hình lưu `24,406` dòng validation và `82,094` dòng calibration trong `output/phase2_models/predictions/{m1,m2}_{validation,calibration}.parquet`. Bundle gồm model và preprocessing ở `output/phase2_models/models/{m1,m2}_bundle.joblib`; cấu hình và kết quả lựa chọn ở `output/phase2_models/models/s2_3_run_config.json`.
 - Đã kiểm tra ID duy nhất và khớp chính xác split tương ứng, không có Test, dự báo USD hữu hạn và không âm, bundle nạp lại cho dự báo nhất quán. Thời gian chạy `68.7861765` giây. Có cảnh báo LightGBM về `eval_set` đã deprecated; không có lỗi huấn luyện.
-- Nhánh độ nhạy `+ICC` và Building Damage Ratio trong backlog S2.3 chưa thực hiện.
+- Nhánh độ nhạy `+ICC` và Building Damage Ratio được thực hiện sau lần chạy M1/M2 chính, như ghi dưới đây.
+
+### S2.3 bổ sung độ nhạy +ICC và Building Damage Ratio
+
+- Đây là kết quả chạy sau M1/M2 chính; các model, predictions và metric lõi giữ nguyên. ETL định nghĩa `total_net_loss_real_2020 = (netBuildingPaymentAmount + netContentsPaymentAmount + netIccPaymentAmount) × cpi_factor_2020`; mô hình +ICC học `log1p(total_net_loss_real_2020)` và đảo về USD 2020 bằng `max(exp(pred_log) × smearing − 1, 0)`. DR là `netBuildingPaymentAmount / totalBuildingInsuranceCoverage` khi coverage building > 0, không đơn vị; học trực tiếp tỷ lệ, dự báo chặn dưới ở 0. Target và biến hậu sự cố không đi vào X.
+- Chạy cả M1 (33 X OpenFEMA) và M2 (50 X OpenFEMA+SVI+NOAA) cho mỗi target, seed 42, LightGBM regression, `deterministic=True`, một thread. Chỉ thử `num_leaves` 15/31, early stopping log-L2 cho +ICC hoặc L2 cho DR trên validation. Chọn +ICC theo WAPE USD validation và lựa chọn smearing tính từ train; chọn DR theo MAE tỷ lệ validation. Preprocessing chỉ fit trên train. Calibration và Test không được đọc cho hai nhánh này.
+- DR chỉ dùng target hữu hạn, không âm. Loại 3,144 hồ sơ train và 313 hồ sơ validation không có DR hợp lệ, không điền 0 thay target thiếu. Nhóm DR > 1 được báo riêng trên validation; có 58 hồ sơ thuộc nhóm này. Con số 1,946 trong kế hoạch là tổng phạm vi dữ liệu, không dùng để suy luận về Test.
+
+| Nhánh | Model | N validation | Cấu hình chọn | Best iteration | Smearing dùng | MAE | WAPE ratio |
+|---|---|---:|---:|---:|---|---:|---:|
+| +ICC, USD 2020 | M1 | 24,406 | `num_leaves=15` | 97 | Không, hệ số train `1.7124125016521758` | 30,023.549181 USD | 0.789354718453111 |
+| +ICC, USD 2020 | M2 | 24,406 | `num_leaves=15` | 130 | Không, hệ số train `1.6814612251535581` | 29,939.635961 USD | 0.7871485403910271 |
+| DR, tỷ lệ | M1 | 24,093 | `num_leaves=31` | 4 | Không áp dụng | 0.23287193471434386 | NA |
+| DR, tỷ lệ | M2 | 24,093 | `num_leaves=31` | 2 | Không áp dụng | 0.24165545914560685 | NA |
+
+- Nhóm DR ≤ 1 có 24,035 hồ sơ, MAE tỷ lệ M1 `0.228781`, M2 `0.237486`. Nhóm DR > 1 có 58 hồ sơ, MAE tỷ lệ M1 `1.927971`, M2 `1.969400`. Không so MAE USD với MAE tỷ lệ. M2 có WAPE +ICC thấp hơn M1 một lượng nhỏ; với DR thì M1 có MAE thấp hơn M2. Không đổi cấu hình dựa trên phân nhóm.
+- Artifacts riêng ở `output/phase2_models/sensitivity/` gồm bốn bundle, bốn file dự báo validation, `models/sensitivity_config.json` và `tables/sensitivity_validation.csv`. Đã kiểm tra ID duy nhất, tập ID đúng target đủ điều kiện trên validation, target khớp master theo ID, dự báo hữu hạn/không âm và bundle nạp lại cho dự báo nhất quán. Thời gian chạy `135.8568354` giây. Có cảnh báo LightGBM về `eval_set` deprecated, không có lỗi fit.
 
 ### S2.4 — So sánh validation (2026-12-16)
 

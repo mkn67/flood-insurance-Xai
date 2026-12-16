@@ -2,7 +2,7 @@
 
 - **Updated:** `2026-12-16`
 - **Verified M0 commit:** `feat/s2-2-m0` @ `bbba0c5`
-- **Active Sprint:** Sprint 2. S2.1/S2.2, M1/M2 of S2.3, S2.4 metrics including the implementation-defined Serious Error Rate, and S2.5 OOF sigma are complete. S2.3 sensitivity remains ([Sprint 2 Log](./docs/sprint2/SPRINT_2_LOG.md)).
+- **Active Sprint:** Sprint 2. S2.1/S2.2, S2.3 M1/M2 and +ICC/Building Damage Ratio sensitivity, S2.4 metrics including the implementation-defined Serious Error Rate, and S2.5 OOF sigma are implemented. Team review remains ([Sprint 2 Log](./docs/sprint2/SPRINT_2_LOG.md)).
 - **Test Split (`2023–2024-12-05`):** **LOCKED** (Sprint 4 only — do not read or evaluate)
 
 ---
@@ -19,6 +19,7 @@
   - Tests: `.venv/bin/python -m pytest tests/ -v -W error::FutureWarning` → **`9 passed in 0.55s`** (`test_no_leakage.py`, `test_temporal.py`, `test_split_integrity.py`, `test_svi_asof.py`, `test_limit_touch_and_dr.py`).
 - **S2.2 verified on Colab (2026-12-15).** Fitted Gamma GLM with a log link using L-BFGS and auxiliary OLS on `log(1+L)`, both on Train only. Saved 24,406 Validation predictions, 82,094 Calibration predictions, and one coefficient table with 61 terms per model in the [team Drive folder](https://drive.google.com/drive/folders/1VkH0wmExxfR9akMLiKtaR85JF8dSO9T7).
 - **S2.5 OOF sigma log verified locally (2026-12-16).** Four expanding-year M2 folds produced 244,984 train OOF residuals for 2016–2019; 2015 has no OOF residual. Sigma was fit on these log-scale residuals and predicted for 24,406 validation IDs. All three county tiers have finite positive sigma with nonzero IQR. Artifacts and exact diagnostics are in [Sprint 2 Log](./docs/sprint2/SPRINT_2_LOG.md). Master SHA-256 `6F0D5B1929C08806AB0878BAEED9053534C4CD1B2E889C507C86E695376DE81F`. No conformal interval was fitted.
+- **S2.3 sensitivity verified locally (2026-12-16).** Separate +ICC and Building Damage Ratio branches ran for M1/M2 with train fit and validation selection only. +ICC WAPE ratios: M1 `0.789354718453111`, M2 `0.7871485403910271`; DR MAE ratios: M1 `0.23287193471434386`, M2 `0.24165545914560685` on 24,093 eligible validation rows. Outputs are under `output/phase2_models/sensitivity/`; calibration and Test were not read. Main S2.3–S2.5 artifacts remain unchanged.
 - The OOF fold configuration reuses M2 settings selected on validation; each train-row residual is out of fold, while configuration selection is not fully independent. Sigma estimates log-error scale and is not a calibrated standard deviation. Relative Width is an uncalibrated diagnostic proxy.
 - Sprint 2 remains active. Sprints 3–5 have not started.
 
@@ -35,7 +36,7 @@
 ## Next Task (Start Here)
 
 1. Complete the open Sprint 2 items without changing frozen M1/M2 models:
-   - `S2.3`: Sensitivity branches `+ICC` and Building Damage Ratio remain.
+   - `S2.3`: Sensitivity branches `+ICC` and Building Damage Ratio are implemented; share their separate artifacts through Drive and review results.
    - `S2.4`: Serious Error Rate is complete under the later project implementation choice `abs(pred-y)/y > 0.50` among `y >= Q90_train`. This definition was not in the frozen SPEC and is not Serious Share Error.
    - `S2.5`: OOF sigma is complete. Conformal calibration and final intervals belong to Sprint 3.
    - Keep Test unopened until Sprint 4.
