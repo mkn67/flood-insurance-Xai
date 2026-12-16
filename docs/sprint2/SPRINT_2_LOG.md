@@ -22,9 +22,9 @@
 |---|---|---|---|---|
 | **S2.1** | Spatial tiers and split index | TV1 (Data) | `[x]` Complete | `county_tier_train.parquet`, `split_index.parquet` (train/validation/calibration only), and `s2_1_fit_constants.json`; county tiers, P50/P95 and `Q90_train` fit on train only. |
 | **S2.2** | Gamma GLM (`M0` baseline) | TV3 (review: TV2) | `[x]` Complete (Colab run verified) | Fit Gamma GLM log-link on real loss plus OLS on `log(1+L)`; save validation and calibration predictions. Do not open Test in Sprint 2/3. |
-| **S2.3** | Chạy LightGBM (`M1`, `M2`) & độ nhạy | TV2 (Model) | `[ ]` Chưa làm | Huấn luyện `M1` (OpenFEMA only) & `M2` (+SVI +NOAA), tune & early stopping **chỉ trên Validation**, áp dụng Duan's smearing khi đảo log, chạy độ nhạy `+ICC` và `Building Damage Ratio` (tách riêng 1,946 ca $DR > 1$). |
-| **S2.4** | Chấm điểm & bóc tách siêu bão | TV3 (Visual) | `[ ]` Chưa làm | Bảng so sánh `M0–M2` trên `Validation` theo `WAPE`, `Serious MAE (P90+)`, `Serious Error Rate` (tổng thể, 3 tầng, từng năm, từng `floodEvent` + Cliff's Delta). |
-| **S2.5** | Thiết kế chỉ số tin cậy ($\hat{\sigma}(x)$ hoặc CQR) | TV2 (Model) | `[ ]` Chưa làm | Huấn luyện $\hat{\sigma}(x)$ out-of-fold theo khối năm trên `Train`, kiểm tra phân phối `Relative Width` theo tầng (không suy biến về hằng số) hoặc chuyển sang **CQR**. |
+| **S2.3** | Chạy LightGBM (`M1`, `M2`) & độ nhạy | TV2 (Model) | `[~]` M1/M2 hoàn thành; độ nhạy chưa chạy | Huấn luyện `M1` (OpenFEMA only) & `M2` (+SVI +NOAA), tune & early stopping **chỉ trên Validation**, áp dụng Duan's smearing khi đảo log, chạy độ nhạy `+ICC` và `Building Damage Ratio` (tách riêng 1,946 ca $DR > 1$). |
+| **S2.4** | Chấm điểm & bóc tách siêu bão | TV3 (Visual) | `[~]` WAPE/MAE/Serious MAE hoàn thành | Bảng so sánh `M0–M2` trên `Validation` theo `WAPE`, `Serious MAE (P90+)`, `Serious Error Rate` (tổng thể, 3 tầng, từng năm, từng `floodEvent` + Cliff's Delta). |
+| **S2.5** | Thiết kế chỉ số tin cậy ($\hat{\sigma}(x)$ hoặc CQR) | TV2 (Model) | `[x]` OOF sigma log hoàn thành; conformal để Sprint 3 | Huấn luyện $\hat{\sigma}(x)$ out-of-fold theo khối năm trên `Train`, kiểm tra phân phối `Relative Width` theo tầng (không suy biến về hằng số) hoặc chuyển sang **CQR**. |
 
 ### S2.1 - Verified run (2026-12-13)
 - Ran `scripts/phase2_models.py` and `notebook/task2.ipynb` on Python 3.12.10; notebook 2/2 code cells completed without cell errors.
@@ -41,6 +41,62 @@
 - `m0_validation.parquet` có 24.406 dòng dự báo và `m0_calibration.parquet` có 82.094 dòng dự báo. Đã kiểm tra ID duy nhất trong từng tệp và giá trị `split_4way` khớp với tập tương ứng.
 - `m0_coefficients.csv` có 61 hệ số cho Gamma GLM và 61 hệ số cho OLS. Bảng hệ số fit trên Train được dùng chung cho Validation và Calibration.
 - Tập Test vẫn giữ khóa đến Sprint 4. Ba tệp kết quả đã được lưu tại [Drive chung — s2_2_m0_results](https://drive.google.com/drive/folders/1VkH0wmExxfR9akMLiKtaR85JF8dSO9T7).
+
+### S2.3 — M1/M2 chạy local (2026-12-16)
+
+- Master SHA-256 `6F0D5B1929C08806AB0878BAEED9053534C4CD1B2E889C507C86E695376DE81F`, khớp file được tải trong Downloads. Chỉ đọc train, validation, calibration; Test vẫn khóa.
+- LightGBM `objective=regression` trên `y_log_core_real`, seed 42, `deterministic=True`, một thread. M1 dùng 33 đặc trưng OpenFEMA; M2 dùng 50 đặc trưng từ `configs/config.yaml`. Tiền xử lý danh mục và Duan smearing fit từ train. Chỉ thử `num_leaves` 15 và 31, early stopping theo log-L2 validation. Chọn `num_leaves` và có/không smearing theo WAPE validation thấp nhất, với `WAPE = sum(abs(y_usd - pred_usd)) / sum(y_usd)`.
+- M1 chọn `num_leaves=15`, `best_iteration=78`, không áp dụng smearing. Hệ số train tính được `1.723924918058343`, hệ số dùng `1.0`; WAPE validation `0.7880078012388702`.
+- M2 chọn `num_leaves=15`, `best_iteration=111`, không áp dụng smearing. Hệ số train tính được `1.6856212254676521`, hệ số dùng `1.0`; WAPE validation `0.7872921388324378`.
+- Mỗi mô hình lưu `24,406` dòng validation và `82,094` dòng calibration trong `output/phase2_models/predictions/{m1,m2}_{validation,calibration}.parquet`. Bundle gồm model và preprocessing ở `output/phase2_models/models/{m1,m2}_bundle.joblib`; cấu hình và kết quả lựa chọn ở `output/phase2_models/models/s2_3_run_config.json`.
+- Đã kiểm tra ID duy nhất và khớp chính xác split tương ứng, không có Test, dự báo USD hữu hạn và không âm, bundle nạp lại cho dự báo nhất quán. Thời gian chạy `68.7861765` giây. Có cảnh báo LightGBM về `eval_set` đã deprecated; không có lỗi huấn luyện.
+- Nhánh độ nhạy `+ICC` và Building Damage Ratio trong backlog S2.3 chưa thực hiện.
+
+### S2.4 — So sánh validation (2026-12-16)
+
+- Chỉ dùng validation 2020; join ba file dự báo M0/M1/M2 theo ID. Mỗi file có 24,406 ID duy nhất, cùng tập ID và cùng target USD theo ID; dự báo hữu hạn, không âm. Metadata `yearOfLoss`, `eval_flood_event` chỉ dùng đánh giá; tier lấy từ artifact S2.1, county chưa thấy trong train nhận `Sparse`. Q90 train khóa tại `189,467.39978383319` USD 2020.
+- WAPE là `sum(abs(y-pred))/sum(y)` dạng tỷ lệ. MAE và Serious MAE có đơn vị USD 2020; Serious là `y >= Q90_train`. Có 666 ca Serious trên validation.
+
+| Model | WAPE ratio | MAE (USD 2020) | Serious MAE (USD 2020) |
+|---|---:|---:|---:|
+| M0 | 1.362101 | 51,697.978330 | 205,417.669690 |
+| M1 | 0.788008 | 29,908.518806 | 274,743.995148 |
+| M2 | 0.787292 | 29,881.356127 | 273,721.462929 |
+
+- Bảng theo tổng thể, 3 tier, năm và 9 nhóm sự kiện (gồm `Missing`) ở `output/phase2_models/tables/s2_4_validation_metrics.csv`; biểu đồ tổng thể ở `output/phase2_models/figures/s2_4_validation_overall.png`. Mỗi hàng có `n`, `n_serious`, cờ `below_n_min` (`N_min=200`); Serious MAE để NA nếu nhóm không có ca Serious. Validation chỉ có một năm 2020. Chênh lệch WAPE M1–M2 nhỏ, chưa đủ căn cứ kết luận M2 cải thiện rõ rệt.
+- `Serious Error Rate` chưa có công thức trong SPEC/HANDOFF/log, nên chưa tính; không dùng Serious Share Error thay thế. Test và calibration không được đọc để đánh giá.
+- Bổ sung Cliff's Delta mô tả trong `output/phase2_models/tables/s2_4_cliffs_delta.csv` (42 hàng cho tổng thể, tier, năm, sự kiện). Đại lượng so sánh là sai số tuyệt đối USD 2020 của model A và B; `delta = P(error_A > error_B) - P(error_A < error_B)` trên mọi cặp giá trị giữa hai phân phối. Delta âm nghĩa là A thường có sai số thấp hơn. Vì hai mô hình dự báo cùng ID, đây chỉ là mô tả phân phối, không dùng giả định hai mẫu độc lập hay p-value để suy diễn. File còn có tỷ lệ hồ sơ cùng ID mà A có sai số thấp hơn B và tỷ lệ hòa.
+- Tổng thể: M1 so M0 delta `-0.479869`, tỷ lệ thắng theo ID `0.713103`; M2 so M0 `-0.480994`, `0.709948`; M2 so M1 `-0.014542`, `0.513685`. M1/M2 có WAPE và MAE tổng thể thấp hơn M0; M0 có Serious MAE thấp hơn. Chênh lệch M1–M2 nhỏ, chưa khẳng định cải thiện rõ rệt. Không tune lại mô hình theo phân nhóm.
+- **Serious Error Rate: chưa có định nghĩa trong tài liệu.** Chỉ số này vẫn chưa được tính, không thay bằng Serious Share Error.
+
+### Kế hoạch ban đầu S2.5 (ghi lại để đối chiếu triển khai)
+
+- Theo SPEC/AGENTS/HANDOFF: fit độ bất định trên Train, dùng OOF sigma theo khối năm hoặc nhánh CQR; kiểm tra Relative Width theo tier. Calibration chỉ dành cho conformal ở Sprint 3, không dùng để chọn phương án. Ranking reliability sau này phải dùng độ rộng USD/log chưa cắt hạn mức; Relative Width sau cắt không dùng làm ranking.
+- Đề xuất OOF sigma cho M2 với các fold mở rộng: train 2015 → dự báo 2016; train 2015–2016 → 2017; train 2015–2017 → 2018; train 2015–2018 → 2019. Mỗi fold tạo model điểm riêng theo cấu hình M2 đã chốt, fit lại preprocessing chỉ trên các năm trước fold, rồi dự báo năm holdout. Không có OOF cho 2015 vì không có năm train trước đó. Mỗi residual OOF đều đến từ model chưa học ID đó.
+- Kế hoạch ban đầu định dùng sai số USD. Khi triển khai, SPEC không khóa thang sigma, nên đã chọn residual log theo target M2 như ghi ở kết quả bên dưới. Relative Width ở đây là chẩn đoán proxy, chưa phải khoảng conformal hay coverage.
+- CQR là lựa chọn thay thế đã được SPEC nêu ở V2. Nếu chuyển sang CQR, fit hai quantile model trên Train, kiểm tra độ rộng chưa cắt theo tier trên validation; chưa tính phân vị conformal, chưa tạo khoảng cuối hoặc đọc calibration trong S2.5. Ngưỡng cụ thể để gọi một phân phối là suy biến và mẫu số Relative Width chưa được tài liệu khóa, cần ghi rõ lựa chọn trước khi chạy.
+
+### S2.5 — OOF sigma log chạy local (2026-12-16)
+
+- Master SHA-256 `6F0D5B1929C08806AB0878BAEED9053534C4CD1B2E889C507C86E695376DE81F`. Chỉ đọc train và validation. Bốn fold là 2015→2016, 2015–2016→2017, 2015–2017→2018 và 2015–2018→2019. Tiền xử lý fit riêng trên lịch sử từng fold. Không dùng holdout để early stopping hoặc tune. Năm 2015 không có residual OOF.
+- Dùng cấu hình M2 đã chốt `objective=regression`, `num_leaves=15`, `learning_rate=0.05`, `best_iteration=111` làm số vòng cố định, seed 42, deterministic, một thread. Residual OOF là `abs(y_log_core_real - pred_log_oof)`, thu được 244,984 hàng 2016–2019. Mô hình sigma dùng đúng 50 đặc trưng và học `log1p(abs_log_residual_oof)` từ các hàng OOF này; đầu ra đảo bằng `expm1` và sàn ở `1e-4` đơn vị log để bảo đảm dương. Không dùng ID/năm/tier làm X.
+- Cấu hình fold dùng lại cấu hình M2 đã được chọn trên validation 2020. OOF bảo đảm mỗi dòng train được dự báo bởi model chưa học chính dòng đó; nó không độc lập hoàn toàn với mọi quyết định chọn cấu hình. `sigma_log` là mô hình học quy mô sai số tuyệt đối trên thang log, không phải độ lệch chuẩn đã hiệu chỉnh.
+- Đã lưu `output/phase2_models/predictions/s2_5_m2_oof_train.parquet`, `output/phase2_models/predictions/s2_5_sigma_validation.parquet`, `output/phase2_models/models/s2_5_sigma_bundle.joblib`, `output/phase2_models/models/s2_5_run_config.json` và `output/phase2_models/tables/s2_5_sigma_by_tier.csv`. JSON ghi seed, fold, cấu hình, hash và công thức. Validation có 24,406 ID duy nhất khớp master, sigma hữu hạn/dương và bundle nạp lại cho cùng dự báo.
+- Relative Width proxy chưa hiệu chỉnh được định nghĩa `2*sigma_log/max(abs(pred_m2_log1p),1.0)`, không đơn vị. Đây chỉ là chẩn đoán, không phải khoảng có bảo đảm coverage. Không dùng proxy này thay độ rộng USD/log chưa cắt cho ranking reliability. Tiêu chí gần hằng số được chọn trước khi xem kết quả là `IQR(sigma) <= 0.01*max(median(sigma),1e-4)` trong từng tier.
+
+| Tier | n | Min | P05 | Median | P95 | Max | IQR | Tỷ lệ chạm sàn | Gần hằng số |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---|
+| Dense | 4,396 | 0.577992 | 0.794762 | 0.990964 | 1.315098 | 1.966316 | 0.178035 | 0 | Không |
+| Moderate | 13,638 | 0.440618 | 0.771499 | 0.987578 | 1.161611 | 2.045109 | 0.129885 | 0 | Không |
+| Sparse | 6,372 | 0.590332 | 0.770430 | 0.935716 | 1.046286 | 1.593163 | 0.092784 | 0 | Không |
+
+- Cả ba tier có tỷ lệ sigma không hữu hạn hoặc không dương bằng 0. Chưa thấy dấu hiệu gần hằng số theo tiêu chí đã chốt; không chuyển CQR. Test giả S2.5 đạt 2/2, với cảnh báo pandas về categorical chưa thấy trong train; run thật hoàn tất trong `64.3259185` giây. Chưa fit conformal, tạo khoảng cuối hoặc dùng calibration; các bước đó thuộc Sprint 3.
+
+### Kiểm tra nhất quán code và artifact
+
+- Sau khi cập nhật preprocessing để ánh xạ mức categorical chưa thấy trong train thành missing, đã so sánh mã categorical của cách cũ và mới trên train/validation/calibration được phép. M1/M2 có 5,877 giá trị danh mục chưa thấy trong vocabulary train; mã categorical cũ và mới giống nhau cho mọi hàng trong môi trường pandas 3.1.2. Bundle M1/M2 đã lưu tái tạo đúng dự báo log và USD ở validation (24,406 dòng) và calibration (82,094 dòng), chỉ đối chiếu dự báo calibration, không đánh giá hoặc chọn mô hình trên đó.
+- Sigma bundle có 1,450 giá trị danh mục validation chưa thấy khi fit; mã categorical cũ/mới vẫn giống nhau và bundle tái tạo đúng 24,406 sigma validation. Với từng fold OOF 2016/2017/2018/2019, số giá trị danh mục holdout chưa thấy lần lượt là 14,160/6,465/4,771/3,358; mã categorical cũ/mới giống nhau trên mọi holdout. Vì vậy không cần huấn luyện lại hoặc thay artifact đã chốt. Cảnh báo pandas từ cách cũ chỉ xuất hiện trong phép đối chiếu này; code hiện tại không còn cảnh báo đó.
+- Manifest kích thước/SHA-256 ở [`ARTIFACT_MANIFEST.md`](./ARTIFACT_MANIFEST.md) và hướng dẫn tái lập ở [`RUNBOOK_S2_3_S2_5.md`](./RUNBOOK_S2_3_S2_5.md).
 
 ---
 
