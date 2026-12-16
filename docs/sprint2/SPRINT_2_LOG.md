@@ -1,52 +1,105 @@
-# Sprint 2 Log — Chạy 2 Mô hình (GLM vs. LightGBM), Chỉ số Tin cậy & Bóc tách Sai số
+# Sprint 2 Log — GLM, LightGBM, Reliability & Validation Audit
 
-**Thời gian:** Tuần 2 | **Tham chiếu:** [`Kế hoạch đồng bộ v5.2`](../../document/Ke_hoach_Flood_Insurance_v4.2.docx) (Phần 11 — Sprint 2)  
-**Status:** **In progress - S2.1 and S2.2 complete**
+**Thời gian:** Tuần 2
+**Tham chiếu:** [`SPEC.md`](../../SPEC.md) v5.2 FROZEN và [`Kế hoạch đồng bộ v5.2`](../../document/Ke_hoach_Flood_Insurance_v4.2.docx), Phần 11
+**Trạng thái:** **Hoàn tất triển khai và kiểm tra lại local ngày 2026-12-17; Gate 2 sẵn sàng review.**
 
----
+## 1. Phạm vi và bảo vệ dữ liệu
 
-## 1. Dữ liệu & Tham số đầu vào kế thừa từ Sprint 1
-- **Dữ liệu đầu vào:** `output/data/flood_master_clean.parquet` (**477,632 dòng × 72 cột**).
-- **Mốc chia 4 tập đã khóa ở Gate 1 (Phương án 1):**
-  - `Train (2015–2019)`: **270,938** dòng
-  - `Validation (2020)`: **24,406** dòng
-  - `Calibration (2021–2022)`: **82,094** dòng
-  - `Test (2023–2024-12-01)`: **100,194** dòng *(giữ lockbox, chỉ mở ở Sprint 4)*
-- **Lưu ý tiền xử lý từ Gate 1:** Nhóm cột cao độ (`elevation*`, `lowestAdjacentGrade`, `baseFloodElevation`) và `crsClassificationCode`, `obstructionType` thiếu tự nhiên `52%–86%` → `M0 GLM` phải **impute + thêm biến cờ `is_missing_*`**, tuyệt đối không `dropna()`.
+- Nguồn dữ liệu là `output/data/flood_master_clean.parquet`, 477.632 dòng × 72 cột. SHA-256 trong lần chạy này: `7091513869F29318C3E995A72D725911286C757EF6E708FF9C1186B27B9DD282`.
+- Mọi lần chạy Sprint 2 chỉ truy vấn `train` (270.938), `validation` (24.406) và `calibration` (82.094). Test lockbox không được truy vấn, fit, tune hay đánh giá.
+- Feature allowlist khóa ở 33 cột cho M1 và 50 cột cho M2; preprocessing, tier và Q90 chỉ fit trên Train. Seed `42`, LightGBM deterministic, một thread.
+- Calibration chỉ nhận dự báo từ M0/M1/M2; không dùng để tune. Các nhánh độ nhạy +ICC/DR chỉ dùng Train/Validation.
 
----
+## 2. Theo dõi công việc
 
-## 2. Bảng theo dõi đầu việc (`S2.1` – `S2.5`)
+| Mã | Công việc | Trạng thái | Bằng chứng/đầu ra |
+|---|---|---|---|
+| S2.1 | Spatial tiers và split index | `[x]` Hoàn tất | `county_tier_train.parquet`, `split_index.parquet`, `s2_1_fit_constants.json` |
+| S2.2 | Gamma GLM M0 và OLS phụ | `[x]` Hoàn tất | Dự báo Validation/Calibration, hệ số và metadata fit trong `output/phase2_models/` |
+| S2.3 | LightGBM M1/M2 và độ nhạy +ICC/DR | `[x]` Hoàn tất | Model bundles, config/seed, dự báo; sensitivity bundles và bảng Validation |
+| S2.4 | So sánh M0–M2 trên Validation | `[x]` Hoàn tất | WAPE, MAE, Serious MAE, SER theo tổng thể/tier/năm/event; Cliff's Delta và hình |
+| S2.5 | OOF sigma và kiểm tra theo tier | `[x]` Hoàn tất | OOF residual, sigma Validation, bundle, config và chẩn đoán Relative Width |
 
-| Mã | Tên việc | Phụ trách | Trạng thái | Đầu ra bắt buộc |
-|---|---|---|---|---|
-| **S2.1** | Spatial tiers and split index | TV1 (Data) | `[x]` Complete | `county_tier_train.parquet`, `split_index.parquet` (train/validation/calibration only), and `s2_1_fit_constants.json`; county tiers, P50/P95 and `Q90_train` fit on train only. |
-| **S2.2** | Gamma GLM (`M0` baseline) | TV3 (review: TV2) | `[x]` Complete (Colab run verified) | Fit Gamma GLM log-link on real loss plus OLS on `log(1+L)`; save validation and calibration predictions. Do not open Test in Sprint 2/3. |
-| **S2.3** | Chạy LightGBM (`M1`, `M2`) & độ nhạy | TV2 (Model) | `[ ]` Chưa làm | Huấn luyện `M1` (OpenFEMA only) & `M2` (+SVI +NOAA), tune & early stopping **chỉ trên Validation**, áp dụng Duan's smearing khi đảo log, chạy độ nhạy `+ICC` và `Building Damage Ratio` (tách riêng 1,946 ca $DR > 1$). |
-| **S2.4** | Chấm điểm & bóc tách siêu bão | TV3 (Visual) | `[ ]` Chưa làm | Bảng so sánh `M0–M2` trên `Validation` theo `WAPE`, `Serious MAE (P90+)`, `Serious Error Rate` (tổng thể, 3 tầng, từng năm, từng `floodEvent` + Cliff's Delta). |
-| **S2.5** | Thiết kế chỉ số tin cậy ($\hat{\sigma}(x)$ hoặc CQR) | TV2 (Model) | `[ ]` Chưa làm | Huấn luyện $\hat{\sigma}(x)$ out-of-fold theo khối năm trên `Train`, kiểm tra phân phối `Relative Width` theo tầng (không suy biến về hằng số) hoặc chuyển sang **CQR**. |
+## 3. Kết quả chạy lại ngày 2026-12-17
 
-### S2.1 - Verified run (2026-12-13)
-- Ran `scripts/phase2_models.py` and `notebook/task2.ipynb` on Python 3.12.10; notebook 2/2 code cells completed without cell errors.
-- `Q90_train = 189,467.40` USD 2020, computed from 270,938 positive train rows (`core_net_loss_real_2020`, quantile 0.90).
-- Proxy density is train claims with positive `svi_e_hu` divided by the county maximum `svi_e_hu` in train. Train-only cutoffs: P50 `0.00041182627794841874`, P95 `0.008267698118714275`, from 2,257 counties with a valid proxy.
-- Tier map: Dense 113 counties / 194,176 train claims; Moderate 1,016 / 63,757; Sparse 1,150 / 13,005. Counties without a valid housing-unit proxy and unseen counties both fall back to Sparse.
-- `split_index.parquet` contains 377,438 unique IDs: train 270,938; validation 24,406; calibration 82,094. The Test lockbox was not selected, counted, fitted, or exported.
-- Artifacts are under `output/phase2_models/tables/`: `county_tier_train.parquet`, `split_index.parquet`, and `s2_1_fit_constants.json`.
+### S2.1 — Tiers và split index
 
-### S2.2 — Kết quả chạy Colab (2026-12-15)
+- Chạy `run_s2_1()` thành công trên master hiện tại. `Q90_train = 189.467,39978383316` USD 2020.
+- Ngưỡng density fit trên Train: P50 `0.00041182627794841874`, P95 `0.008267698118714275`. Tier map có Dense 113 county, Moderate 1.016, Sparse 1.150; county mới/thiếu proxy fallback về Sparse.
+- Split index có 377.438 ID thuộc train/validation/calibration; không chứa Test.
 
-- Chạy `run_s2_2()` từ `notebook/task2.ipynb` trên Google Colab, dùng commit `bbba0c5` của nhánh `feat/s2-2-m0`.
-- Fit Gamma GLM log-link bằng L-BFGS và OLS phụ trên `log(1+L)`. Bộ tiền xử lý và cả hai mô hình chỉ fit trên 270.938 hồ sơ Train.
-- `m0_validation.parquet` có 24.406 dòng dự báo và `m0_calibration.parquet` có 82.094 dòng dự báo. Đã kiểm tra ID duy nhất trong từng tệp và giá trị `split_4way` khớp với tập tương ứng.
-- `m0_coefficients.csv` có 61 hệ số cho Gamma GLM và 61 hệ số cho OLS. Bảng hệ số fit trên Train được dùng chung cho Validation và Calibration.
-- Tập Test vẫn giữ khóa đến Sprint 4. Ba tệp kết quả đã được lưu tại [Drive chung — s2_2_m0_results](https://drive.google.com/drive/folders/1VkH0wmExxfR9akMLiKtaR85JF8dSO9T7).
+### S2.2 — M0
 
----
+- Gamma GLM log-link was fit with L-BFGS on real loss; auxiliary OLS was fit on `log(1+L)`. Model and preprocessing fit only on 270.938 Train claims. Each model has 61 coefficient terms including 9 missingness indicators.
+- Train-only Duan smearing factor for the OLS branch is `2.13654151`. Earlier Validation diagnostics (not model-selection criteria) were Gamma WAPE `136.17%`, OLS direct inverse `85.12%`, and OLS smearing `131.21%`; both OLS transforms remain available.
+- M0 dự báo và hệ số đã lưu trong workspace từ lần chạy trước: `m0_validation.parquet` (24.406 dòng), `m0_calibration.parquet` (82.094 dòng), `m0_coefficients.csv`, `m0_fit_metadata.json`.
+- Trong lần chạy S2.4 hiện tại, M0 prediction IDs và targets đã khớp với master; dự báo hữu hạn và không âm. M0 không được fit lại trong lần chạy ngày 17/12.
 
-## 3. Definition of Done — Gate 2 (Cuối Tuần 2)
-- `[ ]` Có bảng so sánh `M0 (GLM)` vs. `M1/M2 (LightGBM)` trên 3 thước đo khóa cứng tại `Validation` (theo 3 tầng & từng siêu bão).
-- `[ ]` Predictions saved for Validation and Calibration only; Test remains locked until Sprint 4.
-- `[ ]` Đã chốt cơ chế chỉ số tin cậy ($\hat{\sigma}(x)$ chuẩn hóa hoặc CQR) và kiểm tra độ rộng khung không suy biến.
-- `[ ]` Khóa cứng ngưỡng tiêu chí thành công `RQ1–RQ3` trước khi sang Sprint 3.
-- `[ ]` Hoàn thành bản nháp báo cáo Sprint 2 trong `docs/sprint2/`.
+### S2.3 — M1/M2 và độ nhạy
+
+- Chạy `run_s2_3()` thành công trên master SHA-256 nêu trên. Grid `num_leaves={15,31}`, early stopping và lựa chọn inverse/smearing chỉ dựa trên Validation WAPE; preprocessing/model fit trên Train. M1 dùng 33 feature, M2 dùng 50.
+
+| Model | Seed | num_leaves | Best iteration | Smearing dùng | WAPE Validation |
+|---|---:|---:|---:|---:|---:|
+| M1 | 42 | 15 | 78 | Không (`1.0`; train raw factor `1.7239249181`) | 0.7880078012 |
+| M2 | 42 | 15 | 111 | Không (`1.0`; train raw factor `1.6856212255`) | 0.7872921388 |
+
+- Mỗi bundle tái tạo dự báo Validation (24.406) và Calibration (82.094). Calibration chỉ được dự báo, không tham gia lựa chọn. Có cảnh báo LightGBM API `eval_set` deprecated; run hoàn tất không lỗi.
+- Nhánh +ICC: M1 WAPE `0.7893547185`, MAE `$30,023.55`; M2 WAPE `0.7871485404`, MAE `$29,939.64` trên USD 2020.
+- Nhánh Building Damage Ratio: 24.093 Validation đủ điều kiện; M1 MAE tỷ lệ `0.2328719347`, M2 `0.2416554591`. Trong đó 58 ca DR > 1 được báo riêng; MAE lần lượt `1.927971` và `1.969400`. Nhánh này là sensitivity, không thay model core.
+- Artifact sensitivity ở `output/phase2_models/sensitivity/`; calibration và Test không được đọc cho các nhánh này.
+
+### S2.4 — So sánh Validation 2020
+
+- `run_s2_4()` xác nhận ba model có cùng 24.406 ID và cùng target; dùng `Q90_train = 189.467,39978383316` USD. Có 666 hồ sơ Serious. Bảng metrics bao gồm tổng thể, 3 tier, năm, và từng `eval_flood_event`; Serious MAE/SER là NA khi nhóm không có ca Serious.
+- M0 dùng prediction đã lưu; M1/M2 dùng prediction sinh lại trên master hiện tại. M0 values dưới đây là kết quả chấm lại, không phải lần fit M0 mới.
+
+| Model | WAPE | MAE (USD 2020) | Serious MAE (USD 2020) | Serious Error Rate |
+|---|---:|---:|---:|---:|
+| M0 | 1.361735 | 51,684.10 | 205,340.78 | 0.756757 (504/666) |
+| M1 | 0.788008 | 29,908.52 | 274,743.99 | 0.998498 (665/666) |
+| M2 | 0.787292 | 29,881.36 | 273,721.46 | 0.998498 (665/666) |
+
+- SER là lựa chọn triển khai của dự án, không phải công thức trong SPEC frozen: Serious nếu `y >= Q90_train`; lỗi nghiêm trọng nếu `abs(pred-y)/y > 0.50` (strict, hai hướng). Không thay SER bằng Serious Share Error. Định nghĩa nằm trong `s2_4_ser_definition.json`.
+- Cliff's Delta mô tả sai số tuyệt đối giữa các model trên cùng các nhóm; không diễn giải như p-value/kiểm định hai mẫu độc lập. M1/M2 giảm WAPE và MAE so với M0, nhưng Serious MAE/SER vẫn rất cao; khác biệt M1–M2 nhỏ. Đây là kết quả Validation, không được dùng để tune lại model.
+
+### S2.5 — OOF sigma
+
+- `run_s2_5()` hoàn tất: 244.984 residual OOF cho 2016–2019, 24.406 sigma Validation; cấu hình M2 khóa `num_leaves=15`, 111 vòng, seed 42. Preprocessing từng fold chỉ fit trên các năm trước holdout; năm 2015 không có OOF.
+- Sigma hữu hạn/dương ở cả ba tier; không tier nào gần hằng số theo tiêu chí `IQR <= 0.01 × max(median, 1e-4)`.
+
+| Tier | n | Sigma median | Sigma IQR | Near-constant |
+|---|---:|---:|---:|---|
+| Dense | 4.396 | 0.990964 | 0.178035 | Không |
+| Moderate | 13.638 | 0.987578 | 0.129885 | Không |
+| Sparse | 6.372 | 0.935716 | 0.092784 | Không |
+
+- `sigma_log` ước lượng quy mô sai số tuyệt đối trên thang log, không phải độ lệch chuẩn đã hiệu chỉnh. `Relative Width` là proxy chẩn đoán chưa hiệu chỉnh, không bảo đảm coverage và không dùng làm ranking reliability. Cấu hình OOF tái sử dụng số vòng M2 được chọn trên Validation, nên lựa chọn cấu hình không hoàn toàn độc lập khỏi Validation.
+- Không fit conformal hoặc tạo khoảng cuối; calibration/conformal thuộc Sprint 3.
+
+## 4. Tiêu chí Gate 2 được khóa cho các sprint sau
+
+Không thêm ngưỡng thành công định lượng mới ngoài SPEC v5.2. Các endpoint và quy tắc quyết định được khóa như sau:
+
+- **RQ1:** Coverage danh nghĩa 90%; phép so sánh chính V4 vs V0 tại Sparse; báo độ lệch coverage trung bình theo ô `(year,tier)`, county-cluster bootstrap và fallback Mondrian. Nhánh khác là exploratory hoặc hiệu chỉnh Holm.
+- **RQ2:** Giả thuyết âm tính đã đăng ký: bất ổn `SHAP_model` không thêm thông tin ngoài ensemble variance. SHAP chỉ được giữ trong routing nếu vượt ensemble control và cải thiện CQR-only ranking theo điều kiện SPEC; nếu không, loại khỏi score.
+- **RQ3:** So sánh chính CQR USD-width với Predicted-Loss ở 80% automation bằng Serious Share Error; báo WAPE, SER, Serious Escalation Recall và AURC/pAURC theo SPEC. Oracle là cận lý thuyết, không phải feature.
+- SPEC không nêu biên superiority/tolerance thực nghiệm riêng cho các RQ; không tự chọn biên sau khi xem kết quả. Mọi kiểm định chính và điều chỉnh so sánh phụ tuân thủ SPEC.
+
+## 5. Definition of Done — Gate 2
+
+- `[x]` Bảng M0–M2 có WAPE, Serious MAE và SER trên Validation, bao gồm tổng thể, tier và event; kết quả theo năm cũng được lưu.
+- `[x]` Dự báo M0–M2 chỉ lưu cho Validation/Calibration; Test lockbox chưa mở. Sensitivity chỉ có train-fit/validation outputs.
+- `[x]` Chọn OOF sigma log cho S2.5; phân phối theo tier không suy biến theo tiêu chí đã ghi. CQR/conformal được để Sprint 3.
+- `[x]` Khóa endpoint, phép so sánh và quy tắc quyết định RQ1–RQ3 theo SPEC v5.2 trước khi bắt đầu Sprint 3; không tạo ngưỡng số ngoài SPEC.
+- `[x]` Bản nháp báo cáo Sprint 2 nằm trong file log này; runbook và artifact manifest hỗ trợ tái lập.
+
+## 6. Artifact và tái lập
+
+- Danh sách path/kích thước/SHA-256 của artifact được sinh lại trong [`ARTIFACT_MANIFEST.md`](./ARTIFACT_MANIFEST.md).
+- Lệnh tái lập Local/Colab và giới hạn split nằm trong [`RUNBOOK_S2_3_S2_5.md`](./RUNBOOK_S2_3_S2_5.md).
+- Dữ liệu và model artifacts nằm trong `output/phase2_models/` (gitignored); không commit chúng. Master SHA-256 thực tế của lần chạy này thay hash ghi ở manifest cũ.
+- Toàn bộ pipeline chạy trên Python 3.12.16, LightGBM 4.7.0, DuckDB 2.0.1, pandas 3.1.2, NumPy 2.1.3. LightGBM phát cảnh báo deprecation về `eval_set`; không có lỗi chạy.
+
+**Gate 2: sẵn sàng chuyển Sprint 3 sau review của nhóm.** Test vẫn khóa đến Sprint 4.

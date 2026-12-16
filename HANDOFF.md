@@ -1,39 +1,24 @@
-# HANDOFF.md — Current Session Snapshot
+# HANDOFF — Current Session Snapshot
 
-- **Updated:** `2026-12-15`
-- **Verified M0 commit:** `feat/s2-2-m0` @ `bbba0c5`
-- **Active Sprint:** Sprint 2. S2.1 and S2.2 are complete. S2.3 is next ([Sprint 2 Log](./docs/sprint2/SPRINT_2_LOG.md)).
-- **Test Split (`2023–2024-12-05`):** **LOCKED** (Sprint 4 only — do not read or evaluate)
+- **Updated:** `2026-12-17`
+- **Active milestone:** Sprint 2 Gate 2 implementation and reproducibility are complete; the Sprint 2 report, runbook, and artifact manifest are current. Team review can proceed.
+- **Next:** Begin Sprint 3 only after Gate 2 review. Sprint 3 owns conformal calibration/intervals and the SHAP audit.
+- **Test lockbox:** Still locked. Do not read, fit, tune, or evaluate Test until Sprint 4.
 
----
+## Current verified state
 
-## Current State & Latest Verified Run
+- Master: `output/data/flood_master_clean.parquet`, 477,632 × 72; current SHA-256 `7091513869F29318C3E995A72D725911286C757EF6E708FF9C1186B27B9DD282`.
+- Non-test split counts: Train 270,938; Validation 24,406; Calibration 82,094. Current local reruns used only these allowed splits.
+- S2.1: train-only `Q90_train = $189,467.40` and county tiers/index generated.
+- S2.2: saved M0 predictions/coefficients remain in `output/phase2_models/`; current S2.4 rerun verified M0 IDs and target values against the current master. M0 was not refit on 2026-12-17.
+- S2.3: M1/M2 retrained; seed 42, `num_leaves=15`, best iterations 78/111, validation WAPE 0.788008/0.787292. Separate +ICC/DR sensitivity branches completed.
+- S2.4: validation comparison regenerated for M0–M2, including WAPE, Serious MAE, implementation-defined SER, tier/year/event groups and Cliff's Delta. Full metrics and interpretation are in [`Sprint 2 Log`](./docs/sprint2/SPRINT_2_LOG.md).
+- S2.5: 244,984 year-block OOF residuals and 24,406 finite positive validation sigma predictions generated. Relative Width remains an uncalibrated diagnostic; no conformal interval was fitted.
+- Sprint 2 artifacts are gitignored under `output/phase2_models/`; hashes and sizes are in [`artifact manifest`](./docs/sprint2/ARTIFACT_MANIFEST.md). Replay steps are in [`runbook`](./docs/sprint2/RUNBOOK_S2_3_S2_5.md).
 
-- **Sprint 1 ETL, Audit, EDA & Tests:** Latest local rerun on `.venv` Python 3.12.10 (`DuckDB 2.0.1`, `pandas 3.1.2`, `NumPy 2.1.3`): `notebook/task1.ipynb` executed 11/11 code cells and `notebook/task1_eda.ipynb` 3/3, with no cell errors. Nbconvert emitted startup-only notebook-ID and Windows Proactor/pyzmq warnings; notebook cells produced no stderr.
-  - Clean SSOT dataset: `output/data/flood_master_clean.parquet` (**477,632 rows × 72 cols**, ~40.5 MB ZSTD).
-  - Configs locked: [`configs/config.yaml`](./configs/config.yaml) (`50` allowed `X` features, `16` metadata/IDs, `6` targets, `SEED = 42`, `N_min = 200`) & [`configs/svi_release.yaml`](./configs/svi_release.yaml) (ATSDR dates + CT 2022→2020 fallback; overall SVI match **99.89%**, 0 unmatched CT claims).
-  - Split counts (`split_4way`): `train` `270,938` | `validation` `24,406` | `calibration` `82,094` | `test` `100,194`.
-  - EDA (`train` + `validation`, `295,344` rows): [`scripts/phase1_eda.py`](./scripts/phase1_eda.py) & [`notebook/task1_eda.ipynb`](./notebook/task1_eda.ipynb) passed with 0 `FutureWarning`s; 3 `eda_*.png` figures at **300 DPI** + 5 CSVs in `output/phase1_gate1/`.
-  - S2.1 verified: `Q90_train = 189,467.40` USD 2020; train-only density cutoffs P50 `0.00041182627794841874` and P95 `0.008267698118714275`; county tiers Dense `113`, Moderate `1,016`, Sparse `1,150`; unseen counties fall back to Sparse. `split_index.parquet` has train/validation/calibration only (`377,438` IDs); Test remains unopened. Artifacts: `output/phase2_models/tables/`.
-  - Latest generated outputs: 14 Gate 1 CSVs, 5 EDA CSVs, 3 Gate 1 PNGs, 3 EDA PNGs (verified at approximately 300 DPI), and the 40.5 MB clean parquet.
-  - Tests: `.venv/bin/python -m pytest tests/ -v -W error::FutureWarning` → **`9 passed in 0.55s`** (`test_no_leakage.py`, `test_temporal.py`, `test_split_integrity.py`, `test_svi_asof.py`, `test_limit_touch_and_dr.py`).
-- **S2.2 verified on Colab (2026-12-15).** Fitted Gamma GLM with a log link using L-BFGS and auxiliary OLS on `log(1+L)`, both on Train only. Saved 24,406 Validation predictions, 82,094 Calibration predictions, and one coefficient table with 61 terms per model in the [team Drive folder](https://drive.google.com/drive/folders/1VkH0wmExxfR9akMLiKtaR85JF8dSO9T7).
-- Sprint 2 remains active. Sprints 3–5 have not started.
+## Important interpretation
 
----
-
-## Open Issues / Gaps
-
-1. Review the verified S2.2 changes on `feat/s2-2-m0` before merging into `main`.
-2. `S1.4` slide extras: `eda_02` covers policy-limit scatter & top storms (`2015–2020`) and `eda_03` covers tier loss/SVI, which may already suffice; only split into standalone charts if presentation slides require separate panels.
-3. Colab sync: `output/data/flood_master_clean.parquet` is gitignored, so Sprint 2 Colab runs must copy it from Google Drive (`flood insurance` or `flood` folder) as done in `task1_eda.ipynb`.
-
----
-
-## Next Task (Start Here)
-
-1. Continue Sprint 2 (`S2.3`–`S2.5`) in `scripts/phase2_models.py` and Local/Colab `notebook/task2.ipynb`:
-   - `S2.3`: Train M1/M2 LightGBM; tune and early-stop on validation only.
-   - `S2.4`-`S2.5`: Score models on validation and build train-only OOF sigma/CQR reliability score.
-   - Keep Test unopened until Sprint 4.
-2. After each task, run its script/notebook, update `HANDOFF.md` and the Sprint 2 log, and record only observed outputs.
+- Serious Error Rate is a project implementation choice, not a metric formula in frozen SPEC v5.2: among `y >= Q90_train`, count `abs(pred-y)/y > 0.50`. Do not call it Serious Share Error.
+- OOF sigma estimates absolute log-error scale and is not calibrated uncertainty. OOF fold settings reuse M2 iteration count chosen on Validation, so configuration selection is not fully independent.
+- The frozen SPEC does not specify numeric superiority margins for RQ1–RQ3. Gate 2 locks the endpoints and decision rules from SPEC without inventing post-result margins.
+- Sprints 3–5 have not started. Sprint 3 can begin after team review.
