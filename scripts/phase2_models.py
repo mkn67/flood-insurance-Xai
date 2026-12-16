@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Sprint 2 modeling utilities. S2.1 fits spatial tiers and Q90 on Train only."""
+"""Sprint 2 modeling utilities for S2.1 and S2.2."""
 
 from __future__ import annotations
 
@@ -603,6 +603,11 @@ def run_s2_2(project_root: Path | None = None) -> dict[str, Any]:
         raise RuntimeError("M0 Gamma GLM did not converge.")
 
     ols = sm.OLS(np.log1p(y_train), x_train).fit()
+    # Duan's smearing factor is estimated from Train residuals only. Validation
+    # is used later to check the retransformation, never to fit this factor.
+    smearing_factor = float(np.exp(ols.resid.to_numpy()).mean())
+    if not np.isfinite(smearing_factor) or smearing_factor <= 0:
+        raise RuntimeError("OLS Duan smearing factor is not finite and positive.")
 
     coefficients = pd.concat(
         [
@@ -627,8 +632,20 @@ def run_s2_2(project_root: Path | None = None) -> dict[str, Any]:
         result = rows.loc[mask, ["id", "loss_date", "split_4way", target]].copy()
         result["pred_m0_gamma_usd_2020"] = gamma.predict(x.loc[mask])
         result["pred_ols_log1p"] = ols.predict(x.loc[mask])
+        result["pred_ols_naive_usd_2020"] = np.maximum(
+            np.expm1(result["pred_ols_log1p"].to_numpy()), 0.0
+        )
+        result["pred_ols_smearing_usd_2020"] = np.maximum(
+            np.exp(result["pred_ols_log1p"].to_numpy()) * smearing_factor - 1.0,
+            0.0,
+        )
 
-        pred_cols = ["pred_m0_gamma_usd_2020", "pred_ols_log1p"]
+        pred_cols = [
+            "pred_m0_gamma_usd_2020",
+            "pred_ols_log1p",
+            "pred_ols_naive_usd_2020",
+            "pred_ols_smearing_usd_2020",
+        ]
         if not np.isfinite(result[pred_cols]).all().all() or (result[pred_cols[0]] <= 0).any():
             raise RuntimeError(f"Invalid predictions for {split}.")
 
@@ -646,22 +663,57 @@ def run_s2_2(project_root: Path | None = None) -> dict[str, Any]:
 
     paths["coefficients"] = output / "tables/m0_coefficients.csv"
     coefficients.to_csv(paths["coefficients"], index=False)
-    return {"counts": counts, "paths": paths}
+    metadata = {
+        "task": "S2.2",
+        "source_parquet": config["paths"]["master_parquet"],
+        "target": target,
+        "fit_split": "train",
+        "prediction_splits": ["validation", "calibration"],
+        "test_lockbox_accessed": False,
+        "split_counts": {name: int(counts[name]) for name in SPLITS_FOR_SPRINT_2},
+        "features": {"numeric": list(numeric), "categorical": list(categorical)},
+        "design_terms_per_model": int(len(gamma.params)),
+        "ols_diagnostics": {
+            "target_transform": "log1p(loss)",
+            "duan_smearing_factor": smearing_factor,
+            "smearing_fit_split": "train",
+            "usd_inverse_transform": "max(exp(pred_ols_log1p) * smearing_factor - 1, 0)",
+        },
+        "gamma_converged": bool(gamma.mle_retvals.get("converged", False)),
+        "artifacts": {
+            "validation": paths["validation"].relative_to(root).as_posix(),
+            "calibration": paths["calibration"].relative_to(root).as_posix(),
+            "coefficients": paths["coefficients"].relative_to(root).as_posix(),
+        },
+    }
+    paths["metadata"] = output / "tables/m0_fit_metadata.json"
+    _write_json_atomically(metadata, paths["metadata"])
+    return {"counts": counts, "paths": paths, "smearing_factor": smearing_factor}
+
 
 def main() -> None:
-    parser = argparse.ArgumentParser(description="Run Sprint 2 S2.1 data artifacts")
+    parser = argparse.ArgumentParser(description="Run Sprint 2 modeling tasks")
     parser.add_argument("--project-root", type=Path, default=None)
+    parser.add_argument("--task", choices=("s2_1", "s2_2"), default="s2_1")
     args = parser.parse_args()
 
-    result = run_s2_1(args.project_root)
-    print("=== S2.1 COMPLETED (Test lockbox excluded) ===")
-    print("County tiers :", result["county_tier_path"])
-    print("Split index  :", result["split_index_path"])
-    print("Fit constants:", result["constants_path"])
-    print("Q90_train USD 2020:", f"{result['q90_train']:,.2f}")
-    print("Train-only density cutoffs:", result["p50_proxy_density"], result["p95_proxy_density"])
-    print("Included split counts:", result["split_counts"])
-    print("County tiers:", result["tier_counts"])
+    if args.task == "s2_2":
+        result = run_s2_2(args.project_root)
+        print("=== S2.2 COMPLETED (Test lockbox excluded) ===")
+        print("Split counts:", result["counts"])
+        print("Train-only OLS Duan smearing factor:", f"{result['smearing_factor']:.8f}")
+        for name, path in result["paths"].items():
+            print(f"{name}:", path)
+    else:
+        result = run_s2_1(args.project_root)
+        print("=== S2.1 COMPLETED (Test lockbox excluded) ===")
+        print("County tiers :", result["county_tier_path"])
+        print("Split index  :", result["split_index_path"])
+        print("Fit constants:", result["constants_path"])
+        print("Q90_train USD 2020:", f"{result['q90_train']:,.2f}")
+        print("Train-only density cutoffs:", result["p50_proxy_density"], result["p95_proxy_density"])
+        print("Included split counts:", result["split_counts"])
+        print("County tiers:", result["tier_counts"])
 
 
 if __name__ == "__main__":

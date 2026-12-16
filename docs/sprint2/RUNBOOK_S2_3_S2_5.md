@@ -2,9 +2,19 @@
 
 Run from the repository root with Python 3.12. The verified environment used Python 3.12.8, NumPy 2.1.3, pandas 3.1.2, PyArrow 26.0.1, DuckDB 2.0.1, PyYAML 6.0.5, SciPy 1.18.1, scikit-learn 1.10.0, LightGBM 4.7.0, statsmodels 0.15.0, matplotlib 3.11.2, seaborn 0.13.2, joblib 1.6.0 and pytest 9.2.0. Install from the repository `requirements.txt` in a separate `.venv` and use its Python executable directly.
 
-Place the verified master at `output/data/flood_master_clean.parquet`. Its SHA-256 for this run was `6F0D5B1929C08806AB0878BAEED9053534C4CD1B2E889C507C86E695376DE81F`. S2.1 artifacts belong in `output/phase2_models/tables/`. Place the M0 validation and calibration predictions in `output/phase2_models/predictions/` for S2.4. These data and model files are shared through Drive, not Git. See [artifact manifest](./ARTIFACT_MANIFEST.md).
+Place the verified master at `output/data/flood_master_clean.parquet`. The master SHA-256 for the 2026-12-17 local rerun is `7091513869F29318C3E995A72D725911286C757EF6E708FF9C1186B27B9DD282`. S2.1 artifacts belong in `output/phase2_models/tables/`. Place the M0 validation and calibration predictions in `output/phase2_models/predictions/` for S2.4. Master and generated data/model files are gitignored; the artifact manifest records the local run outputs. See [artifact manifest](./ARTIFACT_MANIFEST.md).
 
 PowerShell commands for a fresh output directory follow. Each runner refuses to overwrite its own existing outputs. Keep the existing frozen models and outputs when verifying a completed run.
+
+The 2026-12-17 local Linux rerun used `.venv/bin/python` and ran these steps in order from the repository root:
+
+```bash
+.venv/bin/python -B -c 'from scripts.phase2_models import run_s2_1; print(run_s2_1())'
+.venv/bin/python -B -c 'from scripts.phase2_models import run_s2_3; print(run_s2_3())'
+.venv/bin/python -B -c 'from scripts.phase2_sensitivity import run_s2_3_sensitivity; print(run_s2_3_sensitivity())'
+.venv/bin/python -B -c 'from scripts.phase2_validation_audit import run_s2_4, run_s2_4_cliffs; print(run_s2_4()); print(run_s2_4_cliffs())'
+.venv/bin/python -B -c 'from scripts.phase2_sigma_oof import run_s2_5; print(run_s2_5())'
+```
 
 ```powershell
 & .\.venv\Scripts\python.exe -m pip install -r requirements.txt
