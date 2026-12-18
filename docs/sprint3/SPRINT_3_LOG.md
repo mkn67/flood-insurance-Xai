@@ -1,7 +1,7 @@
 # Sprint 3 Log — Khung dự đoán Conformal (RQ1) & Kiểm chứng SHAP 20 Seed (RQ2)
 
 **Thời gian:** Tuần 3 | **Tham chiếu:** [`Kế hoạch đồng bộ v5.2`](../../document/Ke_hoach_Flood_Insurance_v4.2.docx) (Phần 11 — Sprint 3)  
-**Trạng thái:** **Hoàn tất S3.1 & S3.2 (RQ1); chờ triển khai S3.3 & S3.4 (RQ2)**
+**Trạng thái:** **S3.1/S3.2 đã chạy lại dưới dạng diagnostic; S3.3 chạy xong Validation; S3.4/RQ2 chính thức còn inconclusive vì thiếu baseline CQR; RQ1 rolling-origin chưa hoàn tất. Test vẫn khóa.**
 
 ---
 
@@ -17,14 +17,29 @@
 
 | Mã | Tên việc | Phụ trách | Trạng thái | Đầu ra bắt buộc |
 |---|---|---|---|---|
-| **S3.1** | Pooled & Mondrian Conformal | TV2 (Model) | `[x]` Hoàn tất | Cài đặt Nhánh 1 (**Pooled_V1**) & Nhánh 2 (**Mondrian_V2 3 tầng** có fallback `< 200` mẫu), quy đổi khung 90% về USD 2020 (`expm1`) và cắt cận trên tại `total_limit_real_2020 > 0`. |
-| **S3.2** | Time-Weighted / Delayed-Feedback ACI & Cluster Bootstrap | TV1 + TV2 | `[x]` Hoàn tất | Cài **TimeWeighted_V3** và **ACI_V4** với rolling-origin; cập nhật V4 khi hồ sơ đủ `loss_date + 180 ngày`. Chạy county-cluster bootstrap (`B=500, seed=42`) làm CI 95% chính. Chốt **RQ1**. |
-| **S3.3** | Chạy TreeSHAP lặp $\ge 20$ seed | TV1 (chạy) + TV2 | `[ ]` Chưa làm | Chạy `SHAP_bg` và `SHAP_model` bằng 20+ seed; tạo ensemble variance làm đối chứng. Chạy đủ dev claims theo tier thay vì mặc định giới hạn 1.000. |
-| **S3.4** | Stability & Chốt RQ2 | TV3 + TV2 | `[ ]` Chưa làm | Tính `Local Cosine Instability`, partial Spearman với log error và rank-quality/AURC so với CQR-only. Không dùng Comprehensiveness/Sufficiency làm trục chính. Chốt **giữ hay loại SHAP** khỏi chỉ số phân luồng. |
+| **S3.1** | Pooled & Mondrian Conformal | TV2 (Model) | `[~]` Diagnostic mới | Dùng nhãn **Pooled_V0/Mondrian_V1**, cap theo điều kiện limit và xuất width chưa cap; coverage validation/calibration chưa phải đánh giá rolling-origin độc lập. |
+| **S3.2** | Time-Weighted / Delayed-Feedback ACI & Cluster Bootstrap | TV1 + TV2 | `[~]` Diagnostic mới | V3 tier-specific, V4 alpha theo tier và feedback 180 ngày; chưa chốt RQ1 do ba rolling-origin folds chưa chạy. |
+| **S3.3** | Chạy TreeSHAP lặp $\ge 20$ seed | Kỳ | `[x]` Validation run | 20 seed, toàn bộ 24.406 Validation rows cho SHAP_model; ensemble prediction variance làm control. SHAP_bg giữ M2 cố định, KernelSHAP do categorical split không hỗ trợ interventional TreeExplainer, trên sample cân bằng 30/tier. |
+| **S3.4** | Stability & Chốt RQ2 | Kỳ | `[~]` Chưa chốt chính thức | Local cosine instability, partial Spearman, 5-fold county GroupKFold và county bootstrap. Thiếu registered V2 CQR nên chưa thể xác nhận giả thuyết RQ2 chính thức. |
 
 ---
 
 ## 3. Kết quả S3.1 — Pooled (V1) & Mondrian (V2)
+
+> **CẢNH BÁO HIỆU LỰC:** Các bảng và số liệu S3.1/S3.2 bên dưới là kết quả của phiên bản trước. Coverage calibration được tính trên chính calibration đã fit quantile; các CI tương ứng không phải bằng chứng đánh giá độc lập RQ1. Không sử dụng để kết luận hay báo cáo. Tên phiên bản trong các bảng cũ cũng lệch SPEC v5.2.
+
+### Tình trạng sửa code ngày 2026-12-18
+
+- S3.1/S3.2 đổi nhãn theo SPEC: `Pooled_V0`, `Mondrian_V1`; S3.1 ghi rõ calibration coverage là fit diagnostic và validation là non-temporal diagnostic, không phải holdout độc lập cho mô hình đã fit sau đó.
+- S3.2 hiện dùng train-only rolling OOF residual scores làm cold-start; từ đó feedback chỉ được đưa vào sau maturity date. V3 quantile được phân tầng theo tier và time-weighted; V4 alpha state được giữ riêng theo tier. Tier thiếu mẫu fallback về lịch sử pooled quá khứ.
+- CI tương phản V4−V0 ở Sparse được xuất như **calibration online diagnostic**, không gắn nhãn là primary RQ1. Các bảng coverage calibration không thay cho đánh giá rolling-origin độc lập.
+- Chưa triển khai/chạy trọn ba fold rolling-origin của SPEC. Cần tái tạo các dự báo fold cho (Train/Calibration/Dev eval) = (2015–2017/2018/2019), (2015–2018/2019/2020), (2015–2019/2020/2021–2022), rồi mới chọn `lambda/gamma` và báo RQ1 chính thức.
+- Sprint 1/2 đã được người dùng yêu cầu chạy lại; artifacts master/M2/OOF hiện có. S3.1 và S3.2 đã chạy lại sau khi sửa `sigma_log` inference để truyền `split_4way` vào preprocessor; log này giữ các bảng lịch sử phía dưới làm archive, không phải kết quả mới.
+- S3.3: `s3_3_shap_validation_by_claim.parquet` có 24.406 claim Validation, 20 mô hình retrain seed 42–61, 50 feature, 111 iteration; metadata lưu seed/config, tier counts, background IDs và hashes. SHAP_model local instability mean: Dense `0.00458`, Moderate `0.00467`, Sparse `0.00355`; ensemble log prediction variance mean lần lượt `0.00421`, `0.00374`, `0.00384`.
+- SHAP_bg có 20 background samples (20 Train rows mỗi tier) và 90 Validation claims (30/tier); mean instability Dense `0.05697`, Moderate `0.06602`, Sparse `0.06221`. Đây là sensitivity diagnostic, không cùng sample scope với SHAP_model. KernelSHAP (`nsamples=100`, `num_features(10)`) được dùng cho nhánh này vì interventional TreeExplainer không hỗ trợ categorical splits của LightGBM; không dùng SHAP_bg làm trục quyết định RQ2.
+- S3.4: partial Spearman kiểm soát predicted log severity và tier: SHAP_model `-0.0765`, ensemble variance `0.1409`; county bootstrap 500 lần/1.033 counties cho CI của chênh lệch SHAP−ensemble `[-0.2933, -0.0831]`. GroupCV pAURC-WAPE của conformal-width-only và width+SHAP đều `0.78977`; mỗi fold chọn `w=0`. Kết quả Validation không ủng hộ thêm SHAP so với ensemble control, nhưng **formal RQ2 = inconclusive** do chưa có registered V2 CQR baseline.
+- S4.1 tạo ranking Validation-only với `width_usd_uncapped`; do gate RQ2 chưa qua, weight dùng cho ranking là `w=0`. Đây chưa phải khóa mở Test. S4.2 chưa chạy.
+- Test không được chọn từ parquet ở S3.3/S3.4/S4.1; Test vẫn chưa mở trong các bước Sprint 3/4 này. Ba fold RQ1 rolling-origin và CQR baseline còn thiếu, nên chưa đạt release gate.
 
 - **Cấu hình từ `s3_1_conformal_metadata.json`:** `score_mode = "absolute_log_residual_fallback"`, `alpha = 0.10`, `n_min_stratum = 200`, `q_pooled = 2.346181`, nghịch đảo thang `log1p` bằng `np.expm1`, chặn dưới `>= 0.0`, và chỉ cap cận trên tại `total_limit_real_2020` khi `total_limit_real_2020 > 0`.
 - **Bảng tổng hợp từ `output/phase3_conformal_shap/tables/s3_1_conformal_summary.csv`:**

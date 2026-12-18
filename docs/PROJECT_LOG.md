@@ -10,8 +10,8 @@
 |---|---|---|---|
 | Sprint 1 | Gate 1 — audit dữ liệu, ETL, EDA, anti-leakage | Hoàn tất, khóa | [`SPRINT_1_LOG.md`](./sprint1/SPRINT_1_LOG.md) |
 | Sprint 2 | Gate 2 — split, M0/M1/M2, reliability, validation audit | **Hoàn tất triển khai và tái lập local; sẵn sàng review nhóm** | [`SPRINT_2_LOG.md`](./sprint2/SPRINT_2_LOG.md) |
-| Sprint 3 | Gate 3 — conformal (RQ1) và SHAP (RQ2) | Chưa bắt đầu; phụ thuộc review Gate 2 | [`SPRINT_3_LOG.md`](./sprint3/SPRINT_3_LOG.md) |
-| Sprint 4 | Gate 4 — risk–coverage (RQ3), ablation, demo | Chưa bắt đầu | [`SPRINT_4_LOG.md`](<./sprint 4/SPRINT_4_LOG.md>) |
+| Sprint 3 | Gate 3 — conformal (RQ1) và SHAP (RQ2) | S3.3 chạy 20 seeds trên Validation; S3.4 chưa kết luận chính thức do thiếu CQR baseline; RQ1 rolling-origin còn thiếu | [`SPRINT_3_LOG.md`](./sprint3/SPRINT_3_LOG.md) |
+| Sprint 4 | Gate 4 — risk–coverage (RQ3), ablation, demo | S4.1 Validation prototype only; Test chưa mở, S4.2 bị chặn bởi Gate 3 | [`SPRINT_4_LOG.md`](<./sprint 4/SPRINT_4_LOG.md>) |
 | Sprint 5 | Gate 5 — tái lập, báo cáo, slide, phản biện | Chưa bắt đầu | [`SPRINT_5_LOG.md`](<./sprint 5/SPRINT_5_LOG.md>) |
 
 ## Mốc Git đã ghi nhận

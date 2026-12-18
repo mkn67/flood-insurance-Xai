@@ -11,6 +11,7 @@ from scripts.phase3_conformal_adaptive import (
     county_cluster_bootstrap,
     run_delayed_v3_v4,
     update_aci_alpha,
+    county_cluster_difference_bootstrap,
 )
 
 
@@ -75,3 +76,39 @@ def test_no_test_split_in_s3_2_script():
     assert "test" not in ALLOWED_SPLITS
     src = Path("scripts/phase3_conformal_adaptive.py").read_text(encoding="utf-8")
     assert '["validation", "calibration"]' in src
+
+
+def test_adaptive_fallback_uses_only_past_and_tier_specific_quantiles():
+    n = 420
+    dates = pd.date_range("2021-01-01", periods=n, freq="D")
+    tiers = np.array(["Dense"] * 210 + ["Sparse"] * 210)
+    scores = np.array([0.2] * 210 + [3.0] * 210)
+    df = pd.DataFrame({
+        "id": [f"{i:04d}" for i in range(n)],
+        "loss_date": dates,
+        "split_4way": "calibration",
+        "county_fips": [f"c{i % 30:02d}" for i in range(n)],
+        "county_tier": tiers,
+        "total_limit_real_2020": 1e9,
+        "y_log_core_real": scores,
+        "core_net_loss_real_2020": np.expm1(scores),
+        "pred_m2_log1p": np.zeros(n),
+        "pred_m2_usd_2020": np.zeros(n),
+        "sigma_log": np.ones(n),
+    })
+    # Large seed values deliberately differ from future Sparse scores.
+    out = run_delayed_v3_v4(df, q_pooled=9.0, alpha=.1, n_min_stratum=200,
+                            maturity_days=0, initial_scores=np.full(200, .3))
+    dense = out[(out.method == "TimeWeighted_V3") & (out.county_tier == "Dense")]
+    sparse = out[(out.method == "TimeWeighted_V3") & (out.county_tier == "Sparse")]
+    assert dense.upper_usd.median() < sparse.upper_usd.median()
+    assert out.upper_usd.max() < np.expm1(9.0)  # q_pooled is not a future-calibration fallback
+
+
+def test_county_cluster_difference_ci_reproducible():
+    df = pd.DataFrame({"county_fips": np.repeat(["a", "b", "c"], 2),
+                       "difference": [-1, 1, 0, 0, 1, 1]})
+    a = county_cluster_difference_bootstrap(df, "difference", n_boot=100, seed=42)
+    b = county_cluster_difference_bootstrap(df, "difference", n_boot=100, seed=42)
+    assert a == b
+    assert a["ci_low"] <= a["difference"] <= a["ci_high"]

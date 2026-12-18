@@ -88,7 +88,7 @@ standalone_admin_password.txt
 
 # PyCharm / IntelliJ
 .idea/
-
+.kilo
 # macOS / Windows / Linux desktop metadata
 .DS_Store
 .DS_Store?

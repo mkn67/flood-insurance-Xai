@@ -1,8 +1,8 @@
 # HANDOFF — Current Session Snapshot
 
-- **Updated:** `2026-12-17`
-- **Active milestone:** Sprint 2 Gate 2 implementation and reproducibility are complete; the Sprint 2 report, runbook, and artifact manifest are current. Team review can proceed.
-- **Next:** Begin Sprint 3 only after Gate 2 review. Sprint 3 owns conformal calibration/intervals and the SHAP audit.
+- **Updated:** `2026-12-18`
+- **Active milestone:** S3.3 SHAP 20-seed Validation run and S3.4 audit completed; S4.1 Validation-only ranking prototype generated. Formal RQ2 is inconclusive because registered CQR baseline is absent; RQ1 rolling-origin is incomplete.
+- **Next:** Implement registered V2 CQR and three RQ1 rolling-origin folds; rerun S3.4 against CQR. Keep Test locked until all Gate 3 release conditions are documented.
 - **Test lockbox:** Still locked. Do not read, fit, tune, or evaluate Test until Sprint 4.
 
 ## Current verified state
@@ -21,4 +21,5 @@
 - Serious Error Rate is a project implementation choice, not a metric formula in frozen SPEC v5.2: among `y >= Q90_train`, count `abs(pred-y)/y > 0.50`. Do not call it Serious Share Error.
 - OOF sigma estimates absolute log-error scale and is not calibrated uncertainty. OOF fold settings reuse M2 iteration count chosen on Validation, so configuration selection is not fully independent.
 - The frozen SPEC does not specify numeric superiority margins for RQ1–RQ3. Gate 2 locks the endpoints and decision rules from SPEC without inventing post-result margins.
-- Sprints 3–5 have not started. Sprint 3 can begin after team review.
+- Sprint 3 prior calibration coverage/CI results remain invalid as independent RQ1 evidence. S3.3 ran on all 24,406 Validation rows with 20 seeds; SHAP_bg used a balanced 90-row Validation sample because the M2 model has categorical splits. S3.4 did not support retaining SHAP; formal RQ2 remains inconclusive without V2 CQR. See Sprint 3 log for metrics and artifacts.
+- S4.1 created an uncapped-width-only Validation ranking (`w=0`) as a prototype; this is not the Test lock configuration. S4.2 did not run. Test remains unopened.

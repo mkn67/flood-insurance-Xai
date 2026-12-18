@@ -26,6 +26,7 @@ from scripts.phase3_conformal_static import (
 
 
 S3_1_INTERVALS_PATH = OUT_PREDS_DIR / "s3_1_conformal_intervals.parquet"
+S2_OOF_PATH = MASTER_PATH.parents[1] / "phase2_models" / "predictions" / "s2_5_m2_oof_train.parquet"
 DEFAULT_HALF_LIFE_DAYS = 365.0
 DEFAULT_ACI_GAMMA = 0.01
 DEFAULT_BOOTSTRAP_B = 500
@@ -76,8 +77,13 @@ def run_delayed_v3_v4(
     maturity_days: int = 180,
     half_life_days: float = DEFAULT_HALF_LIFE_DAYS,
     gamma: float = DEFAULT_ACI_GAMMA,
+    initial_scores: np.ndarray | None = None,
 ) -> pd.DataFrame:
-    """Run V3 (Time-Weighted) and V4 (ACI) sequentially with strict 180-day delayed feedback."""
+    """Run tier-conditional V3/V4; only matured past outcomes can update intervals."""
+    if half_life_days <= 0:
+        raise ValueError("half_life_days must be positive")
+    if not 0.0 <= gamma:
+        raise ValueError("gamma must be non-negative")
     work = df.sort_values(["loss_date", "id"]).reset_index(drop=True).copy()
     loss_dates = pd.to_datetime(work["loss_date"]).to_numpy(dtype="datetime64[D]")
     matured_dates = loss_dates + np.timedelta64(maturity_days, "D")
@@ -97,46 +103,63 @@ def run_delayed_v3_v4(
     n = len(work)
     q_v3 = np.empty(n, dtype=np.float64)
     q_v4 = np.empty(n, dtype=np.float64)
-    alpha_v4_hist = np.empty(n, dtype=np.float64)
-    v4_covered_hist = np.empty(n, dtype=bool)
-
     lambda_decay = math.log(2.0) / half_life_days
-    alpha_t = alpha
+    tiers = work["county_tier"].fillna("Sparse").to_numpy(dtype=object)
+    seed_scores = np.asarray(initial_scores if initial_scores is not None else [], dtype=np.float64)
+    seed_scores = seed_scores[np.isfinite(seed_scores)]
+    feedback_covered = np.zeros(n, dtype=bool)
+    alpha_by_tier = {tier: alpha for tier in TIERS}
     matured_ptr = 0
 
-    unique_dates, start_idx, counts = np.unique(loss_dates, return_index=True, return_counts=True)
-    for t, s_idx, cnt in zip(unique_dates, start_idx, counts):
-        batch_start = matured_ptr
-        while matured_ptr < s_idx and matured_dates[matured_ptr] <= t:
+    # A claim is predicted before any feedback becoming mature on its loss date is consumed.
+    # Sorting by date ensures all queued updates are historical and deterministic.
+    unique_dates, starts, counts = np.unique(loss_dates, return_index=True, return_counts=True)
+    for t, start, count in zip(unique_dates, starts, counts):
+        while matured_ptr < start and matured_dates[matured_ptr] <= t:
+            j = matured_ptr
+            tier_j = tiers[j] if tiers[j] in TIERS else "Sparse"
+            err = float(not feedback_covered[j])
+            alpha_by_tier[tier_j] = update_aci_alpha(
+                alpha_by_tier[tier_j], err, alpha=alpha, gamma=gamma
+            )
             matured_ptr += 1
-        if matured_ptr > batch_start:
-            batch_err = 1.0 - np.mean(v4_covered_hist[batch_start:matured_ptr].astype(np.float64))
-            alpha_t = update_aci_alpha(alpha_t, float(batch_err), alpha=alpha, gamma=gamma)
 
-        e_idx = s_idx + cnt
-        if matured_ptr < n_min_stratum:
-            qt_v3 = q_pooled
-            qt_v4 = q_pooled
-        else:
-            m_scores = scores[:matured_ptr]
-            age_days = (t - loss_dates[:matured_ptr]).astype(np.float64)
-            weights = np.exp(-lambda_decay * age_days)
-            qt_v3 = weighted_conformal_quantile(m_scores, weights, alpha=alpha)
-            qt_v4 = conformal_quantile(m_scores, alpha=alpha_t)
+        end = start + count
+        history = np.arange(matured_ptr, dtype=int)
+        hist_scores = scores[history] if len(history) else seed_scores
+        day_tiers = tiers[start:end]
+        for tier_i in TIERS:
+            row_idx = np.arange(start, end)[day_tiers == tier_i]
+            if not len(row_idx):
+                continue
+            tier_history = history[tiers[history] == tier_i] if len(history) else np.array([], dtype=int)
 
-        q_v3[s_idx:e_idx] = qt_v3
-        q_v4[s_idx:e_idx] = qt_v4
-        alpha_v4_hist[s_idx:e_idx] = alpha_t
+            # Under-supported tiers explicitly back off to pooled past-only history.
+            if len(tier_history) >= n_min_stratum:
+                v3_scores = scores[tier_history]
+                v3_dates = loss_dates[tier_history]
+                weights = np.exp(-lambda_decay * (t - v3_dates).astype(np.float64))
+                qt_v3 = weighted_conformal_quantile(v3_scores, weights, alpha=alpha)
+                qt_v4 = conformal_quantile(scores[tier_history], alpha=alpha_by_tier[tier_i])
+            elif len(hist_scores) >= n_min_stratum:
+                hist_dates = loss_dates[history]
+                weights = (np.exp(-lambda_decay * (t - hist_dates).astype(np.float64))
+                           if len(history) else np.ones(len(seed_scores), dtype=np.float64))
+                qt_v3 = weighted_conformal_quantile(hist_scores, weights, alpha=alpha)
+                qt_v4 = conformal_quantile(hist_scores, alpha=alpha_by_tier[tier_i])
+            elif len(seed_scores):
+                qt_v3 = weighted_conformal_quantile(seed_scores, np.ones(len(seed_scores)), alpha=alpha)
+                qt_v4 = conformal_quantile(seed_scores, alpha=alpha_by_tier[tier_i])
+            else:
+                qt_v3 = qt_v4 = float(q_pooled)
 
-        hw_v4 = qt_v4 * sigma_log[s_idx:e_idx]
-        lo_v4, hi_v4 = apply_usd_bounds_and_cap(
-            pred_log[s_idx:e_idx] - hw_v4,
-            pred_log[s_idx:e_idx] + hw_v4,
-            limits[s_idx:e_idx],
-        )
-        v4_covered_hist[s_idx:e_idx] = (y_true_usd[s_idx:e_idx] >= lo_v4) & (
-            y_true_usd[s_idx:e_idx] <= hi_v4
-        )
+            q_v3[row_idx] = qt_v3
+            q_v4[row_idx] = qt_v4
+            hw = qt_v4 * sigma_log[row_idx]
+            lo, hi = apply_usd_bounds_and_cap(
+                pred_log[row_idx] - hw, pred_log[row_idx] + hw, limits[row_idx]
+            )
+            feedback_covered[row_idx] = (y_true_usd[row_idx] >= lo) & (y_true_usd[row_idx] <= hi)
 
     out_frames: list[pd.DataFrame] = []
     for method_name, q_arr in (("TimeWeighted_V3", q_v3), ("ACI_V4", q_v4)):
@@ -157,6 +180,7 @@ def run_delayed_v3_v4(
                     "covered": cov,
                     "width_usd": hi_usd - lo_usd,
                     "method": method_name,
+                    "evaluation_role": "sequential_online_diagnostic_not_independent_test",
                 }
             )
         )
@@ -225,10 +249,10 @@ def run_s3_2(n_boot: int = DEFAULT_BOOTSTRAP_B) -> dict[str, Any]:
     n_min_stratum = int(cfg["project"]["n_min_stratum"])
     maturity_days = int(cfg["project"]["maturity_days"])
 
-    master = pd.read_parquet(MASTER_PATH)
-    master = master[master["split_4way"].isin(["validation", "calibration"])].copy()
-    if (master["split_4way"] == "test").any():
-        raise RuntimeError("Anti-leakage violation: test split detected.")
+    master_all = pd.read_parquet(
+        MASTER_PATH, filters=[("split_4way", "in", ["train", "validation", "calibration"])]
+    )
+    master = master_all[master_all["split_4way"].isin(["validation", "calibration"])].copy()
 
     preds = pd.concat(
         [pd.read_parquet(M2_CAL_PATH), pd.read_parquet(M2_VAL_PATH)],
@@ -250,7 +274,21 @@ def run_s3_2(n_boot: int = DEFAULT_BOOTSTRAP_B) -> dict[str, Any]:
         )
         / cal_df["sigma_log"].to_numpy(dtype=np.float64)
     )
-    q_pooled = conformal_quantile(cal_scores, alpha=alpha)
+    # Cold-start scores come only from temporally out-of-fold Train predictions.
+    if not S2_OOF_PATH.is_file():
+        raise FileNotFoundError(f"Required train-only OOF residual artifact is missing: {S2_OOF_PATH}")
+    oof = pd.read_parquet(S2_OOF_PATH)
+    train = master_all.loc[master_all["split_4way"].eq("train")].merge(
+        oof[["id", "pred_log_oof"]], on="id", how="inner", validate="one_to_one"
+    )
+    if train.empty or train["id"].duplicated().any():
+        raise ValueError("Train OOF predictions are empty or duplicated")
+    sigma_oof, _ = _predict_sigma_log(train)
+    initial_scores = np.abs(
+        train["y_log_core_real"].to_numpy(dtype=np.float64)
+        - train["pred_log_oof"].to_numpy(dtype=np.float64)
+    ) / sigma_oof
+    q_pooled = conformal_quantile(initial_scores, alpha=alpha)
 
     v3_v4_df = run_delayed_v3_v4(
         df=df,
@@ -258,6 +296,7 @@ def run_s3_2(n_boot: int = DEFAULT_BOOTSTRAP_B) -> dict[str, Any]:
         alpha=alpha,
         n_min_stratum=n_min_stratum,
         maturity_days=maturity_days,
+        initial_scores=initial_scores,
     )
 
     s3_1_df = pd.read_parquet(S3_1_INTERVALS_PATH)
@@ -266,7 +305,7 @@ def run_s3_2(n_boot: int = DEFAULT_BOOTSTRAP_B) -> dict[str, Any]:
 
     summary_rows: list[dict[str, Any]] = []
     rq1_rows: list[dict[str, Any]] = []
-    methods = ("Pooled_V1", "Mondrian_V2", "TimeWeighted_V3", "ACI_V4")
+    methods = ("Pooled_V0", "Mondrian_V1", "TimeWeighted_V3", "ACI_V4")
 
     for method in methods:
         sub_m = all_intervals[
@@ -278,7 +317,6 @@ def run_s3_2(n_boot: int = DEFAULT_BOOTSTRAP_B) -> dict[str, Any]:
             summary_rows.append({"method": method, "county_tier": tier, **stats})
 
             cov_gap = stats["coverage"] - nominal_cov
-            meets_target = bool(stats["coverage_ci_high"] >= nominal_cov)
             rq1_rows.append(
                 {
                     "method": method,
@@ -288,12 +326,26 @@ def run_s3_2(n_boot: int = DEFAULT_BOOTSTRAP_B) -> dict[str, Any]:
                     "coverage_ci_low": stats["coverage_ci_low"],
                     "coverage_ci_high": stats["coverage_ci_high"],
                     "mean_width_usd": stats["mean_width_usd"],
-                    "meets_90_target_ci": meets_target,
+                    "ci_contains_nominal_90": bool(
+                        stats["coverage_ci_low"] <= nominal_cov <= stats["coverage_ci_high"]
+                    ),
                 }
             )
 
     summary_df = pd.DataFrame(summary_rows)
     rq1_df = pd.DataFrame(rq1_rows)
+    # Registered primary contrast: paired county-cluster bootstrap, V4 minus V0 in Sparse.
+    sparse = all_intervals[
+        (all_intervals["split_4way"] == "calibration")
+        & (all_intervals["county_tier"] == "Sparse")
+        & (all_intervals["method"].isin(["Pooled_V0", "ACI_V4"]))
+    ].pivot(index=["id", "county_fips"], columns="method", values="covered").dropna()
+    contrast = county_cluster_difference_bootstrap(
+        sparse.reset_index().assign(difference=lambda x: x["ACI_V4"].astype(float) - x["Pooled_V0"].astype(float)),
+        value_col="difference", n_boot=n_boot, seed=seed,
+    ) if not sparse.empty else {"difference": np.nan, "ci_low": np.nan, "ci_high": np.nan, "n_counties": 0}
+    rq1_df["evaluation_role"] = "calibration_online_diagnostic_not_independent_rolling_origin"
+    rq1_df["registered_primary_comparison"] = False
 
     OUT_PREDS_DIR.mkdir(parents=True, exist_ok=True)
     OUT_TABLES_DIR.mkdir(parents=True, exist_ok=True)
@@ -305,13 +357,37 @@ def run_s3_2(n_boot: int = DEFAULT_BOOTSTRAP_B) -> dict[str, Any]:
     v3_v4_df.to_parquet(intervals_path, index=False)
     summary_df.to_csv(summary_path, index=False)
     rq1_df.to_csv(rq1_path, index=False)
+    pd.DataFrame([{"contrast": "ACI_V4 - Pooled_V0", "county_tier": "Sparse",
+                   "evaluation_role": "calibration_online_diagnostic_not_independent_rolling_origin",
+                   **contrast}]).to_csv(
+        OUT_TABLES_DIR / "s3_2_calibration_online_contrast_diagnostic.csv", index=False
+    )
 
     print(rq1_df.to_string(index=False))
     return {
         "intervals_path": str(intervals_path),
         "summary_path": str(summary_path),
         "rq1_path": str(rq1_path),
+        "primary_contrast": contrast,
+        "initial_score_source": str(S2_OOF_PATH),
+        "evaluation_note": "Calibration stream is adaptive online diagnostic; rolling-origin dev evaluation is required for independent RQ1 inference.",
     }
+
+
+def county_cluster_difference_bootstrap(
+    df: pd.DataFrame, value_col: str, n_boot: int = DEFAULT_BOOTSTRAP_B, seed: int = 42
+) -> dict[str, float]:
+    """Bootstrap a mean row-level contrast while resampling counties as clusters."""
+    grouped = df.groupby("county_fips", sort=True)[value_col].agg(["sum", "count"])
+    if grouped.empty:
+        return {"difference": np.nan, "ci_low": np.nan, "ci_high": np.nan, "n_counties": 0}
+    sums, counts = grouped["sum"].to_numpy(float), grouped["count"].to_numpy(float)
+    point = float(sums.sum() / counts.sum())
+    rng = np.random.default_rng(seed)
+    idx = rng.integers(0, len(sums), size=(n_boot, len(sums)))
+    boot = sums[idx].sum(axis=1) / counts[idx].sum(axis=1)
+    return {"difference": point, "ci_low": float(np.percentile(boot, 2.5)),
+            "ci_high": float(np.percentile(boot, 97.5)), "n_counties": int(len(sums))}
 
 
 if __name__ == "__main__":

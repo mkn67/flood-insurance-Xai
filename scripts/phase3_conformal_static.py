@@ -1,4 +1,4 @@
-"""Sprint 3 (S3.1): Pooled (V1) and Mondrian (V2) Split Conformal Prediction."""
+"""Sprint 3 (S3.1): Pooled (V0) and Mondrian (V1) Split Conformal Prediction."""
 
 from __future__ import annotations
 
@@ -27,6 +27,7 @@ OUT_PREDS_DIR = OUT_DIR / "predictions"
 
 ALLOWED_SPLITS = ("train", "validation", "calibration")
 TIERS = ("Dense", "Moderate", "Sparse")
+METHODS = {"Pooled_V0": "Pooled_V0", "Mondrian_V1": "Mondrian_V1"}
 
 
 def load_config(config_path: Path = CONFIG_PATH) -> dict[str, Any]:
@@ -103,7 +104,7 @@ def _predict_sigma_log(df_master: pd.DataFrame) -> tuple[np.ndarray, str]:
         preprocessor = bundle["preprocessor"]
         model = bundle["model"]
         floor_log = float(bundle.get("floor_log", 1e-4))
-        x_trans = preprocessor.transform(df_master[features])
+        x_trans = preprocessor.transform(df_master[["split_4way", *features]])
         sigma = np.asarray(model.predict(x_trans), dtype=np.float64)
         sigma = np.maximum(sigma, floor_log)
         if not np.all(np.isfinite(sigma)):
@@ -129,6 +130,8 @@ def _build_intervals_df(
         upper_log=upper_log,
         total_limit_real_2020=df["total_limit_real_2020"].to_numpy(dtype=np.float64),
     )
+    upper_uncapped_usd = np.maximum(np.expm1(upper_log), 0.0)
+    width_usd_uncapped = upper_uncapped_usd - lower_usd
     y_true_usd = df["core_net_loss_real_2020"].to_numpy(dtype=np.float64)
     covered = (y_true_usd >= lower_usd) & (y_true_usd <= upper_usd)
     width_usd = upper_usd - lower_usd
@@ -144,6 +147,7 @@ def _build_intervals_df(
             "upper_usd": upper_usd,
             "covered": covered,
             "width_usd": width_usd,
+            "width_usd_uncapped": width_usd_uncapped,
             "method": method,
         }
     )
@@ -158,7 +162,7 @@ def _summarize_intervals(
     rows: list[dict[str, Any]] = []
     for split_name in ("calibration", "validation"):
         sub_split = intervals_df[intervals_df["split_4way"] == split_name]
-        for method in ("Pooled_V1", "Mondrian_V2"):
+        for method in ("Pooled_V0", "Mondrian_V1"):
             sub_m = sub_split[sub_split["method"] == method]
             if method == "Pooled_V1":
                 rows.append(
@@ -200,10 +204,9 @@ def run_s3_1() -> dict[str, Any]:
     alpha = 1.0 - float(cfg["project"]["nominal_coverage"])
     n_min_stratum = int(cfg["project"]["n_min_stratum"])
 
-    master = pd.read_parquet(MASTER_PATH)
-    master = master[master["split_4way"].isin(["validation", "calibration"])].copy()
-    if (master["split_4way"] == "test").any():
-        raise RuntimeError("Anti-leakage violation: test split detected.")
+    master = pd.read_parquet(
+        MASTER_PATH, filters=[("split_4way", "in", ["validation", "calibration"])]
+    )
 
     preds = pd.concat(
         [pd.read_parquet(M2_CAL_PATH), pd.read_parquet(M2_VAL_PATH)],
@@ -237,12 +240,16 @@ def run_s3_1() -> dict[str, Any]:
 
     intervals_df = pd.concat(
         [
-            _build_intervals_df(df, q_pooled_arr, method="Pooled_V1"),
-            _build_intervals_df(df, q_mondrian_arr, method="Mondrian_V2"),
+            _build_intervals_df(df, q_pooled_arr, method="Pooled_V0"),
+            _build_intervals_df(df, q_mondrian_arr, method="Mondrian_V1"),
         ],
         ignore_index=True,
     )
     summary_df = _summarize_intervals(intervals_df, q_pooled=q_pooled, mondrian_info=mondrian_info)
+    # Calibration rows are included only as fit diagnostics, never as independent coverage evidence.
+    summary_df["evaluation_role"] = np.where(
+        summary_df["split_4way"].eq("calibration"), "fit_diagnostic_not_evaluation", "non_temporal_diagnostic"
+    )
 
     OUT_TABLES_DIR.mkdir(parents=True, exist_ok=True)
     OUT_PREDS_DIR.mkdir(parents=True, exist_ok=True)
@@ -261,6 +268,9 @@ def run_s3_1() -> dict[str, Any]:
                 "n_min_stratum": n_min_stratum,
                 "q_pooled": q_pooled,
                 "mondrian": mondrian_info,
+                "calibration_coverage_is_in_sample": True,
+                "validation_is_not_temporal_holdout_for_calibration": True,
+                "methods": {"Pooled_V0": "Pooled Split Conformal", "Mondrian_V1": "Mondrian Split Conformal"},
             },
             f,
             indent=2,
