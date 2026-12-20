@@ -1,0 +1,81 @@
+# S5.3 — Controlled Audit Explorer and Reviewer Actions (Draft)
+
+**Status:** **Technical Implementation Draft Complete — Pending Owner/QA Review** · inference disabled. This remains a synthetic developer preview, not a pilot run.
+
+## UI and flow
+
+`app/phase5_pilot_app.py` is a standalone Streamlit app, separate from the Sprint 4 app. It presents one case-review flow with the fixed advisory banner “Research support only — Not an insurance decision”, synthetic-only developer preview, owner approval pending, and inference disabled. There is no upload or free-form payload entry.
+
+The developer preview offers complete, incomplete and invalid-source synthetic fixtures. Case IDs follow the service `synthetic-case-[hex]` pattern, differ within a run, and share a `synthetic-run-[hex]` ID generated once per Streamlit session. These examples are local contract-shaped fixtures only and do not replace Kim Ngân’s synthetic QA dataset. They contain no mock prediction. The user must click **Process case** to invoke `OfflinePilotService.process_case`; Streamlit reruns and case selection changes do not call the backend. The selected case and result are held in session state; changing selection or processing a new result clears the prior result first.
+
+The default UI backend constructs `OfflinePilotService` with a `PreviewOnlyWrapper`. That wrapper always returns `research_output_unavailable`, never reads the manifest or artifact path, and cannot call a predictor. Thus an accidental manifest change cannot enable inference through this developer preview. Tests may inject a mock backend and temporary event log.
+
+The screen shows the synthetic case ID, validation status, exactly one output status, safe error codes and canonical provenance. After local validation succeeds, it shows only an allowlisted synthetic profile summary (building/contents coverage limits, building age, floor count and rated flood zone); it never shows raw payload, invalid input feature values, unknown error strings, raw county, coordinates, exception or stack trace.
+
+It shows severity, conformal interval and review suggestion only when status and validation status match; frozen provenance/hashes, feature completeness, county FIPS and research output schema pass; and a canonical event UUID/time is present with `event_logged=true` and no partial-log flag. Event UUID/time and logged state are retained in the normalized result for future reviewer-action correlation; untrusted identifiers or arbitrary event metadata are not copied.
+
+## Status behavior
+
+- `accepted_for_review`: show verified severity, interval and advisory review suggestion only with valid event correlation and a confirmed logged event.
+- `invalid_input`: show validation status and allowlisted error codes; no prediction fields.
+- `research_output_unavailable`: state that manual review may continue without prediction values.
+- `processing_error`: clear old research output and show a safe error message. If event logging failed, correlation is invalid, or the append may be partial, set a session stop flag, disable **Process case**, and tell the operator to inspect the event log. Changing case or rerunning does not clear the stop flag; there is no in-app retry/reset.
+
+No state is an insurance approval/denial or payment decision.
+
+## S5.3 Part B — reviewer action draft (provisional)
+
+The review form is available only for a locally valid case with a logged, correlated source event and no active operator stop. For `accepted_for_review`, it offers `continue_review`, `escalate` and `override_ignore_suggestion`. For `research_output_unavailable`, it offers only continue and escalate because no suggestion exists to override. Invalid input, processing error, missing event correlation or stop state blocks the form. These availability rules are technical proposals pending owner/QA approval.
+
+The reason dropdown uses only the eight codes from S5.1: `missing_or_unclear_input`, `out_of_scope_or_unusual_case`, `model_output_unavailable_or_error`, `interval_or_signal_needs_review`, `contradicts_available_case_context`, `policy_or_process_requires_manual_review`, `reviewer_disagrees_with_suggestion`, and `other_non_sensitive`. Escalate and override require a reason; continue may omit it. `other_non_sensitive` requires a note. Notes are limited to 240 characters with a warning not to enter sensitive data. Reviewer IDs use a session-scoped synthetic pseudonym matching the review validator pattern.
+
+On explicit form submit, pure validation creates a transient draft linked to the current `pilot_case_id`, `pilot_run_id`, reviewer ID and source `event_id`. The draft stores action, reason code, and a `note_present` boolean only; it never stores the raw note. Part C now appends a reviewer event only after source verification. A successful append shows the new reviewer event ID. An exact resubmission is idempotent and returns the existing event ID; a conflicting action for that source/reviewer is rejected. Changing case or processing a new case clears draft and form state. Streamlit reruns do not submit again.
+
+## Reviewer event schema and safety
+
+`scripts/phase5_pilot_review_log.py` appends to the same `output/phase5_pilot/events.jsonl` through the existing `JsonlEventLog` interface. Before append it reads only that log beneath its trusted root, rejects symlinks at each path component, hardlinks, non-regular targets (including FIFO, without blocking), malformed/partial lines, duplicate event IDs and invalid event metadata. It verifies that `source_event_id` identifies exactly one `case_processed` event with the same case/run IDs, UTC event time, frozen provenance and reviewable status (`accepted_for_review` or `research_output_unavailable`, with valid input). Draft fields are revalidated independently; `override_ignore_suggestion` is rejected unless the verified source itself is `accepted_for_review`. The UI/session cannot supply provenance.
+
+Reviewer event fields are `event_id`, `event_type=reviewer_action_recorded`, `source_event_id`, `pilot_case_id`, `pilot_run_id`, synthetic `reviewer_id`, `event_time_utc`, source `validation_status` and `output_status`, `reviewer_action`, `reason_code`, `note_present`, plus schema/model/config and artifact/inference provenance. Raw notes, case payload, features, county FIPS, predictions, PII and exception details are never written.
+
+The provisional idempotency key is `(source_event_id, reviewer_id)`: an identical action/reason/note-present submission returns its prior event ID without another JSONL row; a conflicting submission is blocked. Existing reviewer events are checked for exact schema, UUID/time, case/run/reviewer/source correlation, action/reason and matching provenance before idempotent success. Source verification, idempotency check and append are serialized for offline single-process use. This does not claim cross-process or production concurrency safety. If verification, append, or logger response validation fails, the UI discards the displayed result, sets a persistent session stop, reruns without resubmitting and disables case processing/reviewer actions. It shows a safe operator message; the operator must stop and inspect the log. The UI does not retry.
+
+## Run locally
+
+From the repository root on the MacBook:
+
+```sh
+.venv312/bin/python -m streamlit run app/phase5_pilot_app.py
+```
+
+Targeted Sprint 5 checks (contract, wrapper, service, UI and reviewer logging):
+
+```sh
+.venv312/bin/python -m pytest tests/test_s5_2_contract.py tests/test_s5_2_wrapper.py tests/test_s5_2_service.py tests/test_s5_3_ui.py tests/test_s5_3_review.py tests/test_s5_3_review_log.py -v
+```
+
+Final targeted command and result for this safety-fix pass:
+
+```sh
+.venv312/bin/python -m pytest tests/test_s5_2_contract.py tests/test_s5_2_wrapper.py tests/test_s5_2_service.py tests/test_s5_3_ui.py tests/test_s5_3_review.py tests/test_s5_3_review_log.py -v
+# 149 passed, 0 failed
+```
+
+Test groups: S5.2 contract/wrapper/service 86; S5.3 UI 22; review validator 19; reviewer event log 22. Tests use Streamlit AppTest, synthetic preview records, injected mock backends and temporary event logs. They do not load a model bundle, open/hash artifacts, read datasets or call inference. The default `PreviewOnlyWrapper` does not read the checked-in manifest; mock output is fixture data, not model evidence.
+
+## Manual local smoke test and read-only audit
+
+Manual Streamlit local smoke test on the MacBook, **2026-12-20**, Python **3.12.16**: **5/5 steps PASS**.
+
+1. Streamlit UI started successfully at localhost.
+2. Complete synthetic preview: validation `valid`, output `research_output_unavailable`, error `inference_not_approved`.
+3. Reviewer escalation recorded: action `escalate`, reason `model_output_unavailable_or_error`, `note_present=true`; UI displayed **Reviewer action recorded**.
+4. Invalid source preview: validation `invalid`, output `invalid_input`, error `unsupported_value`; reviewer actions unavailable.
+5. Incomplete synthetic preview: validation `valid`, output `research_output_unavailable`; manual review available and override disabled.
+
+Read-only audit of the local runtime `output/phase5_pilot/events.jsonl`: **10/10 criteria PASS**. It contained 3 `case_processed` events and 1 reviewer action event for the checked session; 2 cases had `research_output_unavailable` and 1 had `invalid_input`. There were 0 malformed lines and 0 duplicate event IDs. Source-event and case/run/reviewer correlations were valid. Checked events contained no raw note, raw payload, feature or prediction fields. Model was unused: `model_version_used` was null, `artifact_verified=false`, and `inference_called=false`. File permissions were `0600`, and Git ignored the runtime log.
+
+These checks exercise the developer preview with built-in synthetic fixtures. They are not an official pilot and do not evaluate model performance. The official synthetic QA dataset owned by Kim Ngân was not used. `PreviewOnlyWrapper` remains active and inference remains disabled. Production concurrency and real model inference have not been verified. The runtime event log is not tracked by Git.
+
+## Gates and limits
+
+Owner/QA approval remains pending for input contract domains/nullability, artifact release/hashes, inference enablement, privacy/security checklist and event retention/access controls, official pilot ID rules, cohort/calendar/volume, reviewer workflow and Go/No-Go criteria. The app is a developer preview only: no production connection, upload, real claim input, official pilot, or automatic insurance decision. Reviewer event logging is implemented only for synthetic developer preview events. S5.4 has not started.

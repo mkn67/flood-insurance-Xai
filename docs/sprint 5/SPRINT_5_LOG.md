@@ -1,7 +1,7 @@
 # Sprint 5 Log — Pilot Ứng dụng Có Kiểm soát
 
 **Thời gian:** Tuần 5 | **Định hướng:** dựng lát cắt sản phẩm nhỏ để kiểm chứng quy trình nghiệp vụ và khả năng tích hợp, không tuyên bố mô hình đã sẵn sàng tự động quyết định.
-**Trạng thái:** **Technical Implementation Draft Complete — Pending Review.** S5.1 protocol và S5.2 Phần A–C đã có deliverables kỹ thuật và targeted tests; chờ owner/QA review/phê duyệt. Inference trên artifact thật, pilot và S5.3–S5.4 chưa bắt đầu. Đây không phải nghiệm thu pilot hay Gate 5.
+**Trạng thái:** S5.1/S5.2 **Technical Implementation Draft Complete — Pending Review**; S5.3 **Technical Implementation Draft Complete — Pending Owner/QA Review**. Final targeted suite **149 passed, 0 failed**; manual Streamlit smoke test **5/5 PASS**; read-only event-log audit **10/10 PASS**. Chưa chạy pilot chính thức, inference thật hay S5.4.
 
 ---
 
@@ -130,6 +130,58 @@ Go/no-go được product owner và technical/data owner quyết định cùng n
 Kết quả: **86 passed, 0 failed**. Đây là kiểm thử contract/service với fixtures synthetic và mock dependencies; không phải metric model hay bằng chứng inference/pilot. Không chạy real inference, không mở/đọc/hash/deserialize artifact thật, không truy cập dataset/master/Test lockbox/Final Test artifacts. `git diff --check` sạch; không stage/commit/push.
 
 **Pending/giới hạn:** owner và QA chưa phê duyệt schema/domain/nullability, county routing, artifact/hash release, point-model choice, manifest approval/inference enablement, official `pilot_case_id`, privacy/security/retention checklist, batch cap 20, cohort/calendar/volume và Go/No-Go. Batch uniqueness hiện chỉ trong một `process_batch` call; không có coordination giữa nhiều process. Không có UI, production integration hoặc pilot run. Giữ trạng thái **Technical Implementation Draft Complete — Pending Review**.
+
+### 2.8 S5.3 Phần A — Controlled Audit Explorer UI
+
+- Tạo `app/phase5_pilot_app.py`, Streamlit app độc lập với Sprint 4: một luồng review duy nhất, banner advisory cố định, synthetic-only developer preview, owner approval pending, inference disabled và không có upload. Chỉ nút **Process case** gọi backend. Default dùng `PreviewOnlyWrapper` luôn unavailable và không đọc manifest/artifact, nên thay đổi manifest ngoài ý muốn không thể mở inference.
+- Run ID theo regex service, sinh một lần/Streamlit session; case IDs theo regex và khác nhau trong run. UI giữ validated `event_id`, UTC `event_time_utc`, `event_logged`; accepted cần local/backend validation khớp, frozen provenance/hash đúng, complete features, county FIPS, schema output hợp lệ và event log confirmed. Event lỗi/thiếu correlation/partial set persistent stop flag; nút Process bị disable và case change/rerun không xóa flag.
+- UI chỉ render summary allowlist khi input valid (coverage limits, building age, floors, rated flood zone); không render summary cho input invalid, và không render county/coordinates/raw payload. Bốn status không accepted không hiện prediction. Error log hướng operator dừng và kiểm tra.
+- Tạo `tests/test_s5_3_ui.py`: AppTest, mock backend và temp event log. Lần chạy cuối `.venv312/bin/python -m pytest tests/test_s5_3_ui.py -v` → **17 passed, 0 failed**. Regression gồm IDs, stable run, correlation, accepted log failure/stop persistence, validation mismatch, profile allowlist, invalid payload privacy và preview-only no-inference. Không dùng mock output làm metric mô hình.
+- Tạo `S5_3_UI_RUNBOOK.md` cập nhật luồng, stop semantics và safe preview. Chưa triển khai reviewer actions/reviewer-action event logging. Không truy cập dataset/master/Test lockbox/Final Test artifacts/artifact thật; không chạy inference/pilot. Owner/QA approvals còn pending.
+
+**Snapshot sau S5.3 Part A (trước Part B):** S5.1/S5.2 giữ **Technical Implementation Draft Complete — Pending Review**; Part A có 17 targeted tests pass; owner/QA review pending.
+
+### 2.9 S5.3 Phần B — Human-in-the-loop Reviewer Actions
+
+- Tạo `scripts/phase5_pilot_review.py` pure validator với đúng ba action và tám reason codes từ S5.1; không thêm reason nghiệp vụ. Escalate/override bắt buộc reason, continue cho phép để trống; `other_non_sensitive` cần note, giới hạn 240 ký tự. Reviewer ID phải là synthetic pseudonym theo regex an toàn.
+- Mở rộng UI với review form, reason dropdown, note cảnh báo không nhập dữ liệu nhạy cảm và nút **Confirm review action**. Accepted có ba action; unavailable chỉ continue/escalate; invalid/error/stop hoặc event correlation không hợp lệ bị chặn. Các availability/ID/note rules còn provisional, owner/QA approval pending.
+- Draft gắn đúng case/run/reviewer/source event IDs, lưu action/reason/note-present flag, không lưu raw note trong draft; clear-on-submit xóa note field. Draft hiển thị “Draft action validated — not yet written to audit log.” Không ghi reviewer event JSONL trong Part B; form submit không gọi lại backend hoặc append event.
+- Tạo `tests/test_s5_3_review.py` và mở rộng AppTest. Lệnh `.venv312/bin/python -m pytest tests/test_s5_3_ui.py tests/test_s5_3_review.py -v` → **45 passed, 0 failed** (17 UI + 28 pure-review tests). Cover action availability, reasons/note bounds, event correlation, PII/raw-note exclusion, stale state, rerun/no duplicate and no reviewer event write.
+- Cập nhật `S5_3_UI_RUNBOOK.md`. Chưa triển khai reviewer event logging (Part C), pilot hoặc production; manifest/inference/owner/QA gates giữ nguyên pending. Không truy cập Test lockbox, dataset, master dataset, Final Test hay artifact thật.
+
+**Trạng thái Sprint 5 hiện tại:** S5.1/S5.2 **Technical Implementation Draft Complete — Pending Review**; S5.3 Parts A–B technical draft complete, combined targeted suite 45 passed; owner/QA review pending; S5.3 Part C/S5.4/pilot chưa bắt đầu.
+
+### 2.10 S5.3 Phần C — Reviewer Action Event Log Integration
+
+- Tạo `scripts/phase5_pilot_review_log.py`, dùng cùng `JsonlEventLog` và event JSONL của S5.2. Trước khi ghi, logger đọc đúng event log dưới trusted root, từ chối symlink/hardlink, malformed/partial JSONL và xác minh source UUID duy nhất là `case_processed`, đúng case/run, `validation_status=valid` và status có thể review (`accepted_for_review` hoặc `research_output_unavailable`). Không thể review source `invalid_input` hay `processing_error`.
+- Reviewer event mới có event ID, source event ID, synthetic case/run/reviewer IDs, UTC time, source validation/output status, action/reason/note-present và provenance được sao chép từ source event đã xác minh. Provenance/version/hash không nhận từ UI/caller. Raw note, input/features, county FIPS, prediction, PII, raw exception/stack không được ghi.
+- Idempotency provisional theo `(source_event_id, reviewer_id)`: submit lặp giống action/reason/note-present trả lại event ID cũ, không append dòng mới; action hoặc metadata khác bị reject. Kiểm tra và append nằm trong critical section cho offline single-process; không tuyên bố an toàn multi-process/production.
+- UI chỉ ghi sau nút xác nhận và validation. Chỉ báo success cùng reviewer event ID sau append thành công. Lỗi kiểm tra source hoặc append không báo success, bật persistent stop và yêu cầu operator dừng/kiểm tra log; không tự retry. Rerun không submit lại, đổi case xóa draft.
+- Rà soát `tests/test_s5_3_ui.py`: bỏ các function trùng tên trước đó để pytest không che khuất định nghĩa; giữ/gộp assertion vào một bộ kiểm tra duy nhất. Tạo `tests/test_s5_3_review_log.py` với complete synthetic source events, provenance, idempotency/conflict, malformed/partial log, symlink/hardlink, append failure và privacy assertions.
+- Lần chạy cuối đúng targeted suite S5.2–S5.3: **139 passed, 0 failed** — S5.2 contract/wrapper/service **86**, S5.3 UI **19**, pure review **19**, reviewer event log **15**. Chạy bằng `.venv312/bin/python -m pytest tests/test_s5_2_contract.py tests/test_s5_2_wrapper.py tests/test_s5_2_service.py tests/test_s5_3_ui.py tests/test_s5_3_review.py tests/test_s5_3_review_log.py -v`. Mock accepted output chỉ kiểm tra guard/UI/log schema, không phải metric mô hình.
+- Không truy cập Test lockbox, dataset/master, Final Test hay artifact thật; không inference, pilot, production, commit hoặc push. PreviewOnlyWrapper và inference-disabled/manifest-pending giữ nguyên. Owner/QA approval còn pending; concurrency giới hạn single-process. S5.4 chưa triển khai.
+
+**Trạng thái Sprint 5 sau S5.3 Part C:** S5.1/S5.2 và S5.3 A–C là implementation drafts chờ review; combined targeted suite có **149 passed, 0 failed**; owner/QA approval vẫn pending. Không tuyên bố nghiệm thu pilot.
+
+### 2.11 S5.3 final safety fixes
+
+- `ReviewerActionEventLogger` giờ tự kiểm tra action/reason/note flag, synthetic reviewer/case/run IDs và canonical source UUID thay vì tin `draft.valid`. Override chỉ được ghi khi source event thực tế là `accepted_for_review`; draft khẳng định accepted không thể vượt source `research_output_unavailable`. Logger so khớp source status và UTC event time với context hiện đang review.
+- Trước idempotent success, reviewer event cũ phải qua kiểm tra schema đầy đủ, UUID/time, case/run/reviewer/source correlation, action/reason và provenance giống source. Log reader kiểm tra mọi path component qua trusted root, dùng `lstat` và `O_NOFOLLOW|O_NONBLOCK`, từ chối symlink/hardlink/non-regular (FIFO không làm process treo), JSONL partial/malformed, duplicate event IDs và metadata không hợp lệ. Chỉ event log Sprint 5 được đọc.
+- UI xác thực response logger gồm `recorded is True`, event ID UUID canonical và schema response chính xác. Nếu source check, append hoặc response lỗi: clear kết quả/output hiện tại, bật stop bền trong session, rerun an toàn một lần không submit lại, khóa Process case và review form; operator nhận thông báo allowlist, không thấy raw exception.
+- Regression tests mới: forged draft/override status, source status/time mismatch, malformed existing reviewer event/provenance, duplicate IDs, FIFO no-block, path links, logger response false/invalid ID/unknown field, UI output clear/stop persistence. Không xóa test cũ; `tests/test_s5_3_ui.py` không còn function trùng tên.
+- Lệnh cuối theo yêu cầu: `.venv312/bin/python -m pytest tests/test_s5_2_contract.py tests/test_s5_2_wrapper.py tests/test_s5_2_service.py tests/test_s5_3_ui.py tests/test_s5_3_review.py tests/test_s5_3_review_log.py -v` → **149 passed, 0 failed** (**86** S5.2 contract/wrapper/service + **22** UI + **19** review validator + **22** reviewer log). `git diff --check` sạch.
+- PreviewOnlyWrapper, synthetic-only, manifest pending và inference disabled được giữ. Không truy cập Test lockbox/dataset/master/Final Test/artifact thật, không chạy pilot, không triển khai S5.4, không commit/push. Owner/QA approval vẫn pending; logger concurrency chỉ hỗ trợ offline single-process.
+
+**Trạng thái hiện tại:** Technical implementation draft S5.1–S5.3 chờ owner/QA review; S5.4 chưa bắt đầu; không tuyên bố nghiệm thu pilot.
+
+### 2.12 S5.3 manual smoke test và read-only audit — 2026-12-20
+
+- **Manual UI smoke test:** chạy Streamlit local trên MacBook với Python **3.12.16**; hoàn tất **5/5 bước PASS**. (1) Khởi động giao diện thành công. (2) Complete synthetic preview: validation `valid`, output `research_output_unavailable`, error `inference_not_approved`. (3) Reviewer escalation được ghi nhận; action `escalate`, reason `model_output_unavailable_or_error`, `note_present=true`; UI báo **Reviewer action recorded**. (4) Invalid source preview: validation `invalid`, output `invalid_input`, error `unsupported_value`; reviewer actions không khả dụng. (5) Incomplete synthetic preview: validation `valid`, output `research_output_unavailable`; manual review khả dụng, override bị disable.
+- Đây là technical smoke test với built-in synthetic fixtures, không phải pilot chính thức hoặc đánh giá performance mô hình. PreviewOnlyWrapper vẫn hoạt động; inference disabled. Chưa dùng official synthetic QA dataset của Kim Ngân.
+- **Read-only audit** `output/phase5_pilot/events.jsonl`: **10/10 tiêu chí PASS**. Có **3** `case_processed` và **1** reviewer action event thuộc phiên; trong đó **2** case `research_output_unavailable`, **1** case `invalid_input`. Có **0** dòng malformed và **0** event ID trùng. Reviewer event nối đúng source event và case/run/reviewer IDs. Event không lưu raw note, raw payload, feature hoặc prediction fields. Cả bốn event ghi nhận model unused, `artifact_verified=false`, `inference_called=false`. File mode **0600**, đường dẫn được Git ignore.
+- Runtime event log không được đưa vào Git. Chưa xác minh concurrency production hoặc inference với model thật. Owner/QA approval vẫn pending; S5.4 chưa thực hiện.
+
+**Bàn giao S5.3:** **Technical Implementation Draft Complete — Pending Owner/QA Review**. Kết quả smoke test/audit chỉ xác nhận luồng synthetic local và cấu trúc event, không phải pilot acceptance hay model performance evidence.
 
 ### 2.4 Phân công chi tiết (2 thành viên: Kim Ngân & Ái Mỹ)
 
