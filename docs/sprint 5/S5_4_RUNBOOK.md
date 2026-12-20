@@ -120,3 +120,18 @@ From the repository root on the MacBook, run the targeted Sprint 5 suite with Py
 ```
 
 The suite uses temporary directories, synthetic fixtures, and mock clocks. Passing it is technical regression evidence, not an official replay, pilot result, QA sign-off, or model-performance result.
+
+## Cross-platform QA environment
+
+The verified environment to date is macOS with Python 3.12.16. Linux and WSL2 runtime behavior has not yet been verified. Native Windows is unsupported because the current event writers rely on POSIX security primitives including `os.fchmod`; do not skip or replace those checks with `chmod` and claim equivalent ACL protection. The team-selected Windows-hosted QA path is WSL2 + Ubuntu 24.04 + Python 3.12, with the clone and virtual environment inside the Linux home filesystem. Do not use `/mnt/c` or Windows-mounted repository paths.
+
+Use the WSL2 setup and dependency steps in [`S5_3_UI_RUNBOOK.md`](./S5_3_UI_RUNBOOK.md#posix-and-wsl2-support). After the branch is available, run the combined targeted command there; separately exercise the S5.4 UI with:
+
+```bash
+.venv312/bin/python -m pytest tests/test_s5_4_replay_ui.py -v
+.venv312/bin/streamlit run app/phase5_replay_review_app.py
+```
+
+For S5.4 smoke inspection, check only the synthetic run directory. Confirm event UUID uniqueness, case/run/source-event correlation, frozen version provenance and preview-only fields. Check runtime permissions with `stat -c '%a %n' output/phase5_replay/<run-id>/events.jsonl`; expected Linux mode is `600`. Review counts and safe allowlisted fields without pasting raw JSONL into reports. If path safety, provenance, correlation, permissions or event append/fsync validation fails, stop and preserve the run for QA review.
+
+No Linux/WSL2 runtime test is recorded as passing yet. Do not download datasets, run pipelines, use research/Final Test data, load artifacts or enable inference as part of this compatibility check. Kim Ngân's QA sign-off, owner/security approval and official pilot approval remain pending. The separate S5.4 prototype files `scripts/phase5_secure_io.py` and `tests/test_s5_secure_io.py` are unintegrated experiments and are not part of the current supported backend or handoff.

@@ -76,6 +76,80 @@ Read-only audit of the local runtime `output/phase5_pilot/events.jsonl`: **10/10
 
 These checks exercise the developer preview with built-in synthetic fixtures. They are not an official pilot and do not evaluate model performance. The official synthetic QA dataset owned by Kim Ngân was not used. `PreviewOnlyWrapper` remains active and inference remains disabled. Production concurrency and real model inference have not been verified. The runtime event log is not tracked by Git.
 
+## Cross-platform QA handoff — B1/B2/B3
+
+### Regression history
+
+- **Part B1 reproduction:** the S5.3 UI suite reported **26 passed, 3 failed**. Failures reproduced QA-04 (missing `pilot_run_id`), QA-20 (unsafe `pilot_case_id`), and a response-ID mismatch. QA-04/20 became `processing_error` even though the service produced valid `invalid_input` events with the required redaction; the UI also ignored response IDs when they disagreed with the request/event.
+- **Part B2:** UI identifier handling was made status-aware. For `invalid_input`, only IDs redacted by the service contract may be null, and the remaining request/event correlation is checked. Valid/unavailable and accepted states require safe IDs. The UI now verifies response correlation against the actual logged case event. Result: **29/29 S5.3 UI tests passed** and **263/263 combined S5.2–S5.4 targeted tests passed** on macOS/Python 3.12.16.
+- **Part B3 reproduction and fix:** new provenance regressions initially produced **34 passed, 3 failed** in 37 UI tests. The failures showed that an unavailable or invalid response could carry a consistent event while claiming a non-null `model_version_used`, or inference-enabled provenance, without being rejected. Preview provenance is now checked against trusted execution mode derived from the configured `PreviewOnlyWrapper`, not from response claims. In preview mode both response and logged event must have `model_version_used=null`, `artifact_verified=false`, `inference_called=false`, and `verified_artifact_hashes={}`. A mismatch yields `processing_error`, activates audit stop, clears/hides research output, and blocks review actions. Existing accepted-output mock tests remain intact.
+- Final B3 result: **37/37 S5.3 UI tests passed** and **271/271 combined S5.2–S5.4 targeted tests passed, 0 failed**, on macOS/Python 3.12.16. This is synthetic/mock regression evidence only.
+
+### POSIX and WSL2 support
+
+S5.2–S5.4 event writers retain their POSIX `os.fchmod` and descriptor/file safety checks. They do not have a Windows-native ACL backend; do not remove or bypass `fchmod` to claim native Windows support. The team decision is to use **WSL2 with Ubuntu 24.04**, Python 3.12 and the repository on the Linux home filesystem for Windows-hosted QA. Native Windows is unsupported. macOS has been exercised; Linux/WSL2 runtime compatibility is pending verification. No WSL2 or Linux result is claimed as PASS yet.
+
+Kim Ngân setup checklist (run in Windows PowerShell, then inside Ubuntu):
+
+```powershell
+wsl --install -d Ubuntu-24.04
+wsl --list --verbose
+# If Ubuntu-24.04 is listed with VERSION 1, convert it:
+wsl --set-version Ubuntu-24.04 2
+```
+
+Confirm the Ubuntu distribution shows WSL `VERSION 2`. In Ubuntu, install the OS tools and check Python:
+
+```bash
+sudo apt update
+sudo apt install -y git python3.12 python3.12-venv build-essential
+wsl.exe --list --verbose
+python3.12 --version
+```
+
+Clone into the Linux home filesystem, never `/mnt/c`, `/mnt/<drive>`, or another Windows-mounted directory. Use the team-approved repository URL and check out the QA branch after it is available through the approved handoff:
+
+```bash
+mkdir -p ~/src
+cd ~/src
+git clone https://github.com/mkn67/flood-insurance-Xai.git
+cd flood-insurance-Xai
+git switch fix/s5-cross-platform-qa
+```
+
+Create a WSL-only environment and install the repository dependencies; this does not download datasets or run a pipeline:
+
+```bash
+python3.12 -m venv .venv312
+source .venv312/bin/activate
+python -m pip install --upgrade pip
+python -m pip install -r requirements.txt
+python --version
+```
+
+Targeted commands from the repository root:
+
+```bash
+python -m pytest tests/test_s5_3_ui.py -v
+python -m pytest tests/test_s5_4_replay_ui.py -v
+python -m pytest \
+  tests/test_s5_2_contract.py tests/test_s5_2_wrapper.py tests/test_s5_2_service.py \
+  tests/test_s5_3_ui.py tests/test_s5_3_review.py tests/test_s5_3_review_log.py \
+  tests/test_s5_4_replay.py tests/test_s5_4_observations.py tests/test_s5_4_metrics.py \
+  tests/test_s5_4_report.py tests/test_s5_4_replay_ui.py -v
+```
+
+Run either synthetic-only UI explicitly:
+
+```bash
+streamlit run app/phase5_pilot_app.py
+streamlit run app/phase5_replay_review_app.py
+```
+
+After a synthetic smoke run, check the relevant runtime log without copying or publishing its contents. On Linux, `stat -c '%a %n' output/phase5_pilot/events.jsonl` should show mode `600`; verify synthetic event IDs are unique, response/source IDs and case/run IDs correlate, and configured provenance matches the event. For S5.4, use only the isolated `output/phase5_replay/<run-id>/` directory and check each case event, reviewer/operator event and summary against the runbook schemas. Confirm preview mode has `model_version_used=null`, `artifact_verified=false`, `inference_called=false`, and no prediction fields. Malformed correlation or provenance must stop processing and hide output. Do not paste raw event logs into tickets.
+
+Do not download or mount research datasets, run any pipeline, inspect Test/Final Test data, load artifacts, enable inference, or call the synthetic checks an official pilot. WSL2 runtime verification, Kim Ngân's QA sign-off, owner/security approval and official pilot approval remain pending.
+
 ## Gates and limits
 
-Owner/QA approval remains pending for input contract domains/nullability, artifact release/hashes, inference enablement, privacy/security checklist and event retention/access controls, official pilot ID rules, cohort/calendar/volume, reviewer workflow and Go/No-Go criteria. The app is a developer preview only: no production connection, upload, real claim input, official pilot, or automatic insurance decision. Reviewer event logging is implemented only for synthetic developer preview events. S5.4 has not started.
+Owner/QA approval remains pending for input contract domains/nullability, artifact release/hashes, inference enablement, privacy/security checklist and event retention/access controls, official pilot ID rules, cohort/calendar/volume, reviewer workflow and Go/No-Go criteria. The app is a developer preview only: no production connection, upload, real claim input, official pilot, or automatic insurance decision. Reviewer event logging is implemented only for synthetic developer preview events. The earlier statement that S5.4 had not started reflects the runbook's original drafting point; S5.4 implementation and current status are recorded in `S5_4_RUNBOOK.md` and `SPRINT_5_LOG.md`.
