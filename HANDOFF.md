@@ -1,8 +1,18 @@
 # HANDOFF — Current Session Snapshot
 
 - **Updated:** `2026-12-20`
-- **Active milestone:** **Phase 0–4 COMPLETE (Pre-Test)**. The Calibration 2022 mixed row-group blocker and all 6 Sprint 3–4 bugs are fixed. Gate 2 & Gate 3 are complete on physically Test-free Pre-Test data (`377,438` rows). **Phase 5 (Final Test Lockbox) remains UNOPENED awaiting pre-registration & team sign-off.**
-- **Test lockbox:** `output/data/flood_test_lockbox.parquet` (`100,194` rows, SHA-256 `1C3FA104D76065BD149BF2E534B83E1CFCC622D76980A694AD5EDF352AC4142F`) has **never been opened** since physical separation. Historical inadvertent access from prior mixed-master reads remains disclosed in Sprint 1–3 logs.
+- **Active milestone:** **Phase 0–5 COMPLETE (`v1.0-pretest-freeze`).** Pre-registration committed/tagged at `393d574` (`v1.0-pretest-freeze`) and Final Test Lockbox evaluated once (`output/phase4_selective/final_test/`, 11 files including `final_test_lock_record.json`).
+- **Test lockbox:** `output/data/flood_test_lockbox.parquet` (`100,194` rows, `2023–2024-12-05`) is **OPENED & LOCKED** (one-shot completed; `run_final_test.py` refuses overwrite).
+
+## Final Test Headlines (`2023–2024-12-05`, `100,194` rows, `Helene=51,502`, `Milton=16,026`)
+
+- **Model Ladder:** `M0` WAPE `0.8275`, `M1` `0.8155`, `M2` `0.8165`, **`M3` `0.8107` (best, MAE `$59,906`, Serious MAE `$262,721`)**.
+- **Uncertainty Ladder:** `V0` cov `0.8644` (Sparse `0.9263`), `V1` `0.8688` (best cell dev `0.0206`), **`V2 CQR` `0.9187`**, `V3` `0.9222`, `V4 ACI` `0.8172` (Sparse `0.8878`). Dropping Helene restores `V4 ACI` to **`90.84%`** (both dropped: **`91.72%`**).
+- **RQ1 primary (`V4 - V0` Sparse, 650 counties):** **`-0.038493`**, 95% CI **`[-0.052803, -0.026675]`**, Holm `p = 5.80e-09`.
+- **RQ2 (`SHAP_model`):** Closed negative pre-Test (`retain_shap_in_routing = false`, `w = 0.0`).
+- **RQ3 primary (`CQR USD-width - Predicted-Loss` at 80%, `Serious Share Error`, 1,303 counties):** **`-0.133788`** (`0.3522` vs `0.4860`), 95% CI **`[-0.191523, -0.064808]`**; WAPE diff **`-0.025473`**, 95% CI **`[-0.036357, -0.014805]`**. Robust under LOEO: `drop_helene=-0.1215`, `drop_milton=-0.1516`, `drop_both=-0.1350`.
+- **Fixed-`tau` safety brake (`tau_width_80 = $149,729`):** observed automation dropped to **`26.87%`** on 2023–2024 (escalating 73.13% of claims, Serious Escalation Recall **`97.48%`**, `SSE = 0.0194`).
+- **SVI Fairness Audit:** Test coverage `Q1 91.83%`, `Q2 93.97%`, `Q3 89.62%`, `Q4 92.05%`.
 
 ## Current verified state (all from `output/data/flood_master_pretest.parquet`)
 

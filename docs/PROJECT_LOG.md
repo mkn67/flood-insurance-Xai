@@ -11,7 +11,7 @@
 | Sprint 1 | Gate 1 — audit dữ liệu, ETL, EDA, anti-leakage | Hoàn tất, khóa; đã tách vật lý Pre-Test/Lockbox | [`SPRINT_1_LOG.md`](./sprint1/SPRINT_1_LOG.md) |
 | Sprint 2 | Gate 2 — split, M0/M1/M2/M3, reliability, validation audit | Hoàn tất trên Pre-Test sạch; manifest 38/38 khớp | [`SPRINT_2_LOG.md`](./sprint2/SPRINT_2_LOG.md) |
 | Sprint 3 | Gate 3 — rolling-origin V0–V4 (RQ1) và SHAP nhân quả (RQ2) | Hoàn tất: RQ1 3-fold + V2 CQR; RQ2 chốt âm tính (`w=0`) | [`SPRINT_3_LOG.md`](./sprint3/SPRINT_3_LOG.md) |
-| Sprint 4 | Gate 4 — risk–coverage (RQ3), SVI audit, demo | Pre-Test S4.1–S4.4 hoàn tất (`166 KB` demo bundle); chờ pre-registration mở Test | [`SPRINT_4_LOG.md`](<./sprint 4/SPRINT_4_LOG.md>) |
+| Sprint 4 | Gate 4 — risk–coverage (RQ3), SVI audit, demo & Final Test | **Hoàn tất Phase 5 (`v1.0-pretest-freeze`)** trên Lockbox `100,194` dòng; xem kết quả chính thức | [`SPRINT_4_LOG.md`](<./sprint 4/SPRINT_4_LOG.md>) |
 | Sprint 5 | Pilot ứng dụng có kiểm soát, human-in-the-loop | Chưa bắt đầu; không thay thế Gate 3–4, không mở Test | [`SPRINT_5_LOG.md`](<./sprint 5/SPRINT_5_LOG.md>) |
 | Sprint 6 | Hoàn tất nghiên cứu, báo cáo và lộ trình scale | Đề xuất; chưa bắt đầu, phụ thuộc gate/provenance và phê duyệt riêng | [`SPRINT_6_LOG.md`](<./sprint 6/SPRINT_6_LOG.md>) |
 

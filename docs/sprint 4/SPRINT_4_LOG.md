@@ -91,3 +91,41 @@
 - **`S4.3` & `S4.4`:** xuất bộ demo pre-Test `output/phase4_selective/demo_ready/` (`166,678 bytes`, đủ `M0–M3`, `V0–V4`, 36 dòng Risk–Coverage, 20 dòng Conformal Coverage, 2,000 hồ sơ mẫu). Streamlit `AppTest` pass không lỗi.
 - **Test suite đầy đủ:** **`120 passed, 20 warnings in 16.71s`** (bổ sung đủ 4 test bắt buộc của `SPEC.md` §11: `test_fit_scope.py`, `test_coverage_sanity.py`, `test_rank_no_cap_artifact.py`, `test_fair_routing_svi.py`).
 - **Trạng thái:** Toàn bộ Pre-Test Phase 0–4 hoàn tất; **Test Lockbox `output/data/flood_test_lockbox.parquet` chưa mở**, chờ pre-registration và ký duyệt Phase 5.
+
+## 3. Kết Quả Final Test Lockbox (Phase 5 — `v1.0-pretest-freeze`, 2026-12-20)
+
+> **Ghi nhận kỹ thuật trước khi xuất file:** Lần chạy đầu dừng ở lỗi kỹ thuật broadcast tại bước LOEO (`unc_all` gồm 5 phương pháp × 100,194 dòng khi ghép mặt nạ `mask` dài 100,194); chưa có kết quả hay file nào bị xuất/chỉnh sửa. Đã sửa 1 dòng lọc `method == "V4"` trước mặt nạ, giữ nguyên 100% mô hình/hash/siêu tham số đã khóa, rồi hoàn tất bản xuất duy nhất vào `output/phase4_selective/final_test/`.
+
+- **Lockbox:** `output/data/flood_test_lockbox.parquet` (`100,194` dòng, `2023-01-01` → `2024-12-05`; `Helene = 51,502`, `Milton = 16,026`). Toàn bộ 11 SHA-256 pre-registration khớp 100%.
+
+### Model Ladder `M0–M3` trên Final Test (Overall)
+
+| Model | n | WAPE | MAE (USD 2020) | Serious MAE | SER (`7,899` Serious) |
+|---|---:|---:|---:|---:|---:|
+| M0 (Gamma GLM) | 100,194 | 0.827545 | $61,152.37 | $249,778.52 | 0.901886 |
+| M1 (LightGBM OpenFEMA) | 100,194 | 0.815466 | $60,259.77 | $267,203.72 | 1.000000 |
+| M2 (LightGBM + NOAA + SVI) | 100,194 | 0.816521 | $60,337.75 | $266,363.62 | 0.999747 |
+| **M3 (OLS `log1p` + LGBM residual)** | **100,194** | **0.810685** | **$59,906.48** | **$262,721.16** | **0.994683** |
+
+### Uncertainty Ladder `V0–V4` & RQ1 trên Final Test
+
+| Method | Overall Cov | Sparse Cov | Mean `\|cell_dev\|` | Mean Width (USD) | Fallback |
+|---|---:|---:|---:|---:|---:|
+| V0 (Pooled Split) | 0.8644 | 0.9263 | 0.0279 | $169,261.90 | 0.0% |
+| V1 (Mondrian Split) | 0.8688 | 0.9109 | **0.0206** | $171,396.06 | 0.0% |
+| **V2 (Mondrian CQR)** | **0.9187** | 0.8825 | 0.0378 | $185,612.48 | 0.0% |
+| V3 (Time-Weighted, 730d) | 0.9222 | 0.8822 | 0.0381 | $188,555.92 | 0.0% |
+| V4 (Delayed ACI, 0.02) | 0.8172 | **0.8878** | 0.0523 | $140,726.26 | 0.0% |
+
+- **Primary RQ1 contrast (`V4 - V0` tại `Sparse`, `9,846` dòng, `650` counties):** **`-0.038493`**, 95% CI **`[-0.052803, -0.026675]`**, Holm `p = 5.80e-09` (`V0` phủ thừa 92.63%, `V4` gần 90% hơn ở 88.78%).
+- **Giải thích bằng LOEO stress-test:** Khi bỏ **Hurricane Helene** (`51,502` dòng), coverage của `V4 ACI` bật lại **`90.84%`** (bỏ cả Helene & Milton: **`91.72%`**). Độ trễ feedback 180 ngày khiến ACI co khoảng trong năm 2023 yên ả rồi chưa kịp phản ứng khi siêu bão Helene ập tới tháng 9/2024 (tỷ lệ chạm trần Helene = **5.42%**).
+
+### RQ3 Selective Triage trên Final Test (Đánh Giá Chính)
+
+- **Primary RQ3 contrast tại 80% (`CQR USD-width - Predicted-Loss`, `1,303` counties):**
+  - `Serious Share Error`: `0.352243` vs `0.486031` → chênh lệch **`-0.133788`** (**-13.38pp**), 95% CI **`[-0.191523, -0.064808]`**.
+  - `WAPE`: chênh lệch **`-0.025473`**, 95% CI **`[-0.036357, -0.014805]`**.
+- **`pAURC` (60–85% grid):** `CQR USD-width` (`WAPE=0.7965`, `SSE=0.2566`) vs `Predicted-Loss` (`0.8398`, `0.4353`) vs `Random` (`0.8165`, `0.7199`).
+- **LOEO (mô tả):** Hiệu quả giảm `Serious Share Error` giữ vững trên mọi kịch bản: `drop_helene = -0.1215`, `drop_milton = -0.1516`, `drop_both = -0.1350`.
+- **Fixed-`tau` (`tau_width_80 = $149,728.90` khóa trên Val 2020):** tỷ lệ tự duyệt thực tế tụt xuống **`26.87%`** (tự động chuyển chuyên gia 73.13% hồ sơ dưới dịch chuyển bão lớn, bắt **`97.48%`** ca Serious với `SSE = 0.0194`).
+- **SVI Quartile Fairness Audit (`Test`):** Coverage ổn định ở `Q1 91.83%`, `Q2 93.97%`, `Q3 89.62%`, `Q4 92.05%`; automation rate `76.87%` (`Q3`) – `86.56%` (`Q4`).

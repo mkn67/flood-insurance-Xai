@@ -516,7 +516,7 @@ def run_final_test(project_root: Path | None = None) -> dict[str, Any]:
         nk = int(np.floor(0.80 * len(sub)))
         mc = _risk_at_k(sub, w_r, nk, q90)
         mp = _risk_at_k(sub, p_r, nk, q90)
-        m_v4 = unc_all.loc[(unc_all.method.eq("V4")) & mask]
+        m_v4 = unc_all.loc[unc_all.method.eq("V4")].reset_index(drop=True).loc[mask]
         loeo_rows.append({
             "scenario": label,
             "n_claims": int(len(sub)),
