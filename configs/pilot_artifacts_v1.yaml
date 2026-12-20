@@ -1,0 +1,22 @@
+manifest_version: pilot-artifacts.v1
+release: v1.0-pretest-freeze
+model_version: v1.0-pretest-freeze-v2-mondrian-cqr
+config_version: v1.0-pretest-freeze-s4.2-locked
+approval_status: pending
+inference_enabled: false
+artifacts:
+  cqr_bundle:
+    path: output/phase3_conformal_shap/models/final_conformal_bundle_pretest.joblib
+    expected_sha256: E365B1ABD12A9AF4716C85E4A2D7017EDE8E5BEFA0B12691D83027F3151A8260
+  locked_config:
+    path: output/phase4_selective/tables/s4_2_locked_config_pretest.json
+    expected_sha256: 215EA9C862C3A2CB76746EC2F2B1B0BCAFFB0D563B211F28A19C595BCCDD3A60
+policy:
+  nominal_coverage: 0.90
+  seed: 42
+  n_min_stratum: 200
+  rq2_positive: false
+  shap_weight: 0.0
+  uncertainty_method: V2 Mondrian CQR
+  owner_approval: pending
+  qa_approval: pending

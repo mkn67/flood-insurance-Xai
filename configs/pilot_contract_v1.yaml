@@ -1,0 +1,82 @@
+contract:
+  name: flood_insurance_pilot_input
+  schema_version: pilot-input.v1
+  status: draft
+  owner_approval: pending
+  qa_approval: pending
+  source_config: configs/config.yaml
+  source_etl: scripts/phase1_gate1_etl.py
+  envelope_required: [pilot_case_id, pilot_run_id, schema_version, data_source, features]
+  envelope_optional: [county_fips]
+  data_source: {type: string, required: true, nullable: false, enum: [synthetic]}
+  created_at_utc: {owner: system, caller_may_supply: false, format: RFC3339 UTC}
+  caller_forbidden_fields: [created_at_utc, split_4way, id, loss_date, yearOfLoss, loss_quarter, as_of_date, age_days_at_snap, state, flag_coverage_invalid, flag_at_policy_limit, eval_flood_event, svi_vintage, flag_svi_matched, flag_noaa_county_in_hist, flag_noaa_state_in_hist, waterDepth, buildingDamageAmount, contentsDamageAmount, causeOfDamage, floodWaterDuration, netBuildingPaymentAmount, netContentsPaymentAmount, netIccPaymentAmount, amountPaidOnBuildingClaim, amountPaidOnContentsClaim, amountPaidOnIncreasedCostOfComplianceClaim, nonPaymentReasonBuilding, nonPaymentReasonContents, asOfDate, floodZoneCurrent, nfipCommunityNumberCurrent, floodEvent, core_net_loss_nom, total_net_loss_nom, core_net_loss_real_2020, total_net_loss_real_2020, y_log_core_real, building_damage_ratio, cpi_u, cpi_factor_2020, total_limit_nom, flag_loss_missing, flag_loss_nonpositive, flag_pos_loss_missing_cov, flag_amt_paid_both_null]
+  county_fips_routing_metadata: {accepted_in_v1: true, required: false, type: string, pattern: '^[0-9]{5}$', model_feature: false, owner_approval: pending, missing_effect: research_output_unavailable_in_future_wrapper, no_caller_county_tier: true, source: synthetic fixture only}
+  validator_result: {statuses: [invalid_input, research_output_unavailable], accepted_for_review_possible: false, inference_called: false, manual_review_allowed_when_input_valid: true}
+envelope:
+  pilot_case_id: {type: string, required: true, nullable: false, pattern: '^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$', domain_status: provisional}
+  pilot_run_id: {type: string, required: true, nullable: false, pattern: '^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$', domain_status: provisional}
+  schema_version: {type: string, required: true, nullable: false, const: pilot-input.v1}
+  data_source: {type: string, required: true, nullable: false, enum: [synthetic]}
+  features: {type: object, required: true, nullable: false, unknown_fields: reject}
+  county_fips: {type: string, required: false, nullable: false, pattern: '^[0-9]{5}$', domain_status: provisional}
+features:
+  ratedFloodZone: {type: string, source_type: OpenFEMA passthrough, required: false, nullable: true, domain_status: provisional, max_length: 128}
+  elevationDifference: {type: number, source_type: OpenFEMA passthrough, required: false, nullable: true, domain_status: provisional}
+  baseFloodElevation: {type: number, source_type: OpenFEMA passthrough, required: false, nullable: true, domain_status: provisional}
+  lowestFloorElevation: {type: number, source_type: OpenFEMA passthrough, required: false, nullable: true, domain_status: provisional}
+  lowestAdjacentGrade: {type: number, source_type: OpenFEMA passthrough, required: false, nullable: true, domain_status: provisional}
+  construction_year: {type: integer, source_type: ETL TRY_CAST INTEGER, required: false, nullable: true, minimum: 1700, maximum: 2100, domain_status: provisional}
+  building_age_at_loss: {type: integer, source_type: ETL integer CASE difference, required: false, nullable: true, minimum: 0, maximum: 500, domain_status: provisional}
+  numberOfFloorsInTheInsuredBuilding: {type: integer, source_type: OpenFEMA passthrough, required: false, nullable: true, minimum: 0, maximum: 500, domain_status: provisional}
+  occupancyType: {type: string, source_type: OpenFEMA passthrough, required: false, nullable: true, domain_status: provisional, max_length: 128}
+  elevatedBuildingIndicator: {type: string, source_type: OpenFEMA passthrough, required: false, nullable: true, domain_status: provisional, max_length: 128}
+  postFIRMConstructionIndicator: {type: string, source_type: OpenFEMA passthrough, required: false, nullable: true, domain_status: provisional, max_length: 128}
+  basementEnclosureCrawlspaceType: {type: string, source_type: OpenFEMA passthrough, required: false, nullable: true, domain_status: provisional, max_length: 128}
+  floodproofedIndicator: {type: string, source_type: OpenFEMA passthrough, required: false, nullable: true, domain_status: provisional, max_length: 128}
+  obstructionType: {type: string, source_type: OpenFEMA passthrough, required: false, nullable: true, domain_status: provisional, max_length: 128}
+  locationOfContents: {type: string, source_type: OpenFEMA passthrough, required: false, nullable: true, domain_status: provisional, max_length: 128}
+  numberOfUnits: {type: integer, source_type: OpenFEMA passthrough, required: false, nullable: true, minimum: 0, maximum: 100000, domain_status: provisional}
+  primaryResidenceIndicator: {type: string, source_type: OpenFEMA passthrough, required: false, nullable: true, domain_status: provisional, max_length: 128}
+  rentalPropertyIndicator: {type: string, source_type: OpenFEMA passthrough, required: false, nullable: true, domain_status: provisional, max_length: 128}
+  smallBusinessIndicatorBuilding: {type: string, source_type: OpenFEMA passthrough, required: false, nullable: true, domain_status: provisional, max_length: 128}
+  agricultureStructureIndicator: {type: string, source_type: OpenFEMA passthrough, required: false, nullable: true, domain_status: provisional, max_length: 128}
+  nonProfitIndicator: {type: string, source_type: OpenFEMA passthrough, required: false, nullable: true, domain_status: provisional, max_length: 128}
+  stateOwnedIndicator: {type: string, source_type: OpenFEMA passthrough, required: false, nullable: true, domain_status: provisional, max_length: 128}
+  policyCount: {type: integer, source_type: OpenFEMA passthrough, required: false, nullable: true, minimum: 0, maximum: 100000, domain_status: provisional}
+  nfipRatedCommunityNumber: {type: string, source_type: OpenFEMA passthrough, required: false, nullable: true, domain_status: provisional, max_length: 128}
+  crsClassificationCode: {type: integer, source_type: OpenFEMA passthrough, required: false, nullable: true, minimum: 0, maximum: 100, domain_status: provisional}
+  rateMethod: {type: string, source_type: OpenFEMA passthrough, required: false, nullable: true, domain_status: provisional, max_length: 128}
+  buildingDeductibleCode: {type: string, source_type: OpenFEMA passthrough, required: false, nullable: true, domain_status: provisional, max_length: 128}
+  contentsDeductibleCode: {type: string, source_type: OpenFEMA passthrough, required: false, nullable: true, domain_status: provisional, max_length: 128}
+  bldg_coverage_real_2020: {type: number, source_type: ETL arithmetic, required: false, nullable: true, minimum: 0, domain_status: provisional}
+  cont_coverage_real_2020: {type: number, source_type: ETL arithmetic, required: false, nullable: true, minimum: 0, domain_status: provisional}
+  total_limit_real_2020: {type: number, source_type: ETL arithmetic, required: false, nullable: true, minimum: 0, domain_status: provisional}
+  latitude: {type: number, source_type: OpenFEMA passthrough, required: false, nullable: true, minimum: -90, maximum: 90, domain_status: provisional}
+  longitude: {type: number, source_type: OpenFEMA passthrough, required: false, nullable: true, minimum: -180, maximum: 180, domain_status: provisional}
+  svi_e_totpop: {type: number, source_type: ETL DOUBLE positive guard, required: false, nullable: true, minimum: 0, domain_status: provisional}
+  svi_e_hu: {type: number, source_type: ETL DOUBLE positive guard, required: false, nullable: true, minimum: 0, domain_status: provisional}
+  svi_rpl_theme1: {type: number, source_type: ETL DOUBLE nonnegative guard, required: false, nullable: true, minimum: 0, maximum: 1, domain_status: provisional}
+  svi_rpl_theme2: {type: number, source_type: ETL DOUBLE nonnegative guard, required: false, nullable: true, minimum: 0, maximum: 1, domain_status: provisional}
+  svi_rpl_theme3: {type: number, source_type: ETL DOUBLE nonnegative guard, required: false, nullable: true, minimum: 0, maximum: 1, domain_status: provisional}
+  svi_rpl_theme4: {type: number, source_type: ETL DOUBLE nonnegative guard, required: false, nullable: true, minimum: 0, maximum: 1, domain_status: provisional}
+  svi_rpl_themes: {type: number, source_type: ETL DOUBLE nonnegative guard, required: false, nullable: true, minimum: 0, maximum: 1, domain_status: provisional}
+  noaa_5yr_total_events: {type: integer, source_type: ETL BIGINT aggregate, required: false, nullable: true, minimum: 0, domain_status: provisional}
+  noaa_5yr_flood_events: {type: integer, source_type: ETL BIGINT aggregate, required: false, nullable: true, minimum: 0, domain_status: provisional}
+  noaa_5yr_heavy_rain_events: {type: integer, source_type: ETL BIGINT aggregate, required: false, nullable: true, minimum: 0, domain_status: provisional}
+  noaa_5yr_damage_property_usd: {type: number, source_type: ETL numeric aggregate, required: false, nullable: true, minimum: 0, domain_status: provisional}
+  noaa_5yr_hydro_damage_usd: {type: number, source_type: ETL numeric aggregate, required: false, nullable: true, minimum: 0, domain_status: provisional}
+  noaa_5yr_hydro_active_years: {type: integer, source_type: ETL INTEGER aggregate, required: false, nullable: true, minimum: 0, maximum: 5, domain_status: provisional}
+  noaa_state_5yr_tropical_events: {type: integer, source_type: ETL BIGINT aggregate, required: false, nullable: true, minimum: 0, domain_status: provisional}
+  noaa_state_5yr_coastal_surge_events: {type: integer, source_type: ETL BIGINT aggregate, required: false, nullable: true, minimum: 0, domain_status: provisional}
+  noaa_state_5yr_zone_hydro_damage_usd: {type: number, source_type: ETL numeric aggregate, required: false, nullable: true, minimum: 0, domain_status: provisional}
+  noaa_state_5yr_tropical_active_years: {type: integer, source_type: ETL INTEGER aggregate, required: false, nullable: true, minimum: 0, maximum: 5, domain_status: provisional}
+missing_policy:
+  missing_envelope_key: invalid_input
+  missing_feature_key: input_valid_feature_incomplete_research_output_unavailable
+  explicit_null_optional_feature: input_valid_feature_incomplete_research_output_unavailable
+  explicit_null_required_envelope: invalid_input
+  malformed_value: invalid_input_not_coerced_to_null
+  imputation: prohibited
+  unknown_field: invalid_input
+  inference: not_performed_by_this_contract_validator

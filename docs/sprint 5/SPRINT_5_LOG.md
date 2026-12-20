@@ -1,7 +1,7 @@
 # Sprint 5 Log — Pilot Ứng dụng Có Kiểm soát
 
 **Thời gian:** Tuần 5 | **Định hướng:** dựng lát cắt sản phẩm nhỏ để kiểm chứng quy trình nghiệp vụ và khả năng tích hợp, không tuyên bố mô hình đã sẵn sàng tự động quyết định.
-**Trạng thái:** **Chưa bắt đầu; pilot phụ thuộc dữ liệu/artifact được phê duyệt và không thay thế Gate 3–4.**
+**Trạng thái:** **Technical Implementation Draft Complete — Pending Review.** S5.1 protocol và S5.2 Phần A–C đã có deliverables kỹ thuật và targeted tests; chờ owner/QA review/phê duyệt. Inference trên artifact thật, pilot và S5.3–S5.4 chưa bắt đầu. Đây không phải nghiệm thu pilot hay Gate 5.
 
 ---
 
@@ -26,7 +26,7 @@ Pilot chạy trong môi trường cô lập, ban đầu bằng dữ liệu tổn
 
 1. **Tạo hồ sơ thử nghiệm:** operator nhập một synthetic claim hoặc nạp batch đã được duyệt. Mỗi record dùng `pilot_case_id` giả danh, không dùng tên/số liên lạc/địa chỉ chi tiết nếu không cần thiết.
 2. **Kiểm tra đầu vào:** validator kiểm tra schema/version, kiểu dữ liệu, trường bắt buộc, miền giá trị và dấu hiệu trường bị cấm. Lỗi trả về mã/lý do cụ thể; hồ sơ lỗi không được gửi vào model.
-3. **Xử lý theo trạng thái:** hệ thống ghi `accepted_for_review`, `invalid_input`, `research_output_unavailable` hoặc `processing_error`. Chỉ trạng thái hợp lệ mới tiếp tục; không thay giá trị thiếu bằng một giá trị nghiệp vụ ngầm định.
+3. **Xử lý theo trạng thái:** hệ thống ghi đúng một trong bốn `output_status` loại trừ lẫn nhau. `research_output_unavailable` vẫn có thể được reviewer xem thủ công dưới chính trạng thái đó; chỉ `accepted_for_review` đòi hỏi output nghiên cứu hợp lệ. Không thay giá trị thiếu bằng giá trị nghiệp vụ ngầm định.
 4. **Tạo bản tóm tắt hỗ trợ:** hiển thị các trường được phép, ước lượng và khoảng bất định khi artifact đã qua kiểm tra nguồn gốc/phiên bản, kèm thời điểm tạo và nhãn rõ đây là output hỗ trợ. SHAP/feature explanation chỉ hiện nếu nhánh nghiên cứu tương ứng đã được chấp thuận; nếu chưa thì không thay bằng giải thích tự chế.
 5. **Review của con người:** reviewer chọn `continue review`, `escalate` hoặc `override/ignore suggestion`, ghi lý do theo danh mục ngắn và có thể thêm ghi chú không chứa thông tin nhạy cảm. Không có nút approve/deny/premium.
 6. **Kết thúc lượt pilot:** lưu event log tối thiểu gồm case ID giả danh, thời gian, phiên bản schema/model/config, trạng thái validator, hành động reviewer và mã lỗi nếu có. Không ghi payload nhạy cảm vào log.
@@ -54,12 +54,84 @@ Go/no-go được product owner và technical/data owner quyết định cùng n
 
 | Mã | Tên việc | Trạng thái | Đầu ra bắt buộc |
 |---|---|---|---|
-| **S5.1** | Chốt use case và tiêu chí pilot | `[ ]` Chưa làm | Một luồng hỗ trợ cụ thể, nhóm người dùng, quy mô/ thời hạn pilot, tiêu chí thành công và tiêu chí dừng; xác nhận chuyên viên là người ra quyết định cuối cùng. |
-| **S5.2** | Chốt data contract và tích hợp tối thiểu | `[ ]` Chưa làm | Schema input/output có phiên bản; kiểm tra thiếu/sai dữ liệu; ví dụ synthetic; nhập một hồ sơ và xuất kết quả có provenance qua API hoặc batch interface. Không kết nối hệ thống nghiệp vụ production. |
+| **S5.1** | Chốt use case và tiêu chí pilot | `[~]` Draft protocol đã soạn; PENDING OWNER APPROVAL | [`S5_1_PILOT_PROTOCOL.md`](./S5_1_PILOT_PROTOCOL.md): luồng synthetic offline, contract proposal, reviewer actions, hướng dẫn/feedback form, cohort/lịch/cap đề xuất, Go/No-Go và stop conditions. Chưa có owner approval hay pilot run. |
+| **S5.2** | Chốt data contract và tích hợp tối thiểu | **Technical Implementation Draft Complete — Pending Review**; real-artifact inference/pilot chưa làm | [`S5_2_DATA_CONTRACT.md`](./S5_2_DATA_CONTRACT.md), [`S5_2_WRAPPER.md`](./S5_2_WRAPPER.md), [`S5_2_RUNBOOK.md`](./S5_2_RUNBOOK.md), service/manifests/validator/wrapper và targeted tests. Chưa nghiệm thu pilot; owner/QA approval pending. |
 | **S5.3** | Hoàn thiện trải nghiệm review có người duyệt | `[ ]` Chưa làm | Bản Audit Explorer phục vụ một luồng review: kết quả, khoảng bất định nếu artifact hợp lệ, lý do/giới hạn, trạng thái dữ liệu, thao tác accept-for-review/escalate và ghi nhận override. Mọi màn hình thể hiện rõ đây không phải quyết định tự động. |
 | **S5.4** | Chạy pilot offline/shadow và đánh giá vận hành | `[ ]` Chưa làm | Replay có kiểm soát trên dữ liệu được phê duyệt hoặc synthetic; nhật ký phiên bản/config, thời gian xử lý, lỗi dữ liệu, tỷ lệ chuyển chuyên viên và phản hồi người dùng. Không gửi khuyến nghị vào quyết định thật; lập báo cáo go/no-go. |
 
-### 2.1 Phân công chi tiết (2 thành viên: Kim Ngân & Ái Mỹ)
+### 2.1 S5.1 đã thực hiện
+
+- Soạn `S5_1_PILOT_PROTOCOL.md` cho offline synthetic FNOL/claims review, human-in-the-loop, không quyết định tự động.
+- Trường feature allowlist/cấm được căn vào frozen config; required/nullability/domain chưa định nghĩa trong config được đánh dấu cần chốt, không có missing-value imputation đề xuất.
+- Ghi nhận mốc `v1.0-pretest-freeze`, V2 Mondrian CQR, nominal coverage 90%, `tau_width_80 ≈ 149728.90 USD 2020`, SHAP weight 0; đề xuất `point_model` trong bundle pre-Test với owner approval pending.
+- Định nghĩa bốn trạng thái, ba thao tác reviewer, reason codes, hướng dẫn, phiếu phản hồi, cohort/lịch/cap và tiêu chí Go/No-Go/dừng.
+- Ái Mỹ đảm nhiệm Lead S5.2 Backend/Data Contract và Lead S5.3–S5.4 UI/Vận hành Pilot; Kim Ngân phụ trách QA, synthetic data, `pilot_case_id`, privacy/security checklist và event-log audit.
+- Chỉ ghi nhận soạn thảo tài liệu; không chạy pilot, không tạo số liệu quan sát, không triển khai S5.2.
+- Sau owner review, protocol được làm rõ về enum `output_status` loại trừ lẫn nhau, envelope synthetic-only, pilot metadata so với metadata nghiên cứu, provenance, missing-field outcomes và ranh giới synthetic-fixture implementation với inference/pilot approval. Mọi quyết định phê duyệt vẫn pending.
+
+### 2.2 S5.2 Phần A đã thực hiện
+
+- Tạo versioned contract draft `pilot-input.v1`, pure validator và synthetic-only focused tests; đối chiếu 50 feature names với frozen config và xem ETL source code để ghi nhận kiểu/cast.
+- Không load model/artifact, không gọi inference, không truy cập data; không triển khai wrapper, service hay UI.
+- Review fix: `features` là envelope object bắt buộc; validator derives envelope key set từ YAML, giữ `feature_complete=false` trên mọi invalid input, redacts caller-controlled unknown keys, chặn forbidden prefixes không phân biệt hoa thường, reject oversized integers, và thêm optional provisional `county_fips` metadata ngoài `features` (không nhận county tier). `.venv312/bin/python -m pytest tests/test_s5_2_contract.py -v` → **18 passed**. Đây không phải QA sign-off; owner/QA approvals và provisional domains/nullability/routing vẫn pending.
+
+### 2.3 S5.2 Phần B đã thực hiện
+
+- Tạo frozen artifact manifest với approval pending/inference disabled và wrapper fail-closed; kiểm tra exact paths/hash trước deserialize, bundle/preprocessor schema, output provenance, tier/fallback, V2 CQR, cap và uncapped-width routing.
+- Tạo wrapper tests chỉ dùng mock predictors/bundles và temporary files. Lệnh targeted gồm contract + wrapper tests → **35 passed**. Một fixture test ban đầu bị cap bởi limit synthetic; đã chỉnh fixture về zero-limit để so uncapped CQR bounds, lần chạy cuối pass.
+- Không mở/hash/deserialize artifact thật, không chạy inference thật, không đọc dataset/lockbox/Final Test artifacts. Owner/QA approval và inference gate vẫn pending; chưa đánh dấu toàn bộ S5.2 hoàn thành.
+- Code review follow-up: khớp bundle source thêm `maturity_days=180`; cho phép correction âm hữu hạn nhưng fail closed khi đảo cận/width âm/non-finite; positive limit yêu cầu cả hai cận không vượt limit. Hashes được pin trong runtime, manifest identity/version/approval và `test_accessed=false` được validate, bytes chỉ đọc một lần rồi chính bytes đó được hash/deserialise. Invalid input ưu tiên trước manifest và giữ safe validator paths. Tách cờ county-tier fallback khỏi pooled-quantile fallback. Combined targeted suite → **47 passed**; mock digest injection chỉ dùng test subclass/temp files. Approval còn pending.
+
+### 2.4 S5.2 Phần C đã thực hiện
+
+- Tạo offline Python service `process_case`/`process_batch`, batch cap 20 provisional, kiểm tra duplicate case ID và mixed run IDs; mọi response có output status/provenance và chỉ accepted status mới giữ research output đã xác minh.
+- Tạo JSONL event log mặc định tại `output/phase5_pilot/events.jsonl`; log tối thiểu không chứa payload, feature values, county, prediction hay raw exception. Event failure trả `processing_error`, bỏ research output và dừng batch.
+- Tạo runbook; targeted command cho contract + wrapper + service tests → **63 passed**. Tests chỉ ghi temp logs và dùng mock wrapper/model; không chạy pilot hoặc real-artifact inference. Owner/QA approvals, cap và pilot ID format vẫn pending.
+
+### 2.5 S5.2 Phần C review fixes đã thực hiện
+
+- Siết accepted provenance theo đúng frozen schema/model/config versions và so sánh chính xác expected/verified SHA-256 maps với `FROZEN_EXPECTED_HASHES`; provenance/output sai trả `processing_error` và bỏ research output.
+- Validate đúng wrapper output schema, giá trị số hữu hạn/không boolean, interval/order/nonnegative bounds, severity/width, fallback/tier/review policy/SHAP/RQ2 và positive policy limit. Mock fixtures dùng zero limit để đúng cap semantics.
+- Response trả `event_id`, `event_time_utc`, `event_logged`; fail khi log ghi lỗi, đánh dấu khả năng partial append, bỏ output và dừng batch. Operator phải dừng để kiểm tra log, không retry.
+- Batch cap được kiểm tra trước validation/logging; duplicate/mixed identifiers kiểm tra độc lập feature validity. `completed` mô tả xử lý kết thúc và tách khỏi cờ tất cả case accepted. Uniqueness chỉ trong một batch call.
+- Error code/field path bị giới hạn allowlist; log path mặc định cố định, từ chối symlink, kiểm regular file và đặt quyền `0600`. Temporary paths chỉ qua test injection.
+- Targeted suite sau review fixes → **78 passed** với synthetic fixtures/mock wrapper/temp logs. Manifest pending, inference disabled; approvals owner/QA vẫn pending.
+
+### 2.6 S5.2 final safety fixes đã thực hiện
+
+- Event log yêu cầu trusted root, walk từng component mà không resolve xuyên symlink; mở no-follow, kiểm tra descriptor regular file và hardlink count trước khi chmod/ghi, giữ quyền `0600`. Default path được cố định trong `output/phase5_pilot/`.
+- Response/event chỉ dùng canonical schema/model/config constants. Provenance không khớp fail closed; chỉ ghi nhận artifact/model use khi hashes và flags nhất quán. Accepted cần feature-complete và county FIPS.
+- Đồng bộ allowlist với error codes thực tế từ contract và wrapper, gồm invalid type, non-finite, split/CPI và predictor/artifact codes, vẫn redacting mã không biết.
+- Regression suite gồm parent symlink, file symlink/hardlink, version injection, missing county/incomplete features, error-code retention và default path. Lần chạy cuối bằng lệnh bên dưới: **86 passed, 0 failed** (contract 18, wrapper 29, service 39); manifest pending, inference disabled và mọi owner/QA approvals còn pending.
+
+### 2.7 Gói bàn giao S5.1/S5.2 cho nhóm trưởng review
+
+**Deliverables và chức năng**
+
+- `docs/sprint 5/S5_1_PILOT_PROTOCOL.md`: protocol offline FNOL/claims review bằng synthetic data, human-in-the-loop, đề xuất cohort/lịch/cap, reviewer guide/form, Go/No-Go và stop conditions; quyết định vận hành chưa duyệt vẫn PENDING OWNER APPROVAL.
+- `configs/pilot_contract_v1.yaml` + `scripts/phase5_pilot_contract.py`: versioned `pilot-input.v1`, allowlist 50 model features, envelope/metadata, type/domain/null/missing validation, safe error paths; không impute.
+- `configs/pilot_artifacts_v1.yaml` + `scripts/phase5_pilot_wrapper.py`: manifest và V2 Mondrian CQR wrapper fail-closed, allowlisted artifact names/paths, exact registered hashes, frozen bundle/config checks và output provenance. Manifest đang `pending`, inference disabled.
+- `scripts/phase5_pilot_service.py`: `process_case`/`process_batch`, schema/provenance/output validation, cap/ID checks và privacy-minimized JSONL event log. Default log path ở `output/phase5_pilot/events.jsonl`, không thuộc Git.
+- `tests/test_s5_2_contract.py`, `tests/test_s5_2_wrapper.py`, `tests/test_s5_2_service.py`: synthetic fixtures, mock wrappers/models và temporary files/logs; không phải synthetic QA sign-off của Kim Ngân.
+- `docs/sprint 5/S5_2_DATA_CONTRACT.md`, `S5_2_WRAPPER.md`, `S5_2_RUNBOOK.md`: contract, wrapper/provenance và hướng dẫn chạy/review.
+
+**Four exclusive statuses:** `invalid_input` (schema/field/type/domain error); `research_output_unavailable` (valid input but inference unavailable/not approved); `accepted_for_review` (valid complete input, county metadata and verified approved research output); `processing_error` (internal/service/provenance/output/log failure). Chỉ `accepted_for_review` có `research_output`; không status nào là quyết định bảo hiểm.
+
+**Frozen provenance and fail-closed:** release `v1.0-pretest-freeze`, V2 Mondrian CQR, nominal coverage 90%, `tau_width_80 ≈ 149728.90 USD 2020`, SHAP weight 0, frozen model/config IDs and both runtime-pinned SHA-256 values. Expected/verified provenance phải khớp; wrapper không deserialize trước verification. Service chỉ cho accepted khi version/hash/output schema hợp lệ, đủ 50 feature và có county FIPS. Caller version strings không được echo; event log không chứa payload/feature/PII. Hashes, inference enablement, point-model choice, release approval và pilot use vẫn chờ owner/QA gate.
+
+**Code review issues đã phát hiện và cách sửa:** (1) bundle schema thiếu `maturity_days` → thêm key và check `180`; (2) wrapper từ chối correction âm hợp lệ → cho phép correction âm hữu hạn, fail khi đảo cận/width âm/non-finite; (3) positive limit invariant → kiểm cả lower/upper; (4) manifest self-claim có thể thay hash → pin exact runtime hashes, verify bytes rồi dùng chính bytes đó; (5) invalid input phải ưu tiên manifest → validator chạy trước loader; (6) fallback county bị lẫn pooled fallback → tách hai flags; (7) service provenance/output chưa strict → canonical frozen versions/hash, validate exact output schema, values and cap; (8) batch cap bị kiểm sau validation, IDs chỉ xét valid feature rows → cap trước validate, safe duplicate/mixed IDs xét độc lập; (9) event correlation/failure semantics → response trả event ID/time, `event_logged=false` và may-be-partial khi write/fsync lỗi, stop/no retry; (10) path/error privacy gaps → trusted-root component walk, no-follow fd, regular/single-link check trước chmod/write, fixed error/path allowlists. Regression suite cuối xác nhận các nhánh này bằng synthetic/mock inputs.
+
+**Lần chạy cuối:**
+
+```sh
+.venv312/bin/python -m pytest tests/test_s5_2_contract.py tests/test_s5_2_wrapper.py tests/test_s5_2_service.py -v
+```
+
+Kết quả: **86 passed, 0 failed**. Đây là kiểm thử contract/service với fixtures synthetic và mock dependencies; không phải metric model hay bằng chứng inference/pilot. Không chạy real inference, không mở/đọc/hash/deserialize artifact thật, không truy cập dataset/master/Test lockbox/Final Test artifacts. `git diff --check` sạch; không stage/commit/push.
+
+**Pending/giới hạn:** owner và QA chưa phê duyệt schema/domain/nullability, county routing, artifact/hash release, point-model choice, manifest approval/inference enablement, official `pilot_case_id`, privacy/security/retention checklist, batch cap 20, cohort/calendar/volume và Go/No-Go. Batch uniqueness hiện chỉ trong một `process_batch` call; không có coordination giữa nhiều process. Không có UI, production integration hoặc pilot run. Giữ trạng thái **Technical Implementation Draft Complete — Pending Review**.
+
+### 2.4 Phân công chi tiết (2 thành viên: Kim Ngân & Ái Mỹ)
 
 > **Cập nhật bối cảnh sau Phase 5 (`v1.0-pretest-freeze`):** Sprint 1–4 và Final Test đã hoàn tất. Khi tích hợp phần suy luận tùy chọn ở S5.2/S5.3, chỉ được dùng artifact **Pre-Test đã khóa** (`V2 Mondrian CQR`, `tau_width_80 = $149,729`, `M3`/`M2`, **không** dùng `SHAP` cho routing do RQ2 âm tính). Tuyệt đối không mở/đọc `flood_test_lockbox.parquet` trong Sprint 5.
 
