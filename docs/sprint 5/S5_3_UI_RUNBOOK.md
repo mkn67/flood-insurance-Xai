@@ -60,7 +60,7 @@ Final targeted command and result for this safety-fix pass:
 # 149 passed, 0 failed
 ```
 
-Test groups: S5.2 contract/wrapper/service 86; S5.3 UI 22; review validator 19; reviewer event log 22. Tests use Streamlit AppTest, synthetic preview records, injected mock backends and temporary event logs. They do not load a model bundle, open/hash artifacts, read datasets or call inference. The default `PreviewOnlyWrapper` does not read the checked-in manifest; mock output is fixture data, not model evidence.
+Test groups: S5.2 contract 18, wrapper 29, service 39; S5.3 UI 22, review validator 19, reviewer event log 22. Tests use Streamlit AppTest, synthetic preview records, injected mock backends and temporary event logs. They do not load a model bundle, open/hash artifacts, read datasets or call inference. The default `PreviewOnlyWrapper` does not read the checked-in manifest; mock output is fixture data, not model evidence.
 
 ## Manual local smoke test and read-only audit
 
