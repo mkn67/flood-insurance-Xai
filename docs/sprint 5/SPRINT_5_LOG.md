@@ -1,7 +1,7 @@
 # Sprint 5 Log — Pilot Ứng dụng Có Kiểm soát
 
 **Thời gian:** Tuần 5 | **Định hướng:** dựng lát cắt sản phẩm nhỏ để kiểm chứng quy trình nghiệp vụ và khả năng tích hợp, không tuyên bố mô hình đã sẵn sàng tự động quyết định.
-**Trạng thái:** S5.1/S5.2 **Technical Implementation Draft Complete — Pending Review**; S5.3 **Technical Implementation Draft Complete — Pending Owner/QA Review**. Final targeted suite **149 passed, 0 failed**; manual Streamlit smoke test **5/5 PASS**; read-only event-log audit **10/10 PASS**. Chưa chạy pilot chính thức, inference thật hay S5.4.
+**Trạng thái:** S5.1/S5.2 **Technical Implementation Draft Complete — Pending Review**; S5.3 **Technical Implementation Draft Complete — Pending Owner/QA Review**; S5.4 **Technical Implementation Draft Complete — Pending Owner/QA Sign-off and Official Replay**. Final automated S5.2–S5.4 targeted suite **256 passed, 0 failed**. S5.3 smoke test/audit and two separate S5.4 synthetic smoke-test runs are documented below. Official replay, real inference, owner/QA approval, and thresholds remain pending.
 
 ---
 
@@ -56,8 +56,8 @@ Go/no-go được product owner và technical/data owner quyết định cùng n
 |---|---|---|---|
 | **S5.1** | Chốt use case và tiêu chí pilot | `[~]` Draft protocol đã soạn; PENDING OWNER APPROVAL | [`S5_1_PILOT_PROTOCOL.md`](./S5_1_PILOT_PROTOCOL.md): luồng synthetic offline, contract proposal, reviewer actions, hướng dẫn/feedback form, cohort/lịch/cap đề xuất, Go/No-Go và stop conditions. Chưa có owner approval hay pilot run. |
 | **S5.2** | Chốt data contract và tích hợp tối thiểu | **Technical Implementation Draft Complete — Pending Review**; real-artifact inference/pilot chưa làm | [`S5_2_DATA_CONTRACT.md`](./S5_2_DATA_CONTRACT.md), [`S5_2_WRAPPER.md`](./S5_2_WRAPPER.md), [`S5_2_RUNBOOK.md`](./S5_2_RUNBOOK.md), service/manifests/validator/wrapper và targeted tests. Chưa nghiệm thu pilot; owner/QA approval pending. |
-| **S5.3** | Hoàn thiện trải nghiệm review có người duyệt | `[ ]` Chưa làm | Bản Audit Explorer phục vụ một luồng review: kết quả, khoảng bất định nếu artifact hợp lệ, lý do/giới hạn, trạng thái dữ liệu, thao tác accept-for-review/escalate và ghi nhận override. Mọi màn hình thể hiện rõ đây không phải quyết định tự động. |
-| **S5.4** | Chạy pilot offline/shadow và đánh giá vận hành | `[ ]` Chưa làm | Replay có kiểm soát trên dữ liệu được phê duyệt hoặc synthetic; nhật ký phiên bản/config, thời gian xử lý, lỗi dữ liệu, tỷ lệ chuyển chuyên viên và phản hồi người dùng. Không gửi khuyến nghị vào quyết định thật; lập báo cáo go/no-go. |
+| **S5.3** | Hoàn thiện trải nghiệm review có người duyệt | **Technical Implementation Draft Complete — Pending Owner/QA Review**; final suite **63 passed** | Audit Explorer, reviewer action validation và reviewer event logging đã triển khai; UI/runbook và smoke-test evidence được ghi ở mục 2.8–2.12. Chưa phải pilot chính thức; inference disabled. |
+| **S5.4** | Controlled Offline Replay & Operational Evaluation | **Technical Implementation Draft Complete — Pending Owner/QA Sign-off and Official Replay**; final suite **107 passed** | Replay runner, observations/operator tracking, metrics aggregator, Go/No-Go report generator, Streamlit replay UI và [`S5_4_RUNBOOK.md`](./S5_4_RUNBOOK.md). Chỉ synthetic developer preview; không có model metrics hoặc quyết định Go/No-Go. |
 
 ### 2.1 S5.1 đã thực hiện
 
@@ -169,7 +169,7 @@ Kết quả: **86 passed, 0 failed**. Đây là kiểm thử contract/service v�
 - Trước idempotent success, reviewer event cũ phải qua kiểm tra schema đầy đủ, UUID/time, case/run/reviewer/source correlation, action/reason và provenance giống source. Log reader kiểm tra mọi path component qua trusted root, dùng `lstat` và `O_NOFOLLOW|O_NONBLOCK`, từ chối symlink/hardlink/non-regular (FIFO không làm process treo), JSONL partial/malformed, duplicate event IDs và metadata không hợp lệ. Chỉ event log Sprint 5 được đọc.
 - UI xác thực response logger gồm `recorded is True`, event ID UUID canonical và schema response chính xác. Nếu source check, append hoặc response lỗi: clear kết quả/output hiện tại, bật stop bền trong session, rerun an toàn một lần không submit lại, khóa Process case và review form; operator nhận thông báo allowlist, không thấy raw exception.
 - Regression tests mới: forged draft/override status, source status/time mismatch, malformed existing reviewer event/provenance, duplicate IDs, FIFO no-block, path links, logger response false/invalid ID/unknown field, UI output clear/stop persistence. Không xóa test cũ; `tests/test_s5_3_ui.py` không còn function trùng tên.
-- Lệnh cuối theo yêu cầu: `.venv312/bin/python -m pytest tests/test_s5_2_contract.py tests/test_s5_2_wrapper.py tests/test_s5_2_service.py tests/test_s5_3_ui.py tests/test_s5_3_review.py tests/test_s5_3_review_log.py -v` → **149 passed, 0 failed** (**86** S5.2 contract/wrapper/service + **22** UI + **19** review validator + **22** reviewer log). `git diff --check` sạch.
+- Lệnh cuối theo yêu cầu: `.venv312/bin/python -m pytest tests/test_s5_2_contract.py tests/test_s5_2_wrapper.py tests/test_s5_2_service.py tests/test_s5_3_ui.py tests/test_s5_3_review.py tests/test_s5_3_review_log.py -v` → **149 passed, 0 failed** — 86 S5.2 contract/wrapper/service + 22 S5.3 UI + 19 pure review + 22 reviewer event log. `git diff --check` sạch.
 - PreviewOnlyWrapper, synthetic-only, manifest pending và inference disabled được giữ. Không truy cập Test lockbox/dataset/master/Final Test/artifact thật, không chạy pilot, không triển khai S5.4, không commit/push. Owner/QA approval vẫn pending; logger concurrency chỉ hỗ trợ offline single-process.
 
 **Trạng thái hiện tại:** Technical implementation draft S5.1–S5.3 chờ owner/QA review; S5.4 chưa bắt đầu; không tuyên bố nghiệm thu pilot.
@@ -182,6 +182,45 @@ Kết quả: **86 passed, 0 failed**. Đây là kiểm thử contract/service v�
 - Runtime event log không được đưa vào Git. Chưa xác minh concurrency production hoặc inference với model thật. Owner/QA approval vẫn pending; S5.4 chưa thực hiện.
 
 **Bàn giao S5.3:** **Technical Implementation Draft Complete — Pending Owner/QA Review**. Kết quả smoke test/audit chỉ xác nhận luồng synthetic local và cấu trúc event, không phải pilot acceptance hay model performance evidence.
+
+### 2.13 S5.4 — Controlled Offline Replay & Operational Evaluation
+
+**Trạng thái:** **Technical Implementation Draft Complete — Pending Owner/QA Sign-off and Official Replay.** Phạm vi S5.4 mới chỉ chạy synthetic developer preview; owner/QA sign-off và official replay chưa thực hiện.
+
+**Deliverables:**
+
+- `scripts/phase5_pilot_replay.py`: bounded offline runner, run-isolated manifest/events/attempts/summary và fixed PreviewOnly adapter.
+- `scripts/phase5_replay_observations.py`: reviewer observation schema và independent `operator_observations.jsonl`, có tracking-complete confirmation cho từng attempted case.
+- `scripts/phase5_operational_metrics.py`: kiểm tra audit/correlation/provenance rồi tính operational availability/usefulness, với missing metrics là unavailable/not measured.
+- `scripts/phase5_gonogo_report.py`: report generator chỉ lấy validated metrics; mặc định `PENDING OWNER/QA DECISION`.
+- `app/phase5_replay_review_app.py`: Streamlit controlled replay UI cho synthetic fixtures, reviewer actions, observations, metrics và finalize report.
+- `docs/sprint 5/S5_4_RUNBOOK.md`: kiến trúc, luồng chạy, metric definitions, QA coordination, stop conditions và targeted tests.
+
+**Final automated targeted suite:** **256 passed, 0 failed**. Breakdown: S5.2 **86**; S5.3 **63**; S5.4 replay **30**; observations **34**; metrics **25**; report **8**; UI **10**. S5.4 tổng **107** test. Test dùng synthetic fixtures, temporary directories và mock clock; đây là regression evidence, không phải model-performance evidence hoặc QA sign-off.
+
+#### Smoke test trước independent intervention tracking fix
+
+Run `synthetic-run-d048fa57145b4817`: 3/3 cases completed, gồm 2 `research_output_unavailable`, 1 `invalid_input`; ghi nhận 2 reviewer actions (1 continue, 1 escalate). Completion rate **100%**, escalation rate **50%**, feedback response rate **50%**. Processing latency p50 **0.189084 ms**, p95 **1.974421 ms**; review-duration p50 **193573.275604 ms**, p95 **210437.073398 ms**. Intervention/override metrics **N/A**. Read-only audit **8/8 PASS**. Đây là một run riêng và số liệu không được gộp với run sau fix.
+
+Review smoke test này phát hiện invalid case không có independent operator-intervention tracking control, nên không thể xác nhận tracking coverage cho mọi attempted case. Khắc phục bằng schema/log operator riêng, không phụ thuộc reviewer event; cho phép tracking mọi case có case event hợp lệ, kể cả invalid input; cho phép nhiều intervention events/case và yêu cầu confirmation tường minh để đánh dấu tracking complete. Metrics chỉ cung cấp intervention count/rate chính thức khi mọi attempted case đã được track.
+
+#### Smoke test sau fix
+
+Run `synthetic-run-98a19f5761584abd`: 3/3 cases completed, tracking completeness **3/3**; có **1 simulated intervention** với reason `input_correction`, gắn với invalid case. Intervention rate **1/3 events/case**. Processing latency p50 **0.993 ms**, p95 **2.793 ms**. Reviewer metrics **N/A**; audit **7/7 PASS**. Intervention chỉ mô phỏng thao tác smoke test: không sửa payload và không đại diện cho pilot thực tế. Hai smoke-test run được giữ riêng, không gộp metrics.
+
+#### Kim Ngân QA fixture integration verification
+
+Đọc fixture JSON tại commit `cd8b17d` qua `git show`, xử lý trong memory và dùng temporary directories. Validator đạt **20/20 PASS**; service với PreviewOnly adapter được inject tường minh đạt **20/20 PASS**, bao gồm safe ID redaction, event correlation, expected statuses/error codes và privacy. Full 20-case batch bị preflight reject trước khi tạo output hoặc xử lý case; QA-04 (missing run ID), QA-11 (negative source) và QA-20 (invalid case ID) bị admission block đúng thiết kế. 17 admitted cases chạy trong replay cô lập: **3** `research_output_unavailable`, **14** `invalid_input`, **0** `processing_error`, completion **100%**, **0 inference calls**. Đây là technical QA verification, không phải QA sign-off, official replay hay pilot acceptance; UI QA matrix vẫn chưa nghiệm thu.
+
+#### Code review fixes và safety gates A–D
+
+- **A — replay runner:** kiểm chứng event correlation bằng event log thực, reject response/provenance/output bất thường và dừng sớm khi audit failure; harden toàn bộ path components, symlink/hardlink/non-regular-file checks, private permissions, fail-closed writes và counter invariants. Giữ canonical versions cùng PreviewOnly adapter; không đọc manifest/artifact để chạy model.
+- **B1 — observations:** review duration chỉ đo từ Start review timer đến reviewer confirmation; feedback/reason enums provisional, không tự tạo thời gian/feedback. Sau smoke-test phát hiện tracking thiếu cho invalid case, tách operator observations khỏi reviewer events, thêm per-case tracking confirmation và regression coverage cho legacy compatibility, duplicate/correlation/path/finalize failures.
+- **B2 — metrics:** chuẩn hóa intervention count thành số event và rate thành events/attempted case, chỉ available khi tracking đầy đủ; thêm observed count riêng khi tracking thiếu. Kiểm tra completion không diễn giải thành acceptance/model success; percentiles dùng linear interpolation `(n-1)*q`; malformed/inconsistent audit fail closed, denominator thiếu/0 là N/A.
+- **C — report:** chỉ render allowlisted, validated metrics; partial run và unavailable values được nêu rõ; không đặt threshold, không quyết định Go/No-Go, model performance metrics luôn not measured khi inference disabled.
+- **D1 — UI:** replay chỉ chạy theo explicit action, run isolation, stop flag bền qua rerun, reviewer/operator logging có xác nhận, không double-submit hoặc append sau finalize; invalid case khóa reviewer action nhưng vẫn hỗ trợ operator tracking. Không upload dữ liệu hoặc nhận arbitrary paths.
+
+**Giới hạn/pending:** official replay và QA UI matrix chưa nghiệm thu; owner/QA approval, thresholds, retention policy, privacy/security checklist và cohort vẫn pending. Windows writer compatibility chưa xác minh. Reviewer duration là timed interval từ lúc bấm Start review đến confirmation, không phải total review time hoặc thước đo năng suất. Go/No-Go vẫn **PENDING OWNER/QA DECISION**; model metrics not measured, inference disabled. Runtime logs không đưa vào Git.
 
 ### 2.4 Phân công chi tiết (2 thành viên: Kim Ngân & Ái Mỹ)
 
