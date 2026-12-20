@@ -6,6 +6,8 @@ import pyarrow.parquet as pq
 import pytest
 import yaml
 
+from scripts.pretest_parquet import read_parquet_without_split
+
 ROOT = Path(__file__).resolve().parent.parent
 CONFIG_PATH = ROOT / "configs" / "config.yaml"
 ETL_SCRIPT_PATH = ROOT / "scripts" / "phase1_gate1_etl.py"
@@ -88,20 +90,25 @@ def test_parquet_schema_and_splits(cfg, allowed_features, forbidden_set):
     raw_post_leaked = cols & set(cfg["forbidden_columns"]["post_event_raw"])
     assert not raw_post_leaked, f"Parquet chứa cột hậu sự cố bị cấm: {raw_post_leaked}"
 
-    # Chỉ đọc cột split_4way để kiểm tra số dòng từng tập
-    split_counts = (
-        pd.read_parquet(PARQUET_PATH, columns=["split_4way"])["split_4way"]
-        .value_counts()
-        .to_dict()
+    # Validate configured totals from footer metadata without reading Test rows.
+    parquet = pq.ParquetFile(PARQUET_PATH)
+    expected_total = sum(
+        split.get("expected_rows", 0)
+        for split in cfg["temporal_split"].values()
+        if isinstance(split, dict)
     )
-    for split_name in ["train", "validation", "calibration", "test"]:
+    assert parquet.metadata.num_rows == expected_total
+    split_counts = read_parquet_without_split(
+        PARQUET_PATH, columns=["split_4way"]
+    )["split_4way"].value_counts().to_dict()
+    for split_name in ["train", "validation"]:
         expected = cfg["temporal_split"][split_name]["expected_rows"]
-        actual = split_counts.get(split_name, 0)
-        assert actual == expected, f"Tập {split_name}: kỳ vọng {expected} dòng, thực tế {actual} dòng!"
+        assert split_counts.get(split_name, 0) == expected
+    assert "test" not in split_counts
 
 
 def test_eda_restricts_to_train_and_validation():
-    """4. Kiểm tra phase1_eda.py chỉ phân tích train và validation, không đọc calibration/test."""
+    """4. Kiểm tra phase1_eda.py chỉ phân tích train và validation."""
     tree = ast.parse(EDA_SCRIPT_PATH.read_text(encoding="utf-8"))
     prep_fn = next(
         node for node in tree.body

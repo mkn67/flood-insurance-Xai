@@ -75,7 +75,9 @@ def test_county_cluster_bootstrap_reproducible_and_valid_ci():
 def test_no_test_split_in_s3_2_script():
     assert "test" not in ALLOWED_SPLITS
     src = Path("scripts/phase3_conformal_adaptive.py").read_text(encoding="utf-8")
+    assert "resolve_pretest_parquet" in src
     assert '["validation", "calibration"]' in src
+    assert "batch_errs_by_tier" in src
 
 
 def test_adaptive_fallback_uses_only_past_and_tier_specific_quantiles():

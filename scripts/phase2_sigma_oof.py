@@ -14,6 +14,7 @@ import pandas as pd
 import yaml
 
 from scripts.phase2_models import S23Preprocessor, _sql_literal, resolve_project_root, s2_3_feature_names
+from scripts.pretest_parquet import resolve_pretest_parquet
 
 FLOOR_LOG = 1e-4
 HOLDOUT_YEARS = (2016, 2017, 2018, 2019)
@@ -104,7 +105,7 @@ def sigma_diagnostics(validation: pd.DataFrame) -> pd.DataFrame:
 def run_s2_5(project_root: Path | None = None) -> dict:
     root = resolve_project_root(project_root)
     cfg = yaml.safe_load((root / "configs/config.yaml").read_text(encoding="utf-8"))
-    master = root / cfg["paths"]["master_parquet"]
+    master = resolve_pretest_parquet(root, cfg)
     features = s2_3_feature_names(cfg, "M2")
     base = root / "output/phase2_models"
     paths = {"oof": base / "predictions/s2_5_m2_oof_train.parquet",
@@ -148,7 +149,8 @@ def run_s2_5(project_root: Path | None = None) -> dict:
         raise ValueError("Invalid validation sigma")
     diag = sigma_diagnostics(result)
     digest = hashlib.sha256(master.read_bytes()).hexdigest().upper()
-    metadata = {"task": "S2.5", "master_sha256": digest, "seed": seed,
+    metadata = {"task": "S2.5", "source_parquet": master.relative_to(root).as_posix(),
+                "pretest_sha256": digest, "master_sha256": digest, "seed": seed,
                 "features": list(features), "folds": [{"train_start": 2015, "train_end": y - 1,
                                                         "holdout_year": y} for y in HOLDOUT_YEARS],
                 "year_2015_oof": False, "point_model": "frozen M2 configuration, refit in each fold",

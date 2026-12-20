@@ -14,6 +14,7 @@ import pandas as pd
 import yaml
 
 from scripts.phase2_models import S23Preprocessor, _sql_literal, resolve_project_root, s2_3_feature_names, s2_3_to_usd
+from scripts.pretest_parquet import resolve_pretest_parquet
 
 BRANCHES = ("icc", "dr")
 MODELS = ("M1", "M2")
@@ -140,7 +141,7 @@ def summarize_sensitivity(predictions: pd.DataFrame, branch: str, model: str) ->
 def run_s2_3_sensitivity(project_root: Path | None = None) -> dict:
     root = resolve_project_root(project_root)
     config = yaml.safe_load((root / "configs/config.yaml").read_text(encoding="utf-8"))
-    master = root / config["paths"]["master_parquet"]
+    master = resolve_pretest_parquet(root, config)
     output = root / "output/phase2_models/sensitivity"
     paths = [output / "models" / f"{branch}_{model.lower()}.joblib" for branch in BRANCHES for model in MODELS]
     paths += [output / "predictions" / f"{branch}_{model.lower()}_validation.parquet" for branch in BRANCHES for model in MODELS]
@@ -160,7 +161,9 @@ def run_s2_3_sensitivity(project_root: Path | None = None) -> dict:
             result[f"{branch}_{model.lower()}"] = (bundle, predictions, counts)
             records.extend(summarize_sensitivity(predictions, branch, model))
     summary = pd.DataFrame(records)
-    metadata = {"master_sha256": hashlib.sha256(master.read_bytes()).hexdigest().upper(),
+    metadata = {"source_parquet": master.relative_to(root).as_posix(),
+                "pretest_sha256": hashlib.sha256(master.read_bytes()).hexdigest().upper(),
+                "master_sha256": hashlib.sha256(master.read_bytes()).hexdigest().upper(),
                 "seed": 42, "features": {m: list(s2_3_feature_names(config, m)) for m in MODELS},
                 "candidates_num_leaves": list(LEAVES), "early_stopping_rounds": 30,
                 "objective": "regression", "calibration_accessed": False, "test_accessed": False,

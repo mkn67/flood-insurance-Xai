@@ -2,6 +2,8 @@ from pathlib import Path
 import pandas as pd
 import yaml
 
+from scripts.pretest_parquet import read_parquet_without_split
+
 ROOT = Path(__file__).resolve().parent.parent
 SVI_CFG_PATH = ROOT / "configs" / "svi_release.yaml"
 PARQUET_PATH = ROOT / "output" / "data" / "flood_master_clean.parquet"
@@ -20,7 +22,7 @@ def test_svi_release_schedule_and_zero_lookahead():
         assert rel < eff, f"SVI {yr}: atsdr_release_date ({rel}) phải nhỏ hơn effective_from ({eff})!"
         release_dates[int(yr)] = rel
 
-    df = pd.read_parquet(
+    df = read_parquet_without_split(
         PARQUET_PATH,
         columns=["loss_date", "state", "svi_vintage", "flag_svi_matched"],
     )

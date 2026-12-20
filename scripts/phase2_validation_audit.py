@@ -14,6 +14,7 @@ import filecmp
 from scipy.stats import rankdata
 
 from scripts.phase2_models import resolve_project_root, _sql_literal
+from scripts.pretest_parquet import resolve_pretest_parquet
 
 SER_RELATIVE_ERROR_THRESHOLD = 0.50
 
@@ -146,7 +147,7 @@ def run_s2_4(project_root: Path | None = None, *, replace_existing: bool = False
     if constants["q90_train"]["target"] != config["targets"]["primary_usd"] or constants["fit_split"] != "train":
         raise ValueError("S2.1 Q90 provenance differs")
     predictions = {model: pd.read_parquet(path) for model, path in paths.items()}
-    master = root / config["paths"]["master_parquet"]
+    master = resolve_pretest_parquet(root, config)
     with duckdb.connect() as con:
         metadata = con.execute(
             f'SELECT id, CAST(county_fips AS VARCHAR) AS county_fips, yearOfLoss, eval_flood_event, '
@@ -193,10 +194,11 @@ def run_s2_4_cliffs(project_root: Path | None = None) -> Path:
         raise FileExistsError(target)
     paths = {model: base / "predictions" / f"{model.lower()}_validation.parquet" for model in ("M0", "M1", "M2")}
     predictions = {model: pd.read_parquet(path) for model, path in paths.items()}
+    master = resolve_pretest_parquet(root, config)
     with duckdb.connect() as con:
         metadata = con.execute(
             f'SELECT id, CAST(county_fips AS VARCHAR) AS county_fips, yearOfLoss, eval_flood_event, '
-            f'core_net_loss_real_2020 FROM read_parquet({_sql_literal((root / config["paths"]["master_parquet"]).as_posix())}) '
+            f'core_net_loss_real_2020 FROM read_parquet({_sql_literal(master.as_posix())}) '
             "WHERE split_4way = 'validation' ORDER BY id"
         ).fetchdf()
     tier = pd.read_parquet(base / "tables/county_tier_train.parquet")

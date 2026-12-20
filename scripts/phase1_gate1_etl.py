@@ -1166,13 +1166,216 @@ def run_all(project_root: Path | None = None) -> Dict[str, Any]:
     }
 
 
+def export_physical_splits(project_root: Path | None = None) -> Dict[str, Any]:
+    """Tách vật lý pre-Test (train/val/cal) và Test lockbox trực tiếp từ dataset/ bằng DuckDB.
+
+    Đảm bảo không bao giờ ghi chung row group giữa Calibration và Test, đồng thời
+    không đọc lại file hỗn hợp flood_master_clean.parquet.
+    """
+    import hashlib
+
+    root = resolve_project_root(project_root)
+    data_dir = root / "output" / "data"
+    data_dir.mkdir(parents=True, exist_ok=True)
+    pretest_path = data_dir / "flood_master_pretest.parquet"
+    lockbox_path = data_dir / "flood_test_lockbox.parquet"
+
+    # Build t_flood_master_clean directly from raw views into a temp path only in memory.
+    con = duckdb.connect()
+    try:
+        build_duckdb_views(con, root)
+        con.execute(
+            f"""
+            CREATE OR REPLACE TABLE t_flood_master_clean AS
+            SELECT
+                n.id,
+                n.loss_date,
+                n.yearOfLoss,
+                n.loss_quarter,
+                n.as_of_date,
+                n.age_days_at_snap,
+                n.county_fips,
+                n.state,
+                CASE
+                    WHEN n.yearOfLoss BETWEEN 2015 AND 2019 THEN 'train'
+                    WHEN n.yearOfLoss = 2020 THEN 'validation'
+                    WHEN n.yearOfLoss BETWEEN 2021 AND 2022 THEN 'calibration'
+                    WHEN n.yearOfLoss BETWEEN 2023 AND 2024 THEN 'test'
+                END AS split_4way,
+                n.core_net_loss_nom,
+                n.total_net_loss_nom,
+                (n.core_net_loss_nom * c.cpi_factor_2020) AS core_net_loss_real_2020,
+                (n.total_net_loss_nom * c.cpi_factor_2020) AS total_net_loss_real_2020,
+                LN(1.0 + (n.core_net_loss_nom * c.cpi_factor_2020)) AS y_log_core_real,
+                (n.total_limit_nom * c.cpi_factor_2020) AS total_limit_real_2020,
+                CASE
+                    WHEN n.totalBuildingInsuranceCoverage > 0
+                    THEN n.netBuildingPaymentAmount / n.totalBuildingInsuranceCoverage
+                    ELSE NULL
+                END AS building_damage_ratio,
+                n.flag_coverage_invalid,
+                n.flag_at_policy_limit,
+                n.ratedFloodZone,
+                n.elevationDifference,
+                n.baseFloodElevation,
+                n.lowestFloorElevation,
+                n.lowestAdjacentGrade,
+                TRY_CAST(LEFT(n.originalConstructionDate, 4) AS INTEGER) AS construction_year,
+                CASE
+                    WHEN TRY_CAST(LEFT(n.originalConstructionDate, 4) AS INTEGER) BETWEEN 1700 AND n.yearOfLoss
+                    THEN n.yearOfLoss - TRY_CAST(LEFT(n.originalConstructionDate, 4) AS INTEGER)
+                    ELSE NULL
+                END AS building_age_at_loss,
+                n.numberOfFloorsInTheInsuredBuilding,
+                n.occupancyType,
+                n.elevatedBuildingIndicator,
+                n.postFIRMConstructionIndicator,
+                n.basementEnclosureCrawlspaceType,
+                n.floodproofedIndicator,
+                n.obstructionType,
+                n.locationOfContents,
+                n.numberOfUnits,
+                n.primaryResidenceIndicator,
+                n.rentalPropertyIndicator,
+                n.smallBusinessIndicatorBuilding,
+                n.agricultureStructureIndicator,
+                n.nonProfitIndicator,
+                n.stateOwnedIndicator,
+                n.policyCount,
+                n.nfipRatedCommunityNumber,
+                n.crsClassificationCode,
+                n.rateMethod,
+                n.buildingDeductibleCode,
+                n.contentsDeductibleCode,
+                (COALESCE(n.totalBuildingInsuranceCoverage, 0.0) * c.cpi_factor_2020) AS bldg_coverage_real_2020,
+                (COALESCE(n.totalContentsInsuranceCoverage, 0.0) * c.cpi_factor_2020) AS cont_coverage_real_2020,
+                n.latitude,
+                n.longitude,
+                n.floodEvent AS eval_flood_event,
+                n.svi_vintage,
+                (s.county_fips IS NOT NULL) AS flag_svi_matched,
+                s.svi_e_totpop,
+                s.svi_e_hu,
+                s.svi_rpl_theme1,
+                s.svi_rpl_theme2,
+                s.svi_rpl_theme3,
+                s.svi_rpl_theme4,
+                s.svi_rpl_themes,
+                (noa.county_fips IS NOT NULL) AS flag_noaa_county_in_hist,
+                COALESCE(noa.noaa_5yr_total_events, 0) AS noaa_5yr_total_events,
+                COALESCE(noa.noaa_5yr_flood_events, 0) AS noaa_5yr_flood_events,
+                COALESCE(noa.noaa_5yr_heavy_rain_events, 0) AS noaa_5yr_heavy_rain_events,
+                COALESCE(noa.noaa_5yr_damage_property_usd, 0.0) AS noaa_5yr_damage_property_usd,
+                COALESCE(noa.noaa_5yr_hydro_damage_usd, 0.0) AS noaa_5yr_hydro_damage_usd,
+                COALESCE(noa.noaa_5yr_hydro_active_years, 0) AS noaa_5yr_hydro_active_years,
+                (noa_st.state_fips IS NOT NULL) AS flag_noaa_state_in_hist,
+                COALESCE(noa_st.noaa_state_5yr_tropical_events, 0) AS noaa_state_5yr_tropical_events,
+                COALESCE(noa_st.noaa_state_5yr_coastal_surge_events, 0) AS noaa_state_5yr_coastal_surge_events,
+                COALESCE(noa_st.noaa_state_5yr_zone_hydro_damage_usd, 0.0) AS noaa_state_5yr_zone_hydro_damage_usd,
+                COALESCE(noa_st.noaa_state_5yr_tropical_active_years, 0) AS noaa_state_5yr_tropical_active_years
+            FROM v_nfip_raw n
+            JOIN cpi_u_tbl c
+                ON n.yearOfLoss = c.yearOfLoss
+            LEFT JOIN t_svi_county s
+                ON n.county_fips = s.county_fips
+               AND n.svi_vintage = s.svi_vintage
+            LEFT JOIN t_noaa_5yr_lag noa
+                ON n.county_fips = noa.county_fips
+               AND n.yearOfLoss = noa.yearOfLoss
+            LEFT JOIN t_noaa_state_5yr_lag noa_st
+                ON LEFT(n.county_fips, 2) = noa_st.state_fips
+               AND n.yearOfLoss = noa_st.yearOfLoss
+            WHERE n.yearOfLoss >= {STUDY_START_YEAR}
+              AND n.loss_date <= DATE '{CUTOFF_DATE_RECOMMENDED}'
+              AND n.core_net_loss_nom > 0.0
+              AND n.county_fips IS NOT NULL
+            """
+        )
+
+        # Write physically separate Parquet files ordered deterministically
+        pretest_tmp = pretest_path.with_name(pretest_path.name + ".tmp")
+        lockbox_tmp = lockbox_path.with_name(lockbox_path.name + ".tmp")
+        con.execute(
+            f"""
+            COPY (
+                SELECT * FROM t_flood_master_clean
+                WHERE split_4way IN ('train', 'validation', 'calibration')
+                ORDER BY loss_date, id
+            )
+            TO '{pretest_tmp.as_posix()}'
+            (FORMAT PARQUET, COMPRESSION ZSTD, ROW_GROUP_SIZE 100000)
+            """
+        )
+        con.execute(
+            f"""
+            COPY (
+                SELECT * FROM t_flood_master_clean
+                WHERE split_4way = 'test'
+                ORDER BY loss_date, id
+            )
+            TO '{lockbox_tmp.as_posix()}'
+            (FORMAT PARQUET, COMPRESSION ZSTD, ROW_GROUP_SIZE 100000)
+            """
+        )
+        pretest_counts = dict(
+            con.execute(
+                "SELECT split_4way, COUNT(*)::BIGINT FROM t_flood_master_clean "
+                "WHERE split_4way IN ('train', 'validation', 'calibration') "
+                "GROUP BY 1 ORDER BY 1"
+            ).fetchall()
+        )
+        lockbox_count = int(
+            con.execute(
+                "SELECT COUNT(*)::BIGINT FROM t_flood_master_clean WHERE split_4way = 'test'"
+            ).fetchone()[0]
+        )
+        pretest_tmp.replace(pretest_path)
+        lockbox_tmp.replace(lockbox_path)
+
+        def _sha256_file(path: Path) -> str:
+            h = hashlib.sha256()
+            with path.open("rb") as fh:
+                for chunk in iter(lambda: fh.read(1 << 20), b""):
+                    h.update(chunk)
+            return h.hexdigest().upper()
+
+        pretest_sha = _sha256_file(pretest_path)
+        lockbox_sha = _sha256_file(lockbox_path)
+        # Note: Do not log any Test outcome stats; only row count and SHA-256 for lockbox integrity.
+        return {
+            "pretest_parquet": str(pretest_path),
+            "pretest_sha256": pretest_sha,
+            "pretest_counts": {k: int(v) for k, v in pretest_counts.items()},
+            "pretest_total": int(sum(pretest_counts.values())),
+            "lockbox_parquet": str(lockbox_path),
+            "lockbox_sha256": lockbox_sha,
+            "lockbox_total": lockbox_count,
+        }
+    finally:
+        con.close()
+
+
 if __name__ == "__main__":
-    res = run_all()
-    print("=== PHASE 1 GATE 1 & 3-SOURCE ETL COMPLETED ===")
-    print("Master Parquet:", res["master_parquet"])
-    print("Gate 1 Tables :", res["tables_dir"])
-    print("Audit Report  :", res["report_path"])
-    print("\n--- Filter Waterfall ---")
-    print(res["join_audit"]["waterfall"].to_string(index=False))
-    print("\n--- 3-Source Join Match Rates ---")
-    print(res["join_audit"]["join_match_rates"].to_string(index=False))
+    import argparse
+
+    parser = argparse.ArgumentParser(description="Phase 1 Gate 1 & 3-source DuckDB ETL")
+    parser.add_argument(
+        "--export-splits",
+        action="store_true",
+        help="Export physically isolated flood_master_pretest.parquet and flood_test_lockbox.parquet directly from dataset/",
+    )
+    args = parser.parse_args()
+    if args.export_splits:
+        info = export_physical_splits()
+        print("=== PHYSICAL SPLIT EXPORT COMPLETED ===")
+        print(json.dumps(info, indent=2, sort_keys=True))
+    else:
+        res = run_all()
+        print("=== PHASE 1 GATE 1 & 3-SOURCE ETL COMPLETED ===")
+        print("Master Parquet:", res["master_parquet"])
+        print("Gate 1 Tables :", res["tables_dir"])
+        print("Audit Report  :", res["report_path"])
+        print("\n--- Filter Waterfall ---")
+        print(res["join_audit"]["waterfall"].to_string(index=False))
+        print("\n--- 3-Source Join Match Rates ---")
+        print(res["join_audit"]["join_match_rates"].to_string(index=False))

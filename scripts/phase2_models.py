@@ -4,6 +4,7 @@
 from __future__ import annotations
 
 import argparse
+import hashlib
 import json
 from pathlib import Path
 from typing import Any
@@ -17,6 +18,8 @@ import statsmodels.api as sm
 import lightgbm as lgb
 import joblib
 from scipy.linalg import qr
+
+from scripts.pretest_parquet import resolve_pretest_parquet
 
 SERIOUS_QUANTILE = 0.90
 SPLITS_FOR_SPRINT_2 = ("train", "validation", "calibration")
@@ -104,6 +107,14 @@ def s2_3_to_usd(pred_log: np.ndarray, smear: float = 1.0) -> np.ndarray:
     return np.maximum(np.exp(np.asarray(pred_log, dtype=float)) * smear - 1.0, 0.0)
 
 
+def _sha256_file(path: Path) -> str:
+    digest = hashlib.sha256()
+    with path.open("rb") as fh:
+        for block in iter(lambda: fh.read(1 << 20), b""):
+            digest.update(block)
+    return digest.hexdigest().upper()
+
+
 def _s2_3_train(rows: pd.DataFrame, config: dict[str, Any], model: str,
                 candidates: tuple[int, ...] = (15, 31)) -> tuple[dict[str, Any], dict[str, Any]]:
     features = s2_3_feature_names(config, model)
@@ -175,12 +186,10 @@ def predict_s2_3_bundle(bundle: dict[str, Any], rows: pd.DataFrame) -> np.ndarra
     return s2_3_to_usd(pred, bundle["smearing_factor"])
 
 
-def run_s2_3(project_root: Path | None = None) -> dict[str, Any]:
+def run_s2_3(project_root: Path | None = None, *, replace_existing: bool = False) -> dict[str, Any]:
     root = resolve_project_root(project_root)
     config = yaml.safe_load((root / "configs/config.yaml").read_text(encoding="utf-8"))
-    master = root / config["paths"]["master_parquet"]
-    if not master.is_file():
-        raise FileNotFoundError(master)
+    master = resolve_pretest_parquet(root, config)
     output = root / "output/phase2_models"
     planned = [output / kind / f"{model.lower()}_{split}.parquet"
                for kind, split in (("predictions", "validation"), ("predictions", "calibration"))
@@ -188,7 +197,7 @@ def run_s2_3(project_root: Path | None = None) -> dict[str, Any]:
     planned += [output / "models" / f"{model.lower()}_bundle.joblib" for model in ("M1", "M2")]
     planned += [output / "models" / "s2_3_run_config.json"]
     existing = [str(path) for path in planned if path.exists()]
-    if existing:
+    if existing and not replace_existing:
         raise FileExistsError(f"S2.3 outputs already exist: {existing}")
     results = {}
     for model in ("M1", "M2"):
@@ -202,6 +211,8 @@ def run_s2_3(project_root: Path | None = None) -> dict[str, Any]:
     for kind in ("models", "predictions"):
         (output / kind).mkdir(parents=True, exist_ok=True)
     report = {"seed": 42, "source": str(master.relative_to(root)),
+              "pretest_sha256": _sha256_file(master),
+              "test_accessed": False,
               "validation_selection": "minimum WAPE over leaves and train-derived smearing choice",
               "models": {}}
     for model, (bundle, predictions) in results.items():
@@ -264,9 +275,7 @@ def run_s2_1(project_root: Path | None = None) -> dict[str, Any]:
     with config_path.open("r", encoding="utf-8") as handle:
         config = yaml.safe_load(handle)
 
-    master_path = root / config["paths"]["master_parquet"]
-    if not master_path.is_file():
-        raise FileNotFoundError(f"Missing Sprint 1 SSOT parquet: {master_path}")
+    master_path = resolve_pretest_parquet(root, config)
 
     tables_dir = root / "output" / "phase2_models" / "tables"
     tables_dir.mkdir(parents=True, exist_ok=True)
@@ -427,7 +436,8 @@ def run_s2_1(project_root: Path | None = None) -> dict[str, Any]:
         ).fetchall()
         constants = {
             "task": "S2.1",
-            "source_parquet": config["paths"]["master_parquet"],
+            "source_parquet": master_path.relative_to(root).as_posix(),
+            "pretest_sha256": _sha256_file(master_path),
             "fit_split": "train",
             "test_lockbox_accessed": False,
             "split_index_includes": list(SPLITS_FOR_SPRINT_2),
@@ -531,9 +541,7 @@ def run_s2_2(project_root: Path | None = None) -> dict[str, Any]:
     config = yaml.safe_load(
         (root / "configs/config.yaml").read_text(encoding="utf-8")
     )
-    master = root / config["paths"]["master_parquet"]
-    if not master.is_file():
-        raise FileNotFoundError(f"Missing clean Parquet: {master}")
+    master = resolve_pretest_parquet(root, config)
 
     target = config["targets"]["primary_usd"]
     numeric = (
@@ -665,7 +673,8 @@ def run_s2_2(project_root: Path | None = None) -> dict[str, Any]:
     coefficients.to_csv(paths["coefficients"], index=False)
     metadata = {
         "task": "S2.2",
-        "source_parquet": config["paths"]["master_parquet"],
+        "source_parquet": master.relative_to(root).as_posix(),
+        "pretest_sha256": _sha256_file(master),
         "target": target,
         "fit_split": "train",
         "prediction_splits": ["validation", "calibration"],

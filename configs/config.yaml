@@ -14,6 +14,8 @@ project:
 
 paths:
   master_parquet: "output/data/flood_master_clean.parquet"
+  pretest_parquet: "output/data/flood_master_pretest.parquet"
+  test_lockbox_parquet: "output/data/flood_test_lockbox.parquet"
   etl_script: "scripts/phase1_gate1_etl.py"
   svi_release_config: "configs/svi_release.yaml"
 

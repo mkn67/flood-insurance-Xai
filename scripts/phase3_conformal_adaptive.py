@@ -9,6 +9,7 @@ from typing import Any
 import numpy as np
 import pandas as pd
 
+from scripts.pretest_parquet import resolve_pretest_parquet
 from scripts.phase3_conformal_static import (
     ALLOWED_SPLITS,
     M2_CAL_PATH,
@@ -16,6 +17,7 @@ from scripts.phase3_conformal_static import (
     MASTER_PATH,
     OUT_PREDS_DIR,
     OUT_TABLES_DIR,
+    REPO_ROOT,
     TIER_PATH,
     TIERS,
     _predict_sigma_log,
@@ -112,17 +114,21 @@ def run_delayed_v3_v4(
     matured_ptr = 0
 
     # A claim is predicted before any feedback becoming mature on its loss date is consumed.
-    # Sorting by date ensures all queued updates are historical and deterministic.
+    # Update ACI alpha_t once per (date, tier) batch using mean miscoverage so large storm days
+    # do not trigger runaway per-claim updates slamming alpha_t into clipping bounds.
     unique_dates, starts, counts = np.unique(loss_dates, return_index=True, return_counts=True)
     for t, start, count in zip(unique_dates, starts, counts):
+        batch_errs_by_tier: dict[str, list[float]] = {tier: [] for tier in TIERS}
         while matured_ptr < start and matured_dates[matured_ptr] <= t:
             j = matured_ptr
             tier_j = tiers[j] if tiers[j] in TIERS else "Sparse"
-            err = float(not feedback_covered[j])
-            alpha_by_tier[tier_j] = update_aci_alpha(
-                alpha_by_tier[tier_j], err, alpha=alpha, gamma=gamma
-            )
+            batch_errs_by_tier[tier_j].append(float(not feedback_covered[j]))
             matured_ptr += 1
+        for tier_j, errs in batch_errs_by_tier.items():
+            if errs:
+                alpha_by_tier[tier_j] = update_aci_alpha(
+                    alpha_by_tier[tier_j], float(np.mean(errs)), alpha=alpha, gamma=gamma
+                )
 
         end = start + count
         history = np.arange(matured_ptr, dtype=int)
@@ -249,8 +255,9 @@ def run_s3_2(n_boot: int = DEFAULT_BOOTSTRAP_B) -> dict[str, Any]:
     n_min_stratum = int(cfg["project"]["n_min_stratum"])
     maturity_days = int(cfg["project"]["maturity_days"])
 
+    pretest_path = resolve_pretest_parquet(REPO_ROOT, cfg)
     master_all = pd.read_parquet(
-        MASTER_PATH, filters=[("split_4way", "in", ["train", "validation", "calibration"])]
+        pretest_path, filters=[("split_4way", "in", ["train", "validation", "calibration"])]
     )
     master = master_all[master_all["split_4way"].isin(["validation", "calibration"])].copy()
 

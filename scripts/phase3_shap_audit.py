@@ -13,7 +13,8 @@ from sklearn.model_selection import GroupKFold
 
 ROOT = Path(__file__).resolve().parents[1]
 SHAP_PATH = ROOT / "output/phase3_conformal_shap/predictions/s3_3_shap_validation_by_claim.parquet"
-CONFORMAL_PATH = ROOT / "output/phase3_conformal_shap/predictions/s3_1_conformal_intervals.parquet"
+CONFORMAL_CQR_PATH = ROOT / "output/phase3_conformal_shap/predictions/fold2_dev_2020_cqr_intervals.parquet"
+M2_VAL_PATH = ROOT / "output/phase2_models/predictions/m2_validation.parquet"
 Q90_PATH = ROOT / "output/phase2_models/tables/s2_1_fit_constants.json"
 OUT = ROOT / "output/phase3_conformal_shap"
 COVERAGE_GRID = np.array([0.60, 0.65, 0.70, 0.75, 0.80, 0.85])
@@ -38,13 +39,13 @@ def _risk_at_coverage(df: pd.DataFrame, score: np.ndarray, coverage: float,
     order = np.lexsort((df.id.astype(str).to_numpy(), score))
     accepted = df.iloc[order[:n_keep]]
     y_usd = accepted.core_net_loss_real_2020.to_numpy()
-    pred_usd = accepted.pred_usd_ensemble_mean.to_numpy()
+    pred_col = "pred_m2_usd_2020" if "pred_m2_usd_2020" in df.columns else "pred_usd_ensemble_mean"
+    pred_usd = accepted[pred_col].to_numpy()
     abs_usd_err = np.abs(y_usd - pred_usd)
-    y_log = accepted.y_log_core_real.to_numpy()
     serious = y_usd >= serious_threshold
     serious_all = df.core_net_loss_real_2020.to_numpy() >= serious_threshold
     all_serious_error = np.abs(df.core_net_loss_real_2020.to_numpy()[serious_all]
-                               - df.pred_usd_ensemble_mean.to_numpy()[serious_all]).sum()
+                               - df[pred_col].to_numpy()[serious_all]).sum()
     accepted_serious_error = abs_usd_err[serious].sum()
     return {
         "automation": float(n_keep / len(df)),
@@ -67,33 +68,35 @@ def _partial_aurc(df: pd.DataFrame, score: np.ndarray, serious_threshold: float)
     }
 
 
-def _rank_score(series: pd.Series) -> np.ndarray:
-    return (rankdata(series.to_numpy(dtype=float), method="average") - 1) / max(len(series) - 1, 1)
+def _rank_score(values: np.ndarray | pd.Series) -> np.ndarray:
+    arr = np.asarray(values, dtype=float)
+    return (rankdata(arr, method="average") - 1.0) / max(len(arr) - 1, 1)
 
 
 def _county_bootstrap(df: pd.DataFrame, weight: float, n_boot: int = 500, seed: int = 42) -> dict[str, float]:
     """Paired county-cluster bootstrap for partial-association and pAURC contrasts."""
-    county_groups = [part.index.to_numpy() for _, part in df.groupby("county_fips", sort=True)]
+    work = df.reset_index(drop=True)
+    county_groups = [part.index.to_numpy() for _, part in work.groupby("county_fips", sort=True)]
     rng = np.random.default_rng(seed)
-    shap_rho, ensemble_rho, wape_diff, ser_diff = [], [], [], []
-    width_score = _rank_score(df.width_usd_uncapped)
-    shap_score = _rank_score(df.shap_model_local_cosine_instability)
+    shap_rho, ensemble_rho, wape_diff, ser_diff, sse_diff = [], [], [], [], []
     q90 = float(json.loads(Q90_PATH.read_text(encoding="utf-8"))["q90_train"]["value"])
     for _ in range(n_boot):
         selected = rng.integers(0, len(county_groups), size=len(county_groups))
         indices = np.concatenate([county_groups[i] for i in selected])
-        sample = df.loc[indices].reset_index(drop=True)
+        sample = work.iloc[indices].reset_index(drop=True)
         nuisance = sample[["pred_log_ensemble_mean", "county_tier"]]
         shap_rho.append(_partial_spearman(sample.log_absolute_error.to_numpy(),
                                            sample.shap_model_local_cosine_instability.to_numpy(), nuisance))
         ensemble_rho.append(_partial_spearman(sample.log_absolute_error.to_numpy(),
                                                sample.ensemble_prediction_variance.to_numpy(), nuisance))
-        local_width = width_score[indices]
-        local_shap = shap_score[indices]
+        # Compute rank transforms inside the bootstrap resample to avoid leakage.
+        local_width = _rank_score(sample.width_usd_uncapped)
+        local_shap = _rank_score(sample.shap_model_local_cosine_instability)
         base = _partial_aurc(sample, local_width, q90)
         plus = _partial_aurc(sample, local_width + weight * local_shap, q90)
         wape_diff.append(plus["pAURC_WAPE"] - base["pAURC_WAPE"])
         ser_diff.append(plus["pAURC_SER"] - base["pAURC_SER"])
+        sse_diff.append(plus["pAURC_SeriousShareError"] - base["pAURC_SeriousShareError"])
     rho_diff = np.asarray(shap_rho) - np.asarray(ensemble_rho)
     return {
         "n_boot": n_boot,
@@ -103,20 +106,26 @@ def _county_bootstrap(df: pd.DataFrame, weight: float, n_boot: int = 500, seed: 
         "pAURC_WAPE_shap_minus_width_ci_high": float(np.nanpercentile(wape_diff, 97.5)),
         "pAURC_SER_shap_minus_width_ci_low": float(np.nanpercentile(ser_diff, 2.5)),
         "pAURC_SER_shap_minus_width_ci_high": float(np.nanpercentile(ser_diff, 97.5)),
+        "pAURC_SeriousShareError_shap_minus_width_ci_low": float(np.nanpercentile(sse_diff, 2.5)),
+        "pAURC_SeriousShareError_shap_minus_width_ci_high": float(np.nanpercentile(sse_diff, 97.5)),
         "n_counties": int(len(county_groups)),
     }
 
 
 def run_s3_4() -> dict:
     shap_rows = pd.read_parquet(SHAP_PATH)
-    intervals = pd.read_parquet(CONFORMAL_PATH)
+    intervals = pd.read_parquet(CONFORMAL_CQR_PATH)
     if set(shap_rows.split_4way) != {"validation"}:
         raise ValueError("S3.4 input must be Validation only")
-    widths = intervals.loc[(intervals.split_4way == "validation") & (intervals.method == "Mondrian_V1"),
-                           ["id", "width_usd_uncapped"]]
-    df = shap_rows.merge(widths, on="id", validate="one_to_one")
+    if set(intervals.method) != {"V2"} or set(intervals.yearOfLoss) != {2020}:
+        raise ValueError("S3.4 requires causal Fold 2 Dev (2020) V2 Mondrian CQR intervals")
+    widths = intervals[["id", "width_usd_uncapped"]].copy()
+    m2_val = pd.read_parquet(M2_VAL_PATH, columns=["id", "pred_m2_usd_2020"])
+    df = shap_rows.merge(widths, on="id", validate="one_to_one").merge(
+        m2_val, on="id", validate="one_to_one"
+    ).reset_index(drop=True)
     if len(df) != len(shap_rows) or df.county_fips.isna().any():
-        raise ValueError("Missing conformal widths or county clusters")
+        raise ValueError("Missing causal V2 CQR widths or county clusters")
 
     controls = df[["pred_log_ensemble_mean", "county_tier"]].copy()
     bg_subset = df.loc[df.shap_bg_local_cosine_instability.notna()]
@@ -128,13 +137,16 @@ def run_s3_4() -> dict:
         "shap_bg_partial_spearman_log_error": _partial_spearman(
             bg_subset.log_absolute_error.to_numpy(), bg_subset.shap_bg_local_cosine_instability.to_numpy(),
             bg_subset[["pred_log_ensemble_mean", "county_tier"]]),
-        "shap_model_vs_ensemble_partial_spearman": float(spearmanr(
+        "shap_model_vs_ensemble_spearman": float(spearmanr(
             df.shap_model_local_cosine_instability, df.ensemble_prediction_variance).statistic),
+        "shap_model_vs_ensemble_partial_spearman": float(_partial_spearman(
+            df.shap_model_local_cosine_instability.to_numpy(),
+            df.ensemble_prediction_variance.to_numpy(),
+            controls,
+        )),
     }
 
     q90 = float(json.loads(Q90_PATH.read_text(encoding="utf-8"))["q90_train"]["value"])
-    width_score = _rank_score(df.width_usd_uncapped)
-    shap_score = _rank_score(df.shap_model_local_cosine_instability)
     groups = df.county_fips.astype(str).to_numpy()
     splitter = GroupKFold(n_splits=5)
     fold_rows = []
@@ -142,15 +154,19 @@ def run_s3_4() -> dict:
     for fold, (tr, te) in enumerate(splitter.split(df, groups=groups), start=1):
         train = df.iloc[tr].reset_index(drop=True)
         test = df.iloc[te].reset_index(drop=True)
-        # Select w only inside training counties, then assess it on held-out counties.
+        # Rank strictly within each fold to avoid train/test rank leakage.
+        w_tr = _rank_score(train.width_usd_uncapped)
+        s_tr = _rank_score(train.shap_model_local_cosine_instability)
+        w_te = _rank_score(test.width_usd_uncapped)
+        s_te = _rank_score(test.shap_model_local_cosine_instability)
         candidate_scores = {}
         for w in W_GRID:
-            sc_train = width_score[tr] + w * shap_score[tr]
+            sc_train = w_tr + w * s_tr
             candidate_scores[w] = _partial_aurc(train, sc_train, q90)["pAURC_WAPE"]
         w = min(candidate_scores, key=lambda candidate: (candidate_scores[candidate], candidate))
         chosen_weights.append(w)
-        baseline = _partial_aurc(test, width_score[te], q90)
-        combined = _partial_aurc(test, width_score[te] + w * shap_score[te], q90)
+        baseline = _partial_aurc(test, w_te, q90)
+        combined = _partial_aurc(test, w_te + w * s_te, q90)
         for ranking, result in (("conformal_width_only", baseline), ("conformal_width_plus_SHAP", combined)):
             fold_rows.append({"fold": fold, "ranking": ranking, "selected_w": w, **result,
                               "n_validation": len(test), "n_counties": test.county_fips.nunique()})
@@ -166,21 +182,28 @@ def run_s3_4() -> dict:
         and bootstrap["rho_shap_minus_ensemble_ci_low"] > 0
     )
     shap_improves = bool(shap_improves and bootstrap["pAURC_WAPE_shap_minus_width_ci_high"] < 0)
-    cqr_baseline_available = False  # Current Sprint 3 artifact is split Mondrian, not registered V2 CQR.
+    cqr_baseline_available = True
     rq2_positive = shap_improves and shap_beats_variance and cqr_baseline_available
     selected_w = candidate_weight if rq2_positive else 0.0
+    formal_conclusion = (
+        "positive_retain_shap_in_routing"
+        if rq2_positive
+        else "negative_drop_shap_from_routing"
+    )
     decision = {
         "hypothesis": "SHAP_model has no information beyond ensemble variance",
         "shap_improves_width_only_pAURC_WAPE_out_of_county": shap_improves,
         "shap_partial_association_exceeds_ensemble_variance": shap_beats_variance,
         "registered_cqr_baseline_available": cqr_baseline_available,
+        "cqr_baseline_source": str(CONFORMAL_CQR_PATH.relative_to(ROOT).as_posix()),
+        "causal_fold2_dev_2020_no_future_cal_leakage": True,
         "rq2_positive": rq2_positive,
-        "formal_conclusion": "inconclusive_missing_registered_cqr_baseline",
+        "formal_conclusion": formal_conclusion,
         "test_release_ready": False,
         "retain_shap_in_routing": rq2_positive,
         "locked_w_for_s4_1": selected_w,
-        "selection_method": "5-fold GroupKFold by county; w grid selected on training counties and scored on held-out counties",
-        "caveat": "Current baseline is Mondrian split width, not registered V2 CQR; do not claim formal RQ2 until CQR baseline is implemented. Independent Test remains unopened.",
+        "selection_method": "5-fold GroupKFold by county; within-fold rank scoring; w grid selected on training counties and scored on held-out counties",
+        "caveat": "Uses causal Fold 2 Dev (2020) V2 Mondrian CQR (fit 2015-2018, cal 2019). Independent Test remains unopened.",
     }
 
     table_dir = OUT / "tables"

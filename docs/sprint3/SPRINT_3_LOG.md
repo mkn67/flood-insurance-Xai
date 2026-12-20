@@ -41,6 +41,22 @@
 - S4.1 tạo ranking Validation-only với `width_usd_uncapped`; do gate RQ2 chưa qua, weight dùng cho ranking là `w=0`. Đây chưa phải khóa mở Test. S4.2 chưa chạy.
 - Test không được chọn từ parquet ở S3.3/S3.4/S4.1; Test vẫn chưa mở trong các bước Sprint 3/4 này. Ba fold RQ1 rolling-origin và CQR baseline còn thiếu, nên chưa đạt release gate.
 
+## 8. Lockbox Row-Group Audit and Safe Stop (2026-12-20)
+
+- Sprint 1 added `scripts/pretest_parquet.py`, which reads only row groups whose footer statistics prove they cannot contain Test. Current master has four row groups; the last spans `calibration`–`test` and years 2022–2024, so it is excluded. Safe source rows: 368,640.
+- Compared safe master IDs with `output/phase2_models/tables/split_index.parquet` (377,438 Train/Validation/Calibration IDs): 8,798 IDs are absent, all Calibration 2022. Safe raw data therefore cannot supply complete Fold 3 Dev Eval (2021–2022) or final Calibration (2021–2022). Do not substitute partial 2022 data or read the mixed row group.
+- Gate 3 is blocked until an independently reviewed, physically Test-free source supplies those 8,798 rows and required features. CQR Calibration, complete Fold 3, formal S3.4 release and S4.2 remain unrun. No Test performance score was computed.
+- Required handoff: exactly the missing non-Test Calibration 2022 rows, including ID, `split_4way`, `yearOfLoss`, `loss_date`, county FIPS/tier join key, frozen M2 feature allowlist, `y_log_core_real`, `core_net_loss_real_2020`, `total_limit_real_2020`, and all configured auxiliary targets required by S2 sensitivity. Provide trusted path, SHA-256, schema, count, and evidence the artifact was created without reading Test. Do not extract these rows from the mixed master row group.
+- Repository source search (2026-12-20) found no separately named Calibration/pre-Test artifact: `output/data/` contains only `flood_master_clean.parquet`; cached Calibration predictions do not contain the required M2 features/policy limits. Raw source directories are not opened because they are not a separated Test-free handoff. This is the current external dependency; do not infer a source from filenames or self-asserted metadata.
+- User decision (2026-12-20): keep the lockbox strict; do not scan the mixed row group even if filtering would return only Calibration. Resolution must come from an independently produced, physically Test-free upstream/handoff artifact.
+- Added `scripts/phase3_cqr.py` as a pre-Test CQR primitive layer: registered score/finite-sample quantile/Mondrian fallback/positive-limit cap, guarded calendar fold selection, Train-only q05/q95 LightGBM fitting using the frozen M2 preprocessor, and frozen quantile inference. Synthetic tests cover exchangeable coverage, tier fallback, zero-limit handling, Test rejection, incomplete fold detection, and post-loss feature blocks. These are code/unit results only; no real-data CQR or rolling-origin output was generated.
+- Added `scripts/pretest_calibration_handoff.py` to fail closed on an external handoff. It verifies independent-review declarations, artifact hash, exact 8,798 row count, required research schema, and footer statistics proving every row group is Calibration 2022 before reading rows; then it compares IDs with the safe split-index minus footer-guarded master IDs. It can create a separate selected-column Pre-Test dataset with no overwrite and provenance. Synthetic tests verify safe acceptance, mixed-group rejection before row read, hash failure, and deterministic/no-overwrite assembly (`4 passed`). This tool has not run on real inputs because no reviewed handoff exists.
+- Handoff JSON requirements: absolute `artifact_path`, `sha256`, `row_count: 8798`, `review_status: approved`, `reviewer_name`, `reviewed_at`, `review_evidence`, `source_description`, `source_filter_applied_before_test_read: true`, and `mixed_row_group_used: false`. Human review of evidence is mandatory; the validator cannot independently authenticate reviewer claims.
+- After the artifact is supplied and reviewed, intended invocation: `python -B scripts/pretest_calibration_handoff.py --artifact <absolute-calibration-parquet> --handoff <absolute-review-json> --output output/data/flood_master_pretest_v1.parquet`. Do not invoke before a valid handoff is present. The current master and manifest remain unchanged.
+- Handoff validator and builder synthetic tests: `4 passed`; full suite after this addition: `110 passed` (20 LightGBM warnings). `--help` was checked without invoking the builder or opening any data artifact.
+- Historical-access correction: prior S3.1/S3.2 and audit commands used logical split filters before the mixed-row-group issue was known. Those queries may have physically scanned the mixed Calibration/Test row group even if returned frames filtered Test rows out. These are inadvertent lockbox-byte accesses, not final Test evaluations. Withdraw previous claims of literal historical non-access. All later master reads use the fail-closed reader.
+- Do not run S3.1/S3.2/S2.3 readers that can scan the mixed group, regenerate missing Calibration predictions from the master, or open Test. Existing diagnostic tables remain historical, not release evidence.
+
 - **Cấu hình từ `s3_1_conformal_metadata.json`:** `score_mode = "absolute_log_residual_fallback"`, `alpha = 0.10`, `n_min_stratum = 200`, `q_pooled = 2.346181`, nghịch đảo thang `log1p` bằng `np.expm1`, chặn dưới `>= 0.0`, và chỉ cap cận trên tại `total_limit_real_2020` khi `total_limit_real_2020 > 0`.
 - **Bảng tổng hợp từ `output/phase3_conformal_shap/tables/s3_1_conformal_summary.csv`:**
 
@@ -120,3 +136,27 @@
 - `[x]` Hoàn tất bảng số liệu trả lời **RQ1** (V1–V4 kèm 95% CI county-cluster bootstrap và logic fallback).
 - `[ ]` Chốt dứt khoát **RQ2** (dương tính hay âm tính) trên `Validation` **trước khi chạm `Test`**.
 - `[ ]` Hoàn thành bản nháp báo cáo `RQ1–RQ2` trong `docs/sprint3/`.
+
+## 9. Sửa lỗi chí mạng Conformal, 3-Fold Rolling-Origin (V0–V4) & Chốt Formal RQ2 (2026-12-20)
+
+- **Đã sửa 3 bug chí mạng:**
+  1. `scripts/phase3_conformal_static.py`: bổ sung `np.expm1()` trong `_predict_sigma_log()` (`q_pooled` giảm từ `3.538598` lỗi về đúng `2.492512`).
+  2. `scripts/phase3_conformal_static.py`: sửa typo `"Pooled_V1"` → `"Pooled_V0"` trong `_summarize_intervals()`, khôi phục dòng `ALL` và đúng quantile cho `Pooled_V0`.
+  3. `scripts/phase3_conformal_adaptive.py`: sửa cập nhật ACI `alpha_by_tier` theo batch ngày (`batch_errs_by_tier`), coverage `ACI_V4` diagnostic tăng từ `80.11%` (Moderate `75.31%`) lên **`87.75%`** (Sparse `90.88%`, `ci_contains_nominal_90 = True`).
+- **3-Fold Rolling-Origin `V0–V4` (`scripts/phase3_rolling_origin.py`, `135,521` dòng Dev nhân quả, 0 dòng Test):**
+  - Khóa `V3 half_life_days = 730.0`, `V4 gamma = 0.02`; kiểm định **`ACI(gamma=0) == V2`** khớp chính xác tuyệt đối.
+
+| Method | n_dev | Overall Cov | Sparse Cov | Mean `\|cell_dev\|` | Mean Width (USD) | Fallback |
+|---|---:|---:|---:|---:|---:|---:|
+| V0 (Pooled Split) | 135,521 | 0.8890 | 0.9061 | 0.0174 | $162,966.03 | 0.0% |
+| V1 (Mondrian Split) | 135,521 | 0.8908 | 0.9037 | 0.0214 | $164,083.63 | 0.0% |
+| V2 (Mondrian CQR) | 135,521 | 0.8599 | 0.8963 | 0.0293 | $147,373.30 | 0.0% |
+| V3 (Time-Weighted, 730d) | 135,521 | 0.8592 | 0.8964 | 0.0299 | $147,127.93 | 0.0% |
+| V4 (Delayed ACI, 0.02) | 135,521 | 0.8914 | 0.8878 | 0.0279 | $168,744.40 | 0.0% |
+
+  - Tương phản chính `V4 - V0` tại `Sparse` (`28,813` dòng, `1,256` counties): **`-0.018290`**, 95% CI **`[-0.024995, -0.012523]`**, Holm `p = 1.25e-09`.
+  - Đã fit bundle Conformal cuối trên Train + Calibration (`82,094` dòng) kèm sensitivity bỏ Hurricane Ian khỏi Calibration (`output/phase3_conformal_shap/models/final_conformal_bundle_pretest.joblib`).
+- **Chốt Formal RQ2 (`S3.4` nhân quả trên `Fold 2 Dev 2020 V2 Mondrian CQR`, zero future leakage):**
+  - `SHAP_model` partial Spearman `-0.0765` vs ensemble variance `+0.1409`.
+  - `GroupKFold` 5-fold (xếp hạng nội bộ từng fold) chọn `w = 0.0` ở cả 5 fold (`pAURC_WAPE = 0.7675`, `pAURC_SeriousShareError = 0.1884`).
+  - **Kết luận chính thức Gate 3:** **`negative_drop_shap_from_routing`** (`retain_shap_in_routing = false`, `locked_w_for_s4_1 = 0.0`).

@@ -12,6 +12,8 @@ import numpy as np
 import pandas as pd
 import yaml
 
+from scripts.pretest_parquet import resolve_pretest_parquet
+
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
 CONFIG_PATH = REPO_ROOT / "configs" / "config.yaml"
@@ -94,7 +96,7 @@ def apply_usd_bounds_and_cap(
 
 
 def _predict_sigma_log(df_master: pd.DataFrame) -> tuple[np.ndarray, str]:
-    """Predict sigma_log using S2.5 bundle; fallback to 1.0 (unnormalized) if unavailable."""
+    """Predict sigma_log using S2.5 bundle (inverting log1p with expm1); fallback to 1.0 if unavailable."""
     if not SIGMA_BUNDLE_PATH.exists():
         return np.ones(len(df_master), dtype=np.float64), "absolute_log_residual_fallback"
 
@@ -105,10 +107,10 @@ def _predict_sigma_log(df_master: pd.DataFrame) -> tuple[np.ndarray, str]:
         model = bundle["model"]
         floor_log = float(bundle.get("floor_log", 1e-4))
         x_trans = preprocessor.transform(df_master[["split_4way", *features]])
-        sigma = np.asarray(model.predict(x_trans), dtype=np.float64)
-        sigma = np.maximum(sigma, floor_log)
-        if not np.all(np.isfinite(sigma)):
+        raw = np.expm1(np.asarray(model.predict(x_trans), dtype=np.float64))
+        if not np.all(np.isfinite(raw)):
             raise ValueError("Non-finite sigma predictions.")
+        sigma = np.maximum(raw, floor_log)
         return sigma, "normalized_sigma_log"
     except Exception:
         return np.ones(len(df_master), dtype=np.float64), "absolute_log_residual_fallback"
@@ -164,7 +166,7 @@ def _summarize_intervals(
         sub_split = intervals_df[intervals_df["split_4way"] == split_name]
         for method in ("Pooled_V0", "Mondrian_V1"):
             sub_m = sub_split[sub_split["method"] == method]
-            if method == "Pooled_V1":
+            if method == "Pooled_V0":
                 rows.append(
                     {
                         "split_4way": split_name,
@@ -180,8 +182,8 @@ def _summarize_intervals(
                 )
             for tier in TIERS:
                 sub_t = sub_m[sub_m["county_tier"] == tier]
-                q_val = q_pooled if method == "Pooled_V1" else mondrian_info[tier]["quantile"]
-                fb_val = False if method == "Pooled_V1" else mondrian_info[tier]["used_fallback"]
+                q_val = q_pooled if method == "Pooled_V0" else mondrian_info[tier]["quantile"]
+                fb_val = False if method == "Pooled_V0" else mondrian_info[tier]["used_fallback"]
                 rows.append(
                     {
                         "split_4way": split_name,
@@ -204,8 +206,9 @@ def run_s3_1() -> dict[str, Any]:
     alpha = 1.0 - float(cfg["project"]["nominal_coverage"])
     n_min_stratum = int(cfg["project"]["n_min_stratum"])
 
+    pretest_path = resolve_pretest_parquet(REPO_ROOT, cfg)
     master = pd.read_parquet(
-        MASTER_PATH, filters=[("split_4way", "in", ["validation", "calibration"])]
+        pretest_path, filters=[("split_4way", "in", ["validation", "calibration"])]
     )
 
     preds = pd.concat(

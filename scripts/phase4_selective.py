@@ -11,7 +11,7 @@ from scipy.stats import rankdata
 
 
 ROOT = Path(__file__).resolve().parents[1]
-CONFORMAL = ROOT / "output/phase3_conformal_shap/predictions/s3_1_conformal_intervals.parquet"
+CONFORMAL = ROOT / "output/phase3_conformal_shap/predictions/fold2_dev_2020_cqr_intervals.parquet"
 SHAP_ROWS = ROOT / "output/phase3_conformal_shap/predictions/s3_3_shap_validation_by_claim.parquet"
 RQ2_DECISION = ROOT / "output/phase3_conformal_shap/tables/s3_4_rq2_decision.json"
 OUT = ROOT / "output/phase4_selective/tables"
@@ -22,13 +22,13 @@ def _percentile_risk(values: np.ndarray) -> np.ndarray:
 
 
 def build_s4_1_validation_ranking() -> dict:
-    """Build only on Validation; score uses uncapped interval width and prelocked RQ2 w."""
+    """Build only on Validation; score uses causal Fold 2 V2 CQR uncapped width and prelocked RQ2 w."""
     conformal = pd.read_parquet(CONFORMAL)
-    conformal = conformal.loc[
-        (conformal.split_4way == "validation") & (conformal.method == "Mondrian_V1"),
-        ["id", "split_4way", "width_usd_uncapped"],
-    ]
-    if set(conformal.split_4way) != {"validation"} or not conformal.id.is_unique:
+    if set(conformal.method) != {"V2"} or set(conformal.yearOfLoss) != {2020}:
+        raise ValueError("S4.1 requires causal Fold 2 Dev (2020) V2 Mondrian CQR intervals")
+    conformal = conformal[["id", "width_usd_uncapped"]].copy()
+    conformal["split_4way"] = "validation"
+    if not conformal.id.is_unique:
         raise ValueError("S4.1 can only consume unique Validation intervals")
     shap = pd.read_parquet(SHAP_ROWS, columns=["id", "split_4way", "shap_model_local_cosine_instability"])
     if set(shap.split_4way) != {"validation"} or not shap.id.is_unique:
@@ -60,8 +60,9 @@ def build_s4_1_validation_ranking() -> dict:
         "missing_values": "fail closed; no row drops allowed",
         "retain_shap": retain, "shap_weight": w,
         "pretest_validation_ranking_only": True,
-        "rq1_rolling_origin_complete": False,
+        "rq1_rolling_origin_complete": (ROOT / "output/phase3_conformal_shap/tables/rolling_origin_metadata.json").is_file(),
         "registered_cqr_baseline_available": bool(decision.get("registered_cqr_baseline_available", False)),
+        "cqr_baseline_source": str(CONFORMAL.relative_to(ROOT).as_posix()),
         "test_release_ready": bool(decision.get("test_release_ready", False)),
         "rq2_decision_path": str(RQ2_DECISION.relative_to(ROOT)),
         "score_formula": "percentile_rank(width_usd_uncapped) + w*percentile_rank(shap_model_instability)" if retain

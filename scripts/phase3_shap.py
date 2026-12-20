@@ -16,6 +16,7 @@ import shap
 import yaml
 
 from scripts.phase2_models import s2_3_feature_names
+from scripts.pretest_parquet import resolve_pretest_parquet
 
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -60,8 +61,9 @@ def run_s3_3(n_seeds: int = N_SEEDS) -> dict:
     if tuple(bundle["features"]) != features:
         raise ValueError("M2 feature order differs from frozen config")
 
-    # Read only Train and Validation; Test rows are not selected or evaluated.
-    rows = pd.read_parquet(MASTER, filters=[("split_4way", "in", ["train", "validation"])])
+    # Read only Train and Validation from physically Test-free pretest parquet.
+    pretest_path = resolve_pretest_parquet(ROOT, cfg)
+    rows = pd.read_parquet(pretest_path, filters=[("split_4way", "in", ["train", "validation"])])
     train = rows.loc[rows.split_4way.eq("train")].copy()
     valid = rows.loc[rows.split_4way.eq("validation")].copy()
     if len(valid) != cfg["temporal_split"]["validation"]["expected_rows"]:
@@ -224,7 +226,7 @@ def run_s3_3(n_seeds: int = N_SEEDS) -> dict:
         "validation_rows": len(valid),
         "tier_counts": result.county_tier.value_counts().to_dict(),
         "features": list(features), "num_leaves": num_leaves, "n_estimators": n_estimators,
-        "master_sha256": _sha256(MASTER), "m2_bundle_sha256": _sha256(M2_BUNDLE),
+        "pretest_sha256": _sha256(pretest_path), "master_sha256": _sha256(pretest_path), "m2_bundle_sha256": _sha256(M2_BUNDLE),
         "versions": {"python": platform.python_version(), "lightgbm": lgb.__version__,
                      "shap": shap.__version__, "numpy": np.__version__},
         "artifacts": {"by_claim": str(rows_path.relative_to(ROOT)),

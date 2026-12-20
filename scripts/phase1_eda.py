@@ -17,6 +17,11 @@ import pandas as pd
 import seaborn as sns
 import yaml
 
+if __package__:
+    from .pretest_parquet import read_parquet_without_split
+else:
+    from pretest_parquet import read_parquet_without_split
+
 
 def load_project_config(project_root: Path) -> Dict[str, Any]:
     """Đọc cấu hình khóa cứng từ configs/config.yaml."""
@@ -89,7 +94,7 @@ def run_phase1_eda(
     cfg = load_project_config(project_root)
     allowed_features = get_allowed_features(cfg)
 
-    df_raw_clean = pd.read_parquet(parquet_path)
+    df_raw_clean = read_parquet_without_split(parquet_path)
     df_eda = prepare_eda_dataframe(df_raw_clean)
 
     # NHÓM 1: Phân phối mức độ tổn thất (USD 2020 & Log) qua các năm (2015–2020)

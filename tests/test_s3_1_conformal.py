@@ -69,9 +69,11 @@ def test_zero_limit_guard_and_positive_limit_cap():
 def test_no_test_split_in_s3_1_script():
     assert "test" not in ALLOWED_SPLITS
     src = Path("scripts/phase3_conformal_static.py").read_text(encoding="utf-8")
-    # Ensure the parquet scan itself excludes the lockbox.
-    assert 'filters=[("split_4way", "in", ["validation", "calibration"])]' in src
+    # Ensure the reader resolves the physically Test-free pretest parquet.
+    assert "resolve_pretest_parquet" in src
     assert '["validation", "calibration"]' in src
     assert 'method="Pooled_V0"' in src
     assert 'method="Mondrian_V1"' in src
+    assert "Pooled_V1" not in src
+    assert "np.expm1(np.asarray(model.predict" in src
     assert "fit_diagnostic_not_evaluation" in src

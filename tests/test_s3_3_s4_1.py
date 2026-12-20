@@ -49,6 +49,8 @@ def test_shap_and_ranking_sources_exclude_test_rows():
     shap_source = (root / "scripts/phase3_shap.py").read_text(encoding="utf-8")
     ranking_source = (root / "scripts/phase4_selective.py").read_text(encoding="utf-8")
     assert '["train", "validation"]' in shap_source
-    assert 'conformal.split_4way == "validation"' in ranking_source
+    assert "resolve_pretest_parquet" in shap_source
+    assert 'fold2_dev_2020_cqr_intervals.parquet' in ranking_source
+    assert 'conformal["split_4way"] = "validation"' in ranking_source
     assert "width_usd_uncapped" in ranking_source
     assert "width_usd\"" not in ranking_source
