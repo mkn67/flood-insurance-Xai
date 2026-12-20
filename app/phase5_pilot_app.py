@@ -35,6 +35,8 @@ ACTION_WIDGET_KEY = "phase5_review_action"
 REASON_WIDGET_KEY = "phase5_review_reason"
 NOTE_WIDGET_KEY = "phase5_review_note"
 REVIEW_LOGGER_KEY = "_phase5_review_logger"
+EXECUTION_MODE_KEY = "_phase5_trusted_execution_mode"
+PREVIEW_ONLY_MODE = "preview_only"
 STATUS_VALUES = {"accepted_for_review", "invalid_input", "research_output_unavailable", "processing_error"}
 OUTPUT_KEYS = {
     "severity_usd_2020", "conformal_interval_usd_2020", "uncapped_width_usd_2020", "county_tier",
@@ -108,6 +110,18 @@ def create_preview_service(event_log: JsonlEventLog | None = None) -> OfflinePil
     return OfflinePilotService(wrapper=PreviewOnlyWrapper(), event_log=event_log)
 
 
+def _trusted_inference_disabled(backend: Any, configured_mode: Any = None) -> bool:
+    """Read mode from the configured backend object, never from its response."""
+    if configured_mode == PREVIEW_ONLY_MODE:
+        return True
+    if isinstance(backend, OfflinePilotService):
+        return isinstance(backend._wrapper, PreviewOnlyWrapper)
+    service = getattr(backend, "service", None)
+    if isinstance(service, OfflinePilotService):
+        return isinstance(service._wrapper, PreviewOnlyWrapper)
+    return False
+
+
 def _safe_error_codes(result: Mapping[str, Any]) -> list[str]:
     errors = result.get("errors")
     if not isinstance(errors, list):
@@ -177,7 +191,92 @@ def _valid_event_correlation(raw: Mapping[str, Any]) -> tuple[str | None, str | 
     return event_id, event_time, logged, logged and partial_valid and not partial
 
 
-def _normalize_display_result(raw: Any, payload: Mapping[str, Any]) -> dict[str, Any]:
+def _expected_safe_id(value: Any, pattern: Any) -> str | None:
+    return value if isinstance(value, str) and pattern.fullmatch(value) is not None else None
+
+
+def _verify_logged_case_event(
+    raw: Mapping[str, Any], payload: Mapping[str, Any], event_log: JsonlEventLog | None,
+    validation: Any, event_id: str | None, event_time: str | None, *, inference_disabled: bool,
+) -> bool:
+    """Verify response correlation against the actual, safely-read case event."""
+    if event_log is None or event_id is None or event_time is None:
+        return False
+    expected_case = _expected_safe_id(payload.get("pilot_case_id"), SAFE_SYNTHETIC_CASE_ID)
+    expected_run = _expected_safe_id(payload.get("pilot_run_id"), SAFE_SYNTHETIC_RUN_ID)
+    status = raw.get("output_status")
+    response_validation = raw.get("validation_status")
+    if response_validation not in {"valid", "invalid"}:
+        return False
+    expected_validation = response_validation
+    if status == "invalid_input":
+        if validation.valid:
+            return False
+    elif status in {"accepted_for_review", "research_output_unavailable"}:
+        if not validation.valid or expected_case is None or expected_run is None:
+            return False
+    else:
+        return False
+
+    # Older service responses omit identifiers. If they are supplied, require
+    # exact agreement with the safe values the service is expected to log.
+    for key, expected in (("pilot_case_id", expected_case), ("pilot_run_id", expected_run)):
+        if key in raw and raw.get(key) != expected:
+            return False
+
+    try:
+        events = ReviewerActionEventLogger(event_log)._read_events()
+    except (ReviewerActionLogError, OSError, ValueError, TypeError):
+        return False
+    matches = [event for event in events if event.get("event_id") == event_id]
+    if len(matches) != 1:
+        return False
+    event = matches[0]
+    provenance = raw.get("provenance")
+    if not isinstance(provenance, Mapping):
+        return False
+    expected_errors = _safe_error_codes(raw)
+    expected_artifact_verified = provenance.get("artifact_verified") is True
+    expected_inference = provenance.get("inference_called") is True
+    verified_hashes = provenance.get("verified_artifact_hashes")
+    if inference_disabled and (
+        provenance.get("model_version_used") is not None
+        or provenance.get("artifact_verified") is not False
+        or provenance.get("inference_called") is not False
+        or verified_hashes != {}
+    ):
+        return False
+    if expected_artifact_verified:
+        if verified_hashes != FROZEN_EXPECTED_HASHES or not expected_inference:
+            return False
+    elif verified_hashes != {} or expected_inference:
+        return False
+    expected_model_used = FROZEN_MODEL_VERSION if expected_artifact_verified else None
+    if (
+        event.get("event_type") != "case_processed"
+        or event.get("event_time_utc") != event_time
+        or event.get("pilot_case_id") != expected_case
+        or event.get("pilot_run_id") != expected_run
+        or event.get("validation_status") != expected_validation
+        or event.get("output_status") != status
+        or event.get("schema_version") != SCHEMA_VERSION
+        or event.get("model_version") != FROZEN_MODEL_VERSION
+        or event.get("model_version_used") != expected_model_used
+        or event.get("config_version") != FROZEN_CONFIG_VERSION
+        or event.get("artifact_verified") is not expected_artifact_verified
+        or event.get("inference_called") is not expected_inference
+        or event.get("verified_artifact_hashes") != verified_hashes
+        or event.get("error_codes") != expected_errors
+        or not _finite_nonnegative(event.get("processing_duration_ms"))
+    ):
+        return False
+    return True
+
+
+def _normalize_display_result(
+    raw: Any, payload: Mapping[str, Any], event_log: JsonlEventLog | None = None,
+    *, inference_disabled: bool = True,
+) -> dict[str, Any]:
     """Keep only allowlisted status, codes, canonical provenance, and accepted output."""
     status = raw.get("output_status") if isinstance(raw, Mapping) else None
     if status not in STATUS_VALUES:
@@ -190,10 +289,9 @@ def _normalize_display_result(raw: Any, payload: Mapping[str, Any]) -> dict[str,
     event_id, event_time, event_logged, event_ok = _valid_event_correlation(raw) if isinstance(raw, Mapping) else (None, None, False, False)
     safe_case_id = payload.get("pilot_case_id")
     safe_run_id = payload.get("pilot_run_id")
-    identifiers_ok = (
-        isinstance(safe_case_id, str) and SAFE_SYNTHETIC_CASE_ID.fullmatch(safe_case_id) is not None
-        and isinstance(safe_run_id, str) and SAFE_SYNTHETIC_RUN_ID.fullmatch(safe_run_id) is not None
-    )
+    expected_case_id = _expected_safe_id(safe_case_id, SAFE_SYNTHETIC_CASE_ID)
+    expected_run_id = _expected_safe_id(safe_run_id, SAFE_SYNTHETIC_RUN_ID)
+    identifiers_ok = expected_case_id is not None and expected_run_id is not None
     backend_validation = raw.get("validation_status") if isinstance(raw, Mapping) else None
     validation_matches = backend_validation == ("valid" if validation.valid else "invalid")
     if status == "invalid_input":
@@ -207,6 +305,19 @@ def _normalize_display_result(raw: Any, payload: Mapping[str, Any]) -> dict[str,
         and provenance.get("expected_artifact_hashes") == FROZEN_EXPECTED_HASHES
     )
     accepted_output = raw.get("research_output") if isinstance(raw, Mapping) else None
+    event_matches = (
+        isinstance(raw, Mapping)
+        and _verify_logged_case_event(
+            raw, payload, event_log, validation, event_id, event_time,
+            inference_disabled=inference_disabled,
+        )
+    )
+    preview_provenance_ok = not inference_disabled or (
+        provenance.get("model_version_used") is None
+        and provenance.get("artifact_verified") is False
+        and provenance.get("inference_called") is False
+        and provenance.get("verified_artifact_hashes") == {}
+    )
     verified = (
         status == "accepted_for_review"
         and validation.valid and validation.feature_complete and county_ok
@@ -214,6 +325,7 @@ def _normalize_display_result(raw: Any, payload: Mapping[str, Any]) -> dict[str,
         and validation_matches
         and identifiers_ok
         and event_ok
+        and event_matches
         and provenance_ok
         and provenance.get("artifact_verified") is True
         and provenance.get("verified_artifact_hashes") == FROZEN_EXPECTED_HASHES
@@ -221,11 +333,19 @@ def _normalize_display_result(raw: Any, payload: Mapping[str, Any]) -> dict[str,
         and provenance.get("model_version_used") == FROZEN_MODEL_VERSION
         and _valid_research_output(accepted_output, payload)
     )
-    if (status == "accepted_for_review" and not verified) or not provenance_ok or not validation_matches or not identifiers_ok or not event_ok:
+    identifier_state_ok = (
+        identifiers_ok
+        if status in {"accepted_for_review", "research_output_unavailable"}
+        else status == "invalid_input"
+    )
+    if (status == "accepted_for_review" and not verified) or not provenance_ok or not preview_provenance_ok or not validation_matches or not identifier_state_ok or not event_ok or not event_matches:
         status = "processing_error"
     return {
-        "pilot_case_id": safe_case_id if identifiers_ok else "Synthetic case",
-        "pilot_run_id": safe_run_id if identifiers_ok else None,
+        "pilot_case_id": expected_case_id if expected_case_id is not None else "Synthetic case",
+        # Keep the displayed correlation pair redacted when either component
+        # is unsafe; the independently verified event still retains the other
+        # safe identifier for audit correlation.
+        "pilot_run_id": expected_run_id if expected_case_id is not None else None,
         "validation_status": "valid" if validation.valid else "invalid",
         "output_status": status,
         "error_codes": _safe_error_codes(raw) if isinstance(raw, Mapping) else [],
@@ -242,7 +362,7 @@ def _normalize_display_result(raw: Any, payload: Mapping[str, Any]) -> dict[str,
         "event_time_utc": event_time,
         "event_logged": event_logged,
         "event_log_may_be_partial": raw.get("event_log_may_be_partial") is True if isinstance(raw, Mapping) else False,
-        "stop_required": not event_ok,
+        "stop_required": not event_ok or not event_matches,
     }
 
 
@@ -465,8 +585,25 @@ def main() -> None:
             backend = st.session_state.get(BACKEND_KEY)
             if backend is None:
                 backend = create_preview_service()
+                st.session_state[EXECUTION_MODE_KEY] = PREVIEW_ONLY_MODE
+            review_logger = st.session_state.get(REVIEW_LOGGER_KEY)
+            if review_logger is None:
+                review_logger = ReviewerActionEventLogger()
+                st.session_state[REVIEW_LOGGER_KEY] = review_logger
+            event_log = getattr(review_logger, "event_log", None)
+            if not isinstance(event_log, JsonlEventLog):
+                event_log = getattr(backend, "event_log", None)
+            if not isinstance(event_log, JsonlEventLog):
+                event_log = getattr(getattr(backend, "service", None), "_event_log", None)
+            if not isinstance(event_log, JsonlEventLog):
+                event_log = None
             raw_result = backend.process_case(payload)
-            normalized = _normalize_display_result(raw_result, payload)
+            normalized = _normalize_display_result(
+                raw_result, payload, event_log,
+                inference_disabled=_trusted_inference_disabled(
+                    backend, st.session_state.get(EXECUTION_MODE_KEY),
+                ),
+            )
             st.session_state[RESULT_KEY] = normalized
             if normalized["stop_required"]:
                 st.session_state[STOP_KEY] = True

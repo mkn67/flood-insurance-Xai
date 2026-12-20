@@ -1,7 +1,7 @@
 # Sprint 5 Log — Pilot Ứng dụng Có Kiểm soát
 
 **Thời gian:** Tuần 5 | **Định hướng:** dựng lát cắt sản phẩm nhỏ để kiểm chứng quy trình nghiệp vụ và khả năng tích hợp, không tuyên bố mô hình đã sẵn sàng tự động quyết định.
-**Trạng thái:** S5.1/S5.2 **Technical Implementation Draft Complete — Pending Review**; S5.3 **Technical Implementation Draft Complete — Pending Owner/QA Review**; S5.4 **Technical Implementation Draft Complete — Pending Owner/QA Sign-off and Official Replay**. Final automated S5.2–S5.4 targeted suite **256 passed, 0 failed**. S5.3 smoke test/audit and two separate S5.4 synthetic smoke-test runs are documented below. Official replay, real inference, owner/QA approval, and thresholds remain pending.
+**Trạng thái:** S5.1/S5.2 **Technical Implementation Draft Complete — Pending Review**; S5.3 **Technical Implementation Draft Complete — Pending Owner/QA Review**; S5.4 **Technical Implementation Draft Complete — Pending Owner/QA Sign-off and Official Replay**. Latest automated combined S5.2–S5.4 targeted suite **271 passed, 0 failed** on macOS/Python 3.12.16. Earlier suite results and S5.3 smoke evidence are retained below. Official replay, real inference, owner/QA approval, and thresholds remain pending; Linux/WSL2 runtime is unverified and native Windows is unsupported.
 
 ---
 
@@ -56,7 +56,7 @@ Go/no-go được product owner và technical/data owner quyết định cùng n
 |---|---|---|---|
 | **S5.1** | Chốt use case và tiêu chí pilot | `[~]` Draft protocol đã soạn; PENDING OWNER APPROVAL | [`S5_1_PILOT_PROTOCOL.md`](./S5_1_PILOT_PROTOCOL.md): luồng synthetic offline, contract proposal, reviewer actions, hướng dẫn/feedback form, cohort/lịch/cap đề xuất, Go/No-Go và stop conditions. Chưa có owner approval hay pilot run. |
 | **S5.2** | Chốt data contract và tích hợp tối thiểu | **Technical Implementation Draft Complete — Pending Review**; real-artifact inference/pilot chưa làm | [`S5_2_DATA_CONTRACT.md`](./S5_2_DATA_CONTRACT.md), [`S5_2_WRAPPER.md`](./S5_2_WRAPPER.md), [`S5_2_RUNBOOK.md`](./S5_2_RUNBOOK.md), service/manifests/validator/wrapper và targeted tests. Chưa nghiệm thu pilot; owner/QA approval pending. |
-| **S5.3** | Hoàn thiện trải nghiệm review có người duyệt | **Technical Implementation Draft Complete — Pending Owner/QA Review**; final suite **63 passed** | Audit Explorer, reviewer action validation và reviewer event logging đã triển khai; UI/runbook và smoke-test evidence được ghi ở mục 2.8–2.12. Chưa phải pilot chính thức; inference disabled. |
+| **S5.3** | Hoàn thiện trải nghiệm review có người duyệt | **Technical Implementation Draft Complete — Pending Owner/QA Review**; current S5.3 groups **78 passed** | Audit Explorer, reviewer action validation, event correlation and trusted preview provenance checks. UI/runbook and historical smoke evidence are documented below. Inference disabled; not an official pilot. |
 | **S5.4** | Controlled Offline Replay & Operational Evaluation | **Technical Implementation Draft Complete — Pending Owner/QA Sign-off and Official Replay**; final suite **107 passed** | Replay runner, observations/operator tracking, metrics aggregator, Go/No-Go report generator, Streamlit replay UI và [`S5_4_RUNBOOK.md`](./S5_4_RUNBOOK.md). Chỉ synthetic developer preview; không có model metrics hoặc quyết định Go/No-Go. |
 
 ### 2.1 S5.1 đã thực hiện
@@ -221,6 +221,18 @@ Run `synthetic-run-98a19f5761584abd`: 3/3 cases completed, tracking completeness
 - **D1 — UI:** replay chỉ chạy theo explicit action, run isolation, stop flag bền qua rerun, reviewer/operator logging có xác nhận, không double-submit hoặc append sau finalize; invalid case khóa reviewer action nhưng vẫn hỗ trợ operator tracking. Không upload dữ liệu hoặc nhận arbitrary paths.
 
 **Giới hạn/pending:** official replay và QA UI matrix chưa nghiệm thu; owner/QA approval, thresholds, retention policy, privacy/security checklist và cohort vẫn pending. Windows writer compatibility chưa xác minh. Reviewer duration là timed interval từ lúc bấm Start review đến confirmation, không phải total review time hoặc thước đo năng suất. Go/No-Go vẫn **PENDING OWNER/QA DECISION**; model metrics not measured, inference disabled. Runtime logs không đưa vào Git.
+
+### 2.14 QA compatibility finalization — Parts B1/B2/B3 and WSL2 decision
+
+**Part B1 reproduction:** the S5.3 UI suite returned **26 passed, 3 failed**. The three failures reproduced QA-04 missing `pilot_run_id`, QA-20 unsafe `pilot_case_id`, and a response-ID mismatch. For QA-04/20 the service correctly wrote `invalid_input` and redacted the bad identifier, while the UI changed status to `processing_error` because it required both IDs to pass the normal valid-case check. The response-ID mismatch was not compared with request/event IDs.
+
+**Part B2 fix:** UI validation became status-aware. Invalid records retain `invalid_input` only when the local validator agrees, the expected unsafe/missing ID is redacted, the remaining identifier matches request/event, and response/event correlation is valid. Valid/unavailable and accepted cases still require safe IDs. The UI verifies the actual event log and rejects response-ID mismatch. Results: **29/29 S5.3 UI tests passed** and **263/263 combined S5.2–S5.4 targeted tests passed** on macOS/Python 3.12.16. QA-11 remained valid as the invalid-source control.
+
+**Part B3 provenance regression:** before the fix, the expanded UI suite returned **34 passed, 3 failed**. The failures reproduced an unavailable response with non-null `model_version_used`, a response/event pair consistently claiming inference-enabled provenance, and invalid input with inference-enabled provenance. Preview mode is now determined from the trusted `PreviewOnlyWrapper` execution configuration, not response claims. In preview mode response and event must both carry `model_version_used=null`, `artifact_verified=false`, `inference_called=false`, and empty `verified_artifact_hashes`. Mismatch becomes `processing_error`, sets audit stop, hides output, and blocks reviewer actions. Existing accepted-output test scenarios remain present. Final results: **37/37 S5.3 UI tests passed**; **271/271 combined S5.2–S5.4 targeted tests passed, 0 failed** on macOS/Python 3.12.16. These tests are synthetic/mock regression checks, not inference or model-performance results.
+
+**Platform decision:** S5.2–S5.4 event writers retain POSIX `os.fchmod` and current descriptor/path protections. Windows-native file/ACL support is not implemented; removing or skipping `fchmod` would weaken security and is not accepted. The team selected WSL2 with Ubuntu 24.04, Python 3.12, and repository/venv under the Linux home filesystem as the intended Windows-hosted QA environment; `/mnt/c` and Windows-mounted worktrees are excluded. macOS has been tested. Linux/WSL2 runtime compatibility is pending and has not been marked PASS. QA sign-off, owner/security approval and official pilot remain pending.
+
+**C1 scope note:** `scripts/phase5_secure_io.py` and `tests/test_s5_secure_io.py` are untracked prototypes from a separate experiment. They are unintegrated, do not replace or modify current event writers, are not part of the QA compatibility handoff, and must not be staged with this change.
 
 ### 2.4 Phân công chi tiết (2 thành viên: Kim Ngân & Ái Mỹ)
 
