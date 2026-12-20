@@ -183,6 +183,20 @@ Kết quả: **86 passed, 0 failed**. Đây là kiểm thử contract/service v�
 
 **Bàn giao S5.3:** **Technical Implementation Draft Complete — Pending Owner/QA Review**. Kết quả smoke test/audit chỉ xác nhận luồng synthetic local và cấu trúc event, không phải pilot acceptance hay model performance evidence.
 
+### 2.13 S5.1–S5.2 — Gói QA Kim Ngân (2026-12-21)
+
+- S5.1 có [Privacy/Security checklist và điều kiện dừng](S5_QA_PRIVACY_CHECKLIST.md), quy ước synthetic case/run IDs tương thích mẫu event log và các mục cần owner/security duyệt trước pilot.
+- S5.2 có bộ [synthetic QA v1](../../tests/fixtures/s5_synthetic_qa/README.md), gồm `cases.json` và `expected_results.json` tách riêng. Có 20 case tổng hợp, 3 valid và 17 invalid, bao phủ hồ sơ đầy đủ, thiếu/null optional, thiếu/null bắt buộc, lỗi kiểu/miền/schema/nguồn/ID, trường cấm và trường lạ. Kỳ vọng preview và ID event được ghi theo từng case.
+- Kiểm tra trên Windows/Python 3.12.16 bằng validator hiện hành cho kết quả 20/20 fixture khớp kỳ vọng. Case đầy đủ có đúng 50 feature. Các ID an toàn không trùng và trường hợp ID thiếu/sai có kỳ vọng null đúng pattern service. `pytest tests/test_s5_2_contract.py -q` cho kết quả 18 passed trong môi trường tạm.
+- Gói QA sẵn sàng cho review S5.1 và chia sẻ S5.2 trên nhánh riêng. S5.3 cần replay bộ JSON qua UI theo cơ chế tích hợp thống nhất với Ái Mỹ. S5.4 và các số đo an toàn thực tế vẫn chờ kiểm thử; manifest/inference và approval giữ trạng thái theo runbook.
+
+### 2.14 S5.3–S5.4 — QA chuẩn bị và kiểm thử preview độc lập (2026-12-21)
+
+- Tạo [bảng kiểm thử UI 20 case](S5_3_QA_UI_TEST_MATRIX.md) và [mẫu audit event log, hướng dẫn dừng/rollback](S5_4_QA_AUDIT_ROLLBACK.md). Bảng 20 case giữ trạng thái chờ replay; tiêu chí audit ghi tử số/mẫu số và xử lý trường hợp thiếu bằng chứng.
+- Chạy `pytest tests/test_s5_qa_preview.py -q -s` trên Windows/Python 3.12.16 với Streamlit AppTest: 3 passed trong 9,45 giây. Kiểm tra độc lập dùng 3 fixture nội bộ, 4 event qua writer tạm QA (3 case + 1 reviewer), 4/4 schema/provenance đạt, 0/1 case invalid hiện research output và 2/2 sentinel giả trong phản hồi backend bị ẩn.
+- Phát hiện bộ ghi log thật trên Windows gọi `os.fchmod` không được hỗ trợ: 1 lượt xử lý cho `processing_error` với `event_log_write_failed`, 0 event hoàn chỉnh, UI bật stop và chặn xử lý tiếp. Đã kiểm tra fail closed. Cần chuyển backend/UI owner xử lý hoặc chọn môi trường hỗ trợ. Writer tạm chỉ kiểm chứng UI và cấu trúc event, không kiểm chứng quyền file/an toàn ghi log chính.
+- Các số đo an toàn của replay 20 case vẫn chờ tích hợp fixture với UI và log replay. Chưa thực hiện pilot chính thức.
+
 ### 2.4 Phân công chi tiết (2 thành viên: Kim Ngân & Ái Mỹ)
 
 > **Cập nhật bối cảnh sau Phase 5 (`v1.0-pretest-freeze`):** Sprint 1–4 và Final Test đã hoàn tất. Khi tích hợp phần suy luận tùy chọn ở S5.2/S5.3, chỉ được dùng artifact **Pre-Test đã khóa** (`V2 Mondrian CQR`, `tau_width_80 = $149,729`, `M3`/`M2`, **không** dùng `SHAP` cho routing do RQ2 âm tính). Tuyệt đối không mở/đọc `flood_test_lockbox.parquet` trong Sprint 5.

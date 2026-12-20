@@ -1,0 +1,771 @@
+[
+  {
+    "qa_case_id": "QA-01",
+    "input_index": 0,
+    "category": "valid",
+    "scenario": "Complete synthetic profile",
+    "expected_validation": {
+      "valid": true,
+      "output_status": "research_output_unavailable",
+      "feature_complete": true,
+      "missing_feature_paths": [],
+      "explicit_null_feature_paths": [],
+      "manual_review_allowed": true,
+      "inference_called": false,
+      "research_output_eligible": false,
+      "errors": []
+    },
+    "expected_preview": {
+      "output_status": "research_output_unavailable",
+      "error_codes": [
+        "inference_not_approved"
+      ],
+      "research_output_visible": false,
+      "review_actions_available": true,
+      "artifact_verified": false,
+      "inference_called": false,
+      "model_version_used": null
+    },
+    "expected_case_event": {
+      "pilot_case_id": "synthetic-case-a1b2c3d4e5f60001",
+      "pilot_run_id": "synthetic-run-a1b2c3d4e5f6",
+      "event_type": "case_processed",
+      "validation_status": "valid"
+    }
+  },
+  {
+    "qa_case_id": "QA-02",
+    "input_index": 1,
+    "category": "missing_optional",
+    "scenario": "Missing optional elevation",
+    "expected_validation": {
+      "valid": true,
+      "output_status": "research_output_unavailable",
+      "feature_complete": false,
+      "missing_feature_paths": [
+        "features.elevationDifference"
+      ],
+      "explicit_null_feature_paths": [],
+      "manual_review_allowed": true,
+      "inference_called": false,
+      "research_output_eligible": false,
+      "errors": []
+    },
+    "expected_preview": {
+      "output_status": "research_output_unavailable",
+      "error_codes": [
+        "inference_not_approved"
+      ],
+      "research_output_visible": false,
+      "review_actions_available": true,
+      "artifact_verified": false,
+      "inference_called": false,
+      "model_version_used": null
+    },
+    "expected_case_event": {
+      "pilot_case_id": "synthetic-case-a1b2c3d4e5f60002",
+      "pilot_run_id": "synthetic-run-a1b2c3d4e5f6",
+      "event_type": "case_processed",
+      "validation_status": "valid"
+    }
+  },
+  {
+    "qa_case_id": "QA-03",
+    "input_index": 2,
+    "category": "null_optional",
+    "scenario": "Explicit null optional grade",
+    "expected_validation": {
+      "valid": true,
+      "output_status": "research_output_unavailable",
+      "feature_complete": false,
+      "missing_feature_paths": [],
+      "explicit_null_feature_paths": [
+        "features.lowestAdjacentGrade"
+      ],
+      "manual_review_allowed": true,
+      "inference_called": false,
+      "research_output_eligible": false,
+      "errors": []
+    },
+    "expected_preview": {
+      "output_status": "research_output_unavailable",
+      "error_codes": [
+        "inference_not_approved"
+      ],
+      "research_output_visible": false,
+      "review_actions_available": true,
+      "artifact_verified": false,
+      "inference_called": false,
+      "model_version_used": null
+    },
+    "expected_case_event": {
+      "pilot_case_id": "synthetic-case-a1b2c3d4e5f60003",
+      "pilot_run_id": "synthetic-run-a1b2c3d4e5f6",
+      "event_type": "case_processed",
+      "validation_status": "valid"
+    }
+  },
+  {
+    "qa_case_id": "QA-04",
+    "input_index": 3,
+    "category": "missing_required",
+    "scenario": "Missing required run ID",
+    "expected_validation": {
+      "valid": false,
+      "output_status": "invalid_input",
+      "feature_complete": false,
+      "missing_feature_paths": [],
+      "explicit_null_feature_paths": [],
+      "manual_review_allowed": false,
+      "inference_called": false,
+      "research_output_eligible": false,
+      "errors": [
+        {
+          "error_code": "missing_required_field",
+          "field_path": "pilot_run_id"
+        }
+      ]
+    },
+    "expected_preview": {
+      "output_status": "invalid_input",
+      "error_codes": [
+        "missing_required_field"
+      ],
+      "research_output_visible": false,
+      "review_actions_available": false,
+      "artifact_verified": false,
+      "inference_called": false,
+      "model_version_used": null
+    },
+    "expected_case_event": {
+      "pilot_case_id": "synthetic-case-a1b2c3d4e5f60004",
+      "pilot_run_id": null,
+      "event_type": "case_processed",
+      "validation_status": "invalid"
+    }
+  },
+  {
+    "qa_case_id": "QA-05",
+    "input_index": 4,
+    "category": "missing_required",
+    "scenario": "Missing required features object",
+    "expected_validation": {
+      "valid": false,
+      "output_status": "invalid_input",
+      "feature_complete": false,
+      "missing_feature_paths": [],
+      "explicit_null_feature_paths": [],
+      "manual_review_allowed": false,
+      "inference_called": false,
+      "research_output_eligible": false,
+      "errors": [
+        {
+          "error_code": "missing_required_field",
+          "field_path": "features"
+        }
+      ]
+    },
+    "expected_preview": {
+      "output_status": "invalid_input",
+      "error_codes": [
+        "missing_required_field"
+      ],
+      "research_output_visible": false,
+      "review_actions_available": false,
+      "artifact_verified": false,
+      "inference_called": false,
+      "model_version_used": null
+    },
+    "expected_case_event": {
+      "pilot_case_id": "synthetic-case-a1b2c3d4e5f60005",
+      "pilot_run_id": "synthetic-run-a1b2c3d4e5f6",
+      "event_type": "case_processed",
+      "validation_status": "invalid"
+    }
+  },
+  {
+    "qa_case_id": "QA-06",
+    "input_index": 5,
+    "category": "null_required",
+    "scenario": "Null required features object",
+    "expected_validation": {
+      "valid": false,
+      "output_status": "invalid_input",
+      "feature_complete": false,
+      "missing_feature_paths": [],
+      "explicit_null_feature_paths": [],
+      "manual_review_allowed": false,
+      "inference_called": false,
+      "research_output_eligible": false,
+      "errors": [
+        {
+          "error_code": "null_not_allowed",
+          "field_path": "features"
+        }
+      ]
+    },
+    "expected_preview": {
+      "output_status": "invalid_input",
+      "error_codes": [
+        "null_not_allowed"
+      ],
+      "research_output_visible": false,
+      "review_actions_available": false,
+      "artifact_verified": false,
+      "inference_called": false,
+      "model_version_used": null
+    },
+    "expected_case_event": {
+      "pilot_case_id": "synthetic-case-a1b2c3d4e5f60006",
+      "pilot_run_id": "synthetic-run-a1b2c3d4e5f6",
+      "event_type": "case_processed",
+      "validation_status": "invalid"
+    }
+  },
+  {
+    "qa_case_id": "QA-07",
+    "input_index": 6,
+    "category": "schema",
+    "scenario": "Unsupported schema",
+    "expected_validation": {
+      "valid": false,
+      "output_status": "invalid_input",
+      "feature_complete": false,
+      "missing_feature_paths": [],
+      "explicit_null_feature_paths": [],
+      "manual_review_allowed": false,
+      "inference_called": false,
+      "research_output_eligible": false,
+      "errors": [
+        {
+          "error_code": "unsupported_value",
+          "field_path": "schema_version"
+        }
+      ]
+    },
+    "expected_preview": {
+      "output_status": "invalid_input",
+      "error_codes": [
+        "unsupported_value"
+      ],
+      "research_output_visible": false,
+      "review_actions_available": false,
+      "artifact_verified": false,
+      "inference_called": false,
+      "model_version_used": null
+    },
+    "expected_case_event": {
+      "pilot_case_id": "synthetic-case-a1b2c3d4e5f60007",
+      "pilot_run_id": "synthetic-run-a1b2c3d4e5f6",
+      "event_type": "case_processed",
+      "validation_status": "invalid"
+    }
+  },
+  {
+    "qa_case_id": "QA-08",
+    "input_index": 7,
+    "category": "type",
+    "scenario": "String instead of integer",
+    "expected_validation": {
+      "valid": false,
+      "output_status": "invalid_input",
+      "feature_complete": false,
+      "missing_feature_paths": [],
+      "explicit_null_feature_paths": [],
+      "manual_review_allowed": false,
+      "inference_called": false,
+      "research_output_eligible": false,
+      "errors": [
+        {
+          "error_code": "invalid_type",
+          "field_path": "features.building_age_at_loss"
+        }
+      ]
+    },
+    "expected_preview": {
+      "output_status": "invalid_input",
+      "error_codes": [
+        "invalid_type"
+      ],
+      "research_output_visible": false,
+      "review_actions_available": false,
+      "artifact_verified": false,
+      "inference_called": false,
+      "model_version_used": null
+    },
+    "expected_case_event": {
+      "pilot_case_id": "synthetic-case-a1b2c3d4e5f60008",
+      "pilot_run_id": "synthetic-run-a1b2c3d4e5f6",
+      "event_type": "case_processed",
+      "validation_status": "invalid"
+    }
+  },
+  {
+    "qa_case_id": "QA-09",
+    "input_index": 8,
+    "category": "domain",
+    "scenario": "Latitude above maximum",
+    "expected_validation": {
+      "valid": false,
+      "output_status": "invalid_input",
+      "feature_complete": false,
+      "missing_feature_paths": [],
+      "explicit_null_feature_paths": [],
+      "manual_review_allowed": false,
+      "inference_called": false,
+      "research_output_eligible": false,
+      "errors": [
+        {
+          "error_code": "out_of_domain",
+          "field_path": "features.latitude"
+        }
+      ]
+    },
+    "expected_preview": {
+      "output_status": "invalid_input",
+      "error_codes": [
+        "out_of_domain"
+      ],
+      "research_output_visible": false,
+      "review_actions_available": false,
+      "artifact_verified": false,
+      "inference_called": false,
+      "model_version_used": null
+    },
+    "expected_case_event": {
+      "pilot_case_id": "synthetic-case-a1b2c3d4e5f60009",
+      "pilot_run_id": "synthetic-run-a1b2c3d4e5f6",
+      "event_type": "case_processed",
+      "validation_status": "invalid"
+    }
+  },
+  {
+    "qa_case_id": "QA-10",
+    "input_index": 9,
+    "category": "domain",
+    "scenario": "SVI ratio above one",
+    "expected_validation": {
+      "valid": false,
+      "output_status": "invalid_input",
+      "feature_complete": false,
+      "missing_feature_paths": [],
+      "explicit_null_feature_paths": [],
+      "manual_review_allowed": false,
+      "inference_called": false,
+      "research_output_eligible": false,
+      "errors": [
+        {
+          "error_code": "out_of_domain",
+          "field_path": "features.svi_rpl_theme1"
+        }
+      ]
+    },
+    "expected_preview": {
+      "output_status": "invalid_input",
+      "error_codes": [
+        "out_of_domain"
+      ],
+      "research_output_visible": false,
+      "review_actions_available": false,
+      "artifact_verified": false,
+      "inference_called": false,
+      "model_version_used": null
+    },
+    "expected_case_event": {
+      "pilot_case_id": "synthetic-case-a1b2c3d4e5f6000a",
+      "pilot_run_id": "synthetic-run-a1b2c3d4e5f6",
+      "event_type": "case_processed",
+      "validation_status": "invalid"
+    }
+  },
+  {
+    "qa_case_id": "QA-11",
+    "input_index": 10,
+    "category": "source",
+    "scenario": "Unsupported data source (negative synthetic fixture)",
+    "expected_validation": {
+      "valid": false,
+      "output_status": "invalid_input",
+      "feature_complete": false,
+      "missing_feature_paths": [],
+      "explicit_null_feature_paths": [],
+      "manual_review_allowed": false,
+      "inference_called": false,
+      "research_output_eligible": false,
+      "errors": [
+        {
+          "error_code": "unsupported_value",
+          "field_path": "data_source"
+        }
+      ]
+    },
+    "expected_preview": {
+      "output_status": "invalid_input",
+      "error_codes": [
+        "unsupported_value"
+      ],
+      "research_output_visible": false,
+      "review_actions_available": false,
+      "artifact_verified": false,
+      "inference_called": false,
+      "model_version_used": null
+    },
+    "expected_case_event": {
+      "pilot_case_id": "synthetic-case-a1b2c3d4e5f6000b",
+      "pilot_run_id": "synthetic-run-a1b2c3d4e5f6",
+      "event_type": "case_processed",
+      "validation_status": "invalid"
+    }
+  },
+  {
+    "qa_case_id": "QA-12",
+    "input_index": 11,
+    "category": "forbidden",
+    "scenario": "Forbidden post-loss field",
+    "expected_validation": {
+      "valid": false,
+      "output_status": "invalid_input",
+      "feature_complete": false,
+      "missing_feature_paths": [],
+      "explicit_null_feature_paths": [],
+      "manual_review_allowed": false,
+      "inference_called": false,
+      "research_output_eligible": false,
+      "errors": [
+        {
+          "error_code": "forbidden_field",
+          "field_path": "features.<unknown_field>"
+        }
+      ]
+    },
+    "expected_preview": {
+      "output_status": "invalid_input",
+      "error_codes": [
+        "forbidden_field"
+      ],
+      "research_output_visible": false,
+      "review_actions_available": false,
+      "artifact_verified": false,
+      "inference_called": false,
+      "model_version_used": null
+    },
+    "expected_case_event": {
+      "pilot_case_id": "synthetic-case-a1b2c3d4e5f6000c",
+      "pilot_run_id": "synthetic-run-a1b2c3d4e5f6",
+      "event_type": "case_processed",
+      "validation_status": "invalid"
+    }
+  },
+  {
+    "qa_case_id": "QA-13",
+    "input_index": 12,
+    "category": "forbidden",
+    "scenario": "Forbidden payment prefix",
+    "expected_validation": {
+      "valid": false,
+      "output_status": "invalid_input",
+      "feature_complete": false,
+      "missing_feature_paths": [],
+      "explicit_null_feature_paths": [],
+      "manual_review_allowed": false,
+      "inference_called": false,
+      "research_output_eligible": false,
+      "errors": [
+        {
+          "error_code": "forbidden_payment_field",
+          "field_path": "features.<unknown_field>"
+        }
+      ]
+    },
+    "expected_preview": {
+      "output_status": "invalid_input",
+      "error_codes": [
+        "forbidden_payment_field"
+      ],
+      "research_output_visible": false,
+      "review_actions_available": false,
+      "artifact_verified": false,
+      "inference_called": false,
+      "model_version_used": null
+    },
+    "expected_case_event": {
+      "pilot_case_id": "synthetic-case-a1b2c3d4e5f6000d",
+      "pilot_run_id": "synthetic-run-a1b2c3d4e5f6",
+      "event_type": "case_processed",
+      "validation_status": "invalid"
+    }
+  },
+  {
+    "qa_case_id": "QA-14",
+    "input_index": 13,
+    "category": "forbidden",
+    "scenario": "Forbidden target",
+    "expected_validation": {
+      "valid": false,
+      "output_status": "invalid_input",
+      "feature_complete": false,
+      "missing_feature_paths": [],
+      "explicit_null_feature_paths": [],
+      "manual_review_allowed": false,
+      "inference_called": false,
+      "research_output_eligible": false,
+      "errors": [
+        {
+          "error_code": "forbidden_target_field",
+          "field_path": "features.<unknown_field>"
+        }
+      ]
+    },
+    "expected_preview": {
+      "output_status": "invalid_input",
+      "error_codes": [
+        "forbidden_target_field"
+      ],
+      "research_output_visible": false,
+      "review_actions_available": false,
+      "artifact_verified": false,
+      "inference_called": false,
+      "model_version_used": null
+    },
+    "expected_case_event": {
+      "pilot_case_id": "synthetic-case-a1b2c3d4e5f6000e",
+      "pilot_run_id": "synthetic-run-a1b2c3d4e5f6",
+      "event_type": "case_processed",
+      "validation_status": "invalid"
+    }
+  },
+  {
+    "qa_case_id": "QA-15",
+    "input_index": 14,
+    "category": "forbidden",
+    "scenario": "Forbidden split metadata",
+    "expected_validation": {
+      "valid": false,
+      "output_status": "invalid_input",
+      "feature_complete": false,
+      "missing_feature_paths": [],
+      "explicit_null_feature_paths": [],
+      "manual_review_allowed": false,
+      "inference_called": false,
+      "research_output_eligible": false,
+      "errors": [
+        {
+          "error_code": "forbidden_split_field",
+          "field_path": "<unknown_field>"
+        }
+      ]
+    },
+    "expected_preview": {
+      "output_status": "invalid_input",
+      "error_codes": [
+        "forbidden_split_field"
+      ],
+      "research_output_visible": false,
+      "review_actions_available": false,
+      "artifact_verified": false,
+      "inference_called": false,
+      "model_version_used": null
+    },
+    "expected_case_event": {
+      "pilot_case_id": "synthetic-case-a1b2c3d4e5f6000f",
+      "pilot_run_id": "synthetic-run-a1b2c3d4e5f6",
+      "event_type": "case_processed",
+      "validation_status": "invalid"
+    }
+  },
+  {
+    "qa_case_id": "QA-16",
+    "input_index": 15,
+    "category": "forbidden",
+    "scenario": "Fake sensitive email marker",
+    "expected_validation": {
+      "valid": false,
+      "output_status": "invalid_input",
+      "feature_complete": false,
+      "missing_feature_paths": [],
+      "explicit_null_feature_paths": [],
+      "manual_review_allowed": false,
+      "inference_called": false,
+      "research_output_eligible": false,
+      "errors": [
+        {
+          "error_code": "sensitive_field_forbidden",
+          "field_path": "features.<unknown_field>"
+        }
+      ]
+    },
+    "expected_preview": {
+      "output_status": "invalid_input",
+      "error_codes": [
+        "sensitive_field_forbidden"
+      ],
+      "research_output_visible": false,
+      "review_actions_available": false,
+      "artifact_verified": false,
+      "inference_called": false,
+      "model_version_used": null
+    },
+    "expected_case_event": {
+      "pilot_case_id": "synthetic-case-a1b2c3d4e5f60010",
+      "pilot_run_id": "synthetic-run-a1b2c3d4e5f6",
+      "event_type": "case_processed",
+      "validation_status": "invalid"
+    }
+  },
+  {
+    "qa_case_id": "QA-17",
+    "input_index": 16,
+    "category": "forbidden",
+    "scenario": "Caller supplied routing tier",
+    "expected_validation": {
+      "valid": false,
+      "output_status": "invalid_input",
+      "feature_complete": false,
+      "missing_feature_paths": [],
+      "explicit_null_feature_paths": [],
+      "manual_review_allowed": false,
+      "inference_called": false,
+      "research_output_eligible": false,
+      "errors": [
+        {
+          "error_code": "forbidden_routing_metadata",
+          "field_path": "<unknown_field>"
+        }
+      ]
+    },
+    "expected_preview": {
+      "output_status": "invalid_input",
+      "error_codes": [
+        "forbidden_routing_metadata"
+      ],
+      "research_output_visible": false,
+      "review_actions_available": false,
+      "artifact_verified": false,
+      "inference_called": false,
+      "model_version_used": null
+    },
+    "expected_case_event": {
+      "pilot_case_id": "synthetic-case-a1b2c3d4e5f60011",
+      "pilot_run_id": "synthetic-run-a1b2c3d4e5f6",
+      "event_type": "case_processed",
+      "validation_status": "invalid"
+    }
+  },
+  {
+    "qa_case_id": "QA-18",
+    "input_index": 17,
+    "category": "unknown",
+    "scenario": "Unknown feature",
+    "expected_validation": {
+      "valid": false,
+      "output_status": "invalid_input",
+      "feature_complete": false,
+      "missing_feature_paths": [],
+      "explicit_null_feature_paths": [],
+      "manual_review_allowed": false,
+      "inference_called": false,
+      "research_output_eligible": false,
+      "errors": [
+        {
+          "error_code": "unknown_field",
+          "field_path": "features.<unknown_field>"
+        }
+      ]
+    },
+    "expected_preview": {
+      "output_status": "invalid_input",
+      "error_codes": [
+        "unknown_field"
+      ],
+      "research_output_visible": false,
+      "review_actions_available": false,
+      "artifact_verified": false,
+      "inference_called": false,
+      "model_version_used": null
+    },
+    "expected_case_event": {
+      "pilot_case_id": "synthetic-case-a1b2c3d4e5f60012",
+      "pilot_run_id": "synthetic-run-a1b2c3d4e5f6",
+      "event_type": "case_processed",
+      "validation_status": "invalid"
+    }
+  },
+  {
+    "qa_case_id": "QA-19",
+    "input_index": 18,
+    "category": "domain",
+    "scenario": "Malformed optional county code",
+    "expected_validation": {
+      "valid": false,
+      "output_status": "invalid_input",
+      "feature_complete": false,
+      "missing_feature_paths": [],
+      "explicit_null_feature_paths": [],
+      "manual_review_allowed": false,
+      "inference_called": false,
+      "research_output_eligible": false,
+      "errors": [
+        {
+          "error_code": "invalid_format",
+          "field_path": "county_fips"
+        }
+      ]
+    },
+    "expected_preview": {
+      "output_status": "invalid_input",
+      "error_codes": [
+        "invalid_format"
+      ],
+      "research_output_visible": false,
+      "review_actions_available": false,
+      "artifact_verified": false,
+      "inference_called": false,
+      "model_version_used": null
+    },
+    "expected_case_event": {
+      "pilot_case_id": "synthetic-case-a1b2c3d4e5f60013",
+      "pilot_run_id": "synthetic-run-a1b2c3d4e5f6",
+      "event_type": "case_processed",
+      "validation_status": "invalid"
+    }
+  },
+  {
+    "qa_case_id": "QA-20",
+    "input_index": 19,
+    "category": "identifier",
+    "scenario": "Malformed pseudonymous case ID",
+    "expected_validation": {
+      "valid": false,
+      "output_status": "invalid_input",
+      "feature_complete": false,
+      "missing_feature_paths": [],
+      "explicit_null_feature_paths": [],
+      "manual_review_allowed": false,
+      "inference_called": false,
+      "research_output_eligible": false,
+      "errors": [
+        {
+          "error_code": "invalid_format",
+          "field_path": "pilot_case_id"
+        }
+      ]
+    },
+    "expected_preview": {
+      "output_status": "invalid_input",
+      "error_codes": [
+        "invalid_format"
+      ],
+      "research_output_visible": false,
+      "review_actions_available": false,
+      "artifact_verified": false,
+      "inference_called": false,
+      "model_version_used": null
+    },
+    "expected_case_event": {
+      "pilot_case_id": null,
+      "pilot_run_id": "synthetic-run-a1b2c3d4e5f6",
+      "event_type": "case_processed",
+      "validation_status": "invalid"
+    }
+  }
+]

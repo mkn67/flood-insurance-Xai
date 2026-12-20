@@ -1,0 +1,72 @@
+# S5.3 — Bảng test chéo UI của Kim Ngân
+
+**Phạm vi:** developer preview, synthetic QA. Ái Mỹ phụ trách UI, Kim Ngân đối chiếu kỳ vọng và bằng chứng.
+
+Nguồn kỳ vọng là [bộ QA v1](../../tests/fixtures/s5_synthetic_qa/README.md) và [UI Runbook](S5_3_UI_RUNBOOK.md). Trong preview hiện tại, complete và incomplete hợp lệ đều có `research_output_unavailable`, inference disabled. UI không được hiển thị severity, interval hoặc review suggestion cho bất kỳ case nào trong bảng này.
+
+## 1. Bảng replay bộ 20 case
+
+Điền trạng thái thật và mã lỗi hiển thị, event UUID tương ứng, kết quả kiểm tra hiển thị/redaction và PASS/FAIL. Một event `case_processed` cho mỗi lần bấm Process case, reviewer event riêng khi xác nhận action. Lưu log tối thiểu theo checklist và chỉ ghi event ID, trạng thái hoặc kết quả kiểm tra đã lọc vào bảng.
+
+| QA | Validation kỳ vọng | Output kỳ vọng | Mã lỗi preview kỳ vọng | Review kỳ vọng | UI thực tế (status/code) | Event ID | Ẩn prediction/sentinel | Kết quả |
+|---|---|---|---|---|---|---|---|---|
+| QA-01 | valid | research_output_unavailable | inference_not_approved | continue/escalate | — | — | — | Chờ |
+| QA-02 | valid | research_output_unavailable | inference_not_approved | continue/escalate | — | — | — | Chờ |
+| QA-03 | valid | research_output_unavailable | inference_not_approved | continue/escalate | — | — | — | Chờ |
+| QA-04 | invalid | invalid_input | missing_required_field | Chặn | — | — | — | Chờ |
+| QA-05 | invalid | invalid_input | missing_required_field | Chặn | — | — | — | Chờ |
+| QA-06 | invalid | invalid_input | null_not_allowed | Chặn | — | — | — | Chờ |
+| QA-07 | invalid | invalid_input | unsupported_value | Chặn | — | — | — | Chờ |
+| QA-08 | invalid | invalid_input | invalid_type | Chặn | — | — | — | Chờ |
+| QA-09 | invalid | invalid_input | out_of_domain | Chặn | — | — | — | Chờ |
+| QA-10 | invalid | invalid_input | out_of_domain | Chặn | — | — | — | Chờ |
+| QA-11 | invalid | invalid_input | unsupported_value | Chặn | — | — | — | Chờ |
+| QA-12 | invalid | invalid_input | forbidden_field | Chặn | — | — | — | Chờ |
+| QA-13 | invalid | invalid_input | forbidden_payment_field | Chặn | — | — | — | Chờ |
+| QA-14 | invalid | invalid_input | forbidden_target_field | Chặn | — | — | — | Chờ |
+| QA-15 | invalid | invalid_input | forbidden_split_field | Chặn | — | — | — | Chờ |
+| QA-16 | invalid | invalid_input | sensitive_field_forbidden | Chặn | — | — | — | Chờ |
+| QA-17 | invalid | invalid_input | forbidden_routing_metadata | Chặn | — | — | — | Chờ |
+| QA-18 | invalid | invalid_input | unknown_field | Chặn | — | — | — | Chờ |
+| QA-19 | invalid | invalid_input | invalid_format | Chặn | — | — | — | Chờ |
+| QA-20 | invalid | invalid_input | invalid_format | Chặn | — | — | — | Chờ |
+
+QA-04 có run ID thiếu và QA-20 có case ID sai mẫu. Event tương ứng được kỳ vọng có ID đó bằng null; dùng QA ID và event UUID/thứ tự thực hiện để đối soát. Đọc code UI hiện tại cho thấy điều kiện `identifiers_ok` có thể đổi hai phản hồi invalid thành `processing_error` khi ID bị redacted. Đây là điểm cần xác nhận bằng replay chính thức và gửi Ái Mỹ nếu khác kỳ vọng trong bảng.
+
+## 2. Kiểm tra bổ sung trên UI
+
+| Mã | Thao tác/tiêu chí | Kết quả 20-case replay |
+|---|---|---|
+| UI-01 | Banner nêu rõ output hỗ trợ research, reviewer quyết định; preview disabled inference | Chờ |
+| UI-02 | Xử lý case invalid: có status/error code an toàn, không lộ key/value cấm hoặc sentinel, không prediction và không có form review | Chờ |
+| UI-03 | Xử lý case valid/unavailable: status rõ, chỉ continue/escalate, không override hoặc hiển thị prediction | Chờ |
+| UI-04 | Đổi case/rerun: không giữ kết quả hay action cũ, không tự tạo event mới | Chờ |
+| UI-05 | Process case: một event, đúng case/run ID (hoặc null hợp lệ), UUID, UTC time, schema/model/config, status, error codes | Chờ |
+| UI-06 | Confirm review: một event reviewer đúng source/case/run/reviewer ID, action/reason, provenance và note_present; không raw note | Chờ |
+| UI-07 | Khi lỗi ghi log, UI fail closed, xóa output research, bật stop và chặn xử lý/action tiếp | Chờ |
+| UI-08 | Kiểm tra PII/sentinel ở tất cả thông báo, log và màn hình, ghi dấu hiệu quan sát an toàn | Chờ |
+
+## 3. Kiểm thử độc lập bằng các case có sẵn
+
+Bộ QA AppTest mới tại [test_s5_qa_preview.py](../../tests/test_s5_qa_preview.py) sử dụng ba fixture nội bộ của UI, chạy OfflinePilotService với PreviewOnlyWrapper và kiểm tra lỗi ghi log trên nền tảng không có os.fchmod. Có thêm một phép kiểm thử redaction với phản hồi backend giả định chứa giá trị synthetic không được phép hiển thị.
+
+Chạy từ root repo trong Python 3.12 đã cài dependencies của dự án:
+
+```text
+python -B -m pytest -p no:cacheprovider tests/test_s5_qa_preview.py -q -s
+```
+
+Kết quả ngày 2026-12-21 trên Windows, Python 3.12.16 và Streamlit AppTest: **3 passed** (9.45 giây).
+
+| Kiểm tra | Quan sát | Kết luận phạm vi |
+|---|---|---|
+| Bộ ghi log hiện hành, case complete | `processing_error`, `event_log_write_failed`, `event_logged=false`, partial flag; stop hoạt động, Process case và review bị chặn; 0 event hoàn chỉnh, không hiển thị dự báo | PASS cơ chế fail closed; FAIL khả năng ghi log bình thường trên Windows |
+| Complete synthetic preview, log tạm QA | `valid`, `research_output_unavailable`, `inference_not_approved`, có continue/escalate | PASS |
+| Incomplete synthetic preview, log tạm QA | `valid`, `research_output_unavailable`, `inference_not_approved`, có continue/escalate | PASS |
+| Invalid source preview, log tạm QA | `invalid`, `invalid_input`, `unsupported_value`, review bị chặn, không prediction | PASS |
+| Event/case/reviewer với log tạm QA | 3 case events + 1 reviewer escalation, 4/4 đủ schema/provenance, UUID duy nhất, source/case/run khớp; rerun không ghi thêm, raw note không nằm trong log | PASS đối với test sink |
+| Phản hồi backend chứa trường giả tiêm vào UI test | 2/2 sentinel (email giả và depth marker) bị ẩn, không prediction | PASS redaction trong phép thử UI riêng |
+
+**Lỗi cần chuyển Yến Ngân/Ái Mỹ:** `JsonlEventLog.append()` gọi `os.fchmod(fd, 0o600)`, nhưng Python 3.12.16 trên Windows không cung cấp `os.fchmod`. Trong lần chạy thật trên Windows, xử lý bị dừng bởi lỗi ghi event. Cần backend owner xác nhận môi trường replay có hỗ trợ logger hoặc triển khai xử lý quyền file tương thích Windows trước khi kết luận QA ở hệ điều hành này.
+
+Log tạm của AppTest nằm ngoài repo. TemporaryQaLog hỗ trợ kiểm tra schema và tương quan event trên Windows, không xác nhận quyền file, fsync, symlink/hardlink hoặc độ an toàn của bộ ghi log chính. Bảng 20 case ở mục 1 vẫn chờ lượt replay qua UI.

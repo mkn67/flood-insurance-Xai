@@ -1,0 +1,3 @@
+# Allow only checked-in synthetic QA fixture JSON files.
+!cases.json
+!expected_results.json
