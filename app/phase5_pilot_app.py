@@ -4,12 +4,17 @@ from __future__ import annotations
 
 import math
 import re
+import sys
 import uuid
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any, Mapping
 
 import streamlit as st
+
+_REPOSITORY_ROOT = Path(__file__).resolve().parents[1]
+if not any(Path(entry or ".").resolve() == _REPOSITORY_ROOT for entry in sys.path):
+    sys.path.insert(0, str(_REPOSITORY_ROOT))
 
 from scripts.phase5_pilot_contract import SCHEMA_VERSION, FEATURE_SCHEMA, validate_case
 from scripts.phase5_pilot_service import (

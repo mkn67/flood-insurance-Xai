@@ -9,9 +9,14 @@ from __future__ import annotations
 
 import uuid
 from pathlib import Path
+import sys
 from typing import Any
 
 import streamlit as st
+
+_REPOSITORY_ROOT = Path(__file__).resolve().parents[1]
+if not any(Path(entry or ".").resolve() == _REPOSITORY_ROOT for entry in sys.path):
+    sys.path.insert(0, str(_REPOSITORY_ROOT))
 
 from scripts.phase5_operational_metrics import aggregate_operational_metrics
 from scripts.phase5_gonogo_report import generate_gonogo_report
