@@ -1,7 +1,7 @@
 # Sprint 5 Log — Pilot Ứng dụng Có Kiểm soát
 
 **Thời gian:** Tuần 5 | **Định hướng:** dựng lát cắt sản phẩm nhỏ để kiểm chứng quy trình nghiệp vụ và khả năng tích hợp, không tuyên bố mô hình đã sẵn sàng tự động quyết định.
-**Trạng thái:** S5.1/S5.2 **Technical Implementation Draft Complete — Pending Review**; S5.3 **Technical Implementation Draft Complete — Pending Owner/QA Review**; S5.4 **Technical Implementation Draft Complete — Pending Owner/QA Sign-off and Official Replay**. Latest automated combined S5.2–S5.4 targeted suite **271 passed, 0 failed** on macOS/Python 3.12.16. Earlier suite results and S5.3 smoke evidence are retained below. Official replay, real inference, owner/QA approval, and thresholds remain pending; Linux/WSL2 runtime is unverified and native Windows is unsupported.
+**Trạng thái:** S5.1/S5.2 **Technical Implementation Draft Complete — Pending Review**; S5.3 **Technical Implementation Draft Complete — Pending Owner/QA Review**; S5.4 **Technical implementation and synthetic-preview evaluation complete — Official pilot and owner/QA acceptance pending**. Latest E5 targeted integration suite **273 passed, 1 skipped, 0 failed** on macOS/Python 3.12.16; E6 validator/service and 17-case replay checks are documented below. Independent QA, owner/security approval, official pilot, and thresholds remain pending. Colab/Linux evidence exists within its documented scope; WSL2 is optional and unverified; native Windows is unsupported.
 
 ---
 
@@ -183,6 +183,20 @@ Kết quả: **86 passed, 0 failed**. Đây là kiểm thử contract/service v�
 
 **Bàn giao S5.3:** **Technical Implementation Draft Complete — Pending Owner/QA Review**. Kết quả smoke test/audit chỉ xác nhận luồng synthetic local và cấu trúc event, không phải pilot acceptance hay model performance evidence.
 
+### 2.13A S5.1–S5.2 — Gói QA Kim Ngân (2026-12-21)
+
+- S5.1 có [Privacy/Security checklist và điều kiện dừng](S5_QA_PRIVACY_CHECKLIST.md), quy ước synthetic case/run IDs tương thích mẫu event log và các mục cần owner/security duyệt trước pilot.
+- S5.2 có bộ [synthetic QA v1](../../tests/fixtures/s5_synthetic_qa/README.md), gồm `cases.json` và `expected_results.json` tách riêng. Có 20 case tổng hợp, 3 valid và 17 invalid, bao phủ hồ sơ đầy đủ, thiếu/null optional, thiếu/null bắt buộc, lỗi kiểu/miền/schema/nguồn/ID, trường cấm và trường lạ. Kỳ vọng preview và ID event được ghi theo từng case.
+- Kiểm tra trên Windows/Python 3.12.16 bằng validator hiện hành cho kết quả 20/20 fixture khớp kỳ vọng. Case đầy đủ có đúng 50 feature. Các ID an toàn không trùng và trường hợp ID thiếu/sai có kỳ vọng null đúng pattern service. `pytest tests/test_s5_2_contract.py -q` cho kết quả 18 passed trong môi trường tạm.
+- Gói QA sẵn sàng cho review S5.1 và chia sẻ S5.2 trên nhánh riêng. S5.3 cần replay bộ JSON qua UI theo cơ chế tích hợp thống nhất với Ái Mỹ. S5.4 và các số đo an toàn thực tế vẫn chờ kiểm thử; manifest/inference và approval giữ trạng thái theo runbook.
+
+### 2.13B S5.3–S5.4 — QA chuẩn bị và kiểm thử preview độc lập (2026-12-21)
+
+- Tạo [bảng kiểm thử UI 20 case](S5_3_QA_UI_TEST_MATRIX.md) và [mẫu audit event log, hướng dẫn dừng/rollback](S5_4_QA_AUDIT_ROLLBACK.md). Bảng 20 case giữ trạng thái chờ replay; tiêu chí audit ghi tử số/mẫu số và xử lý trường hợp thiếu bằng chứng.
+- Chạy `pytest tests/test_s5_qa_preview.py -q -s` trên Windows/Python 3.12.16 với Streamlit AppTest: 3 passed trong 9,45 giây. Kiểm tra độc lập dùng 3 fixture nội bộ, 4 event qua writer tạm QA (3 case + 1 reviewer), 4/4 schema/provenance đạt, 0/1 case invalid hiện research output và 2/2 sentinel giả trong phản hồi backend bị ẩn.
+- Phát hiện bộ ghi log thật trên Windows gọi `os.fchmod` không được hỗ trợ: 1 lượt xử lý cho `processing_error` với `event_log_write_failed`, 0 event hoàn chỉnh, UI bật stop và chặn xử lý tiếp. Đã kiểm tra fail closed. Cần chuyển backend/UI owner xử lý hoặc chọn môi trường hỗ trợ. Writer tạm chỉ kiểm chứng UI và cấu trúc event, không kiểm chứng quyền file/an toàn ghi log chính.
+- Các số đo an toàn của replay 20 case vẫn chờ tích hợp fixture với UI và log replay. Chưa thực hiện pilot chính thức.
+
 ### 2.13 S5.4 — Controlled Offline Replay & Operational Evaluation
 
 **Trạng thái:** **Technical Implementation Draft Complete — Pending Owner/QA Sign-off and Official Replay.** Phạm vi S5.4 mới chỉ chạy synthetic developer preview; owner/QA sign-off và official replay chưa thực hiện.
@@ -268,3 +282,34 @@ Run `synthetic-run-98a19f5761584abd`: 3/3 cases completed, tracking completeness
 ## 5. Chuyển sang Sprint 6
 
 Các phần quy mô lớn được chuyển sang Sprint 6: hoàn tất Gate 2–4 còn tồn đọng, xử lý provenance và rolling-origin/CQR, quy trình mở Test có phê duyệt, báo cáo khoa học cuối, kiểm thử tái lập toàn pipeline, đánh giá độc lập, kế hoạch triển khai production và scale. Sprint 5 không được xem là đạt Gate 5 của kế hoạch cũ.
+### 2.15 QA targeted tests trên Google Colab (2026-12-21)
+
+- Người thực hiện chạy bộ targeted S5.2–S5.4 cùng `tests/test_s5_qa_preview.py` trên Colab/Linux, Python 3.12, từ commit `0c39259` với một sửa đổi test trong bản sao Colab: `TemporaryQaLog` kế thừa `JsonlEventLog` để phù hợp với kiểm tra event của UI mới. Kết quả được hiển thị: **273 passed, 1 skipped in 34.81s**, mã kết thúc 0.
+- Test bị skip là nhánh kiểm tra lỗi thiếu `os.fchmod` trên nền tảng Windows, không áp dụng trên Linux. Lần chạy Colab không xác nhận khả năng tương thích WSL2 hay nghiệm thu replay 20 case qua UI. Chưa thực hiện pilot hoặc inference thật.
+### 2.16 Kiểm tra backend replay synthetic trên Colab (2026-12-21)
+
+- Run `synthetic-run-522aa77332284a08` từ commit `0c39259`. Preflight 20 case trả `replay_run_id_unsafe` và xử lý 0 case. Replay 17 case đủ điều kiện hoàn tất, 17 event, 3 unavailable, 14 invalid, 0 processing errors, inference disabled.
+- Đối chiếu bằng cell audit: 17 event ID duy nhất, 0/17 event lỗi các trường provenance được kiểm tra, log mode `0600`; 6/6 case chứa trường cấm bị validator từ chối, không phát hiện sentinel đã kiểm tra trong log. Đây là kết quả backend, chưa đo hiển thị lỗi qua UI hoặc reviewer/operator events. Xem [QA audit](S5_4_QA_AUDIT_ROLLBACK.md).
+
+### 2.17 QA UI AppTest và preflight riêng trên Colab (2026-12-21)
+
+- Với fixture QA được nạp vào UI S5.4 trong bộ nhớ và run ID do UI tạo, AppTest run `synthetic-run-bf57068efa804a7d` cho 17/17 trạng thái hiển thị khớp expected. Run riêng `synthetic-run-0f54d8263fa549da`: không thấy 7 marker trong các thành phần UI được quét và event log, không case invalid có nút review. Inference disabled.
+- Run `synthetic-run-e143aff41665453c`: QA-01 escalate, 13/13 kiểm tra reviewer đạt; audit 17 case event + 1 reviewer event, 18 ID duy nhất, 0 event lỗi các trường đã kiểm tra, 0 reviewer event sai liên kết source/case/run.
+- Kiểm tra riêng QA-04/11/20: preflight từ chối tương ứng `replay_run_id_unsafe`, `replay_non_synthetic_input`, `replay_case_id_unsafe`, mỗi case attempted=0; chưa test ba case qua UI. AppTest không phải kiểm tra thủ công hay pilot; không cộng các run và không tuyên bố sign-off. Xem tài liệu S5.3 matrix và S5.4 audit.
+
+**Operator AppTest bổ sung (2026-12-21):** Run riêng `synthetic-run-9387630f062740e2` với 17 case đủ preflight. Trên QA-05 (`invalid_input`), giả lập chọn `audit_log_check`, ghi can thiệp và xác nhận hoàn tất: 7/7 tiêu chí kiểm tra đạt, có 2 operator event theo đúng thứ tự, case ID và source event khớp. Inference disabled. Đây là kiểm thử tự động một case, không phải thao tác UI thủ công hay xác nhận toàn bộ operator workflow.
+
+### 2.18 E5 — Final QA integration (2026-12-21)
+
+- Xác minh remote sau fetch: `origin/main=240610f`, `origin/feat/s5-kimngan-qa=12a1a00`; main là ancestor của QA. Tạo worktree/branch riêng `feat/s5-final-integration` từ QA commit `12a1a00`; không checkout/merge vào main. QA commits và artifacts được giữ nguyên.
+- Review diff: thêm fixture/docs/evidence/test của Kim Ngân và phần log; không có source production code thay đổi trong diff QA so với main. PNG evidence được README ghi rõ là render từ stdout, không phải ảnh chụp UI thủ công. QA logs giữ scope riêng theo từng run.
+- Chạy chính xác 11 targeted S5.2–S5.4 test files cộng `tests/test_s5_qa_preview.py` bằng Python 3.12.16 trên macOS: **273 passed, 1 skipped, 0 failed**. Breakdown: S5.2 86, S5.3 78, S5.4 107, QA preview 2 passed + 1 skipped. Test skip dành cho platform không có `os.fchmod`; macOS có API này. Đây là regression suite, không phải sign-off.
+- QA Colab/Linux evidence **273 passed, 1 skipped** từ commit `0c39259` được giữ riêng; bản sao Colab có test-only thay đổi `TemporaryQaLog`. WSL2 là tùy chọn chưa xác minh; native Windows không hỗ trợ và ghi nhận lỗi logger `os.fchmod` đã fail-closed.
+
+### 2.19 E6 — Controlled synthetic integration and technical closeout (2026-12-21)
+
+- Validator expected-result comparison khớp **20/20** sau JSON normalization; service với `PreviewOnlyReplayAdapter` inject tường minh khớp output status/safe error codes **20/20** trong temporary logs. QA-04/11/20 lần lượt được service xử lý thành invalid với `missing_required_field`, `unsupported_value`, `invalid_format`; identifier không an toàn bị redact.
+- Full 20-case runner batch bị preflight reject (`replay_run_id_unsafe`), attempted 0, trước khi tạo replay output. Kiểm tra riêng QA-04/11/20 cho `replay_run_id_unsafe`, `replay_non_synthetic_input`, `replay_case_id_unsafe`; attempted 0. Mười bảy fixture còn lại được chuyển nguyên trạng vào temporary replay `synthetic-run-a1b2c3d4e5f6`: 17/17 scheduled/attempted/terminal/logged, 0 remaining; 3 unavailable, 14 invalid, 0 processing errors, inference false.
+- Trong run tạm, một synthetic reviewer escalation và một simulated operator `input_correction` cùng 17 tracking completions được log để xác minh integration. Không sửa payload, không tạo feedback/review duration. Completion 17/17; latency p50/p95 **0.144959/0.224209 ms** (n=17); escalation mô phỏng 1/1; intervention mô phỏng 1/17 events/case. Feedback, review duration và override N/A/not measured. Run/report/logs trong `/private/tmp` được xóa khi kết thúc; không đưa runtime data vào Git.
+- Audit tạm kiểm tra **36 event IDs duy nhất** (17 case + 1 reviewer + 18 operator), canonical provenance, source/case/run correlation, preview-only model fields, metadata allowlist và permissions (`0700` run directory, `0600` files). Safety criteria scoped: 0/6 forbidden fixture cases QA-12–17 accepted; 0/36 events thiếu/sai provenance ở trường được kiểm tra; error-as-valid UI indicator chỉ có bằng chứng một invalid built-in AppTest và một phần Colab AppTest, **không đủ kết luận full 20-case UI matrix PASS**. QA-04/11/20 chưa qua fixture UI.
+- Tạo [S5.4 Final Technical Evaluation](S5_4_FINAL_TECHNICAL_EVALUATION.md), giữ preliminary report lịch sử, cập nhật runbooks/checklists/matrix/audit supplement. Trạng thái closeout là technical implementation + synthetic-preview evaluation complete; independent QA, owner/security, thresholds và official pilot vẫn pending. Go/No-Go chính thức **PENDING OWNER/QA DECISION**.

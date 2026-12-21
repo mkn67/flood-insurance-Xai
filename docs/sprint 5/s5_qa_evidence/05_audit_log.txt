@@ -1,0 +1,5 @@
+Số case event: 17
+Số reviewer event: 1
+Số event ID duy nhất: 18
+Số event lỗi trong các trường đã kiểm tra: 0
+Số reviewer event không khớp source: 0

@@ -1,0 +1,25 @@
+Trạng thái replay: completed
+Số case đã xử lý: 17
+Inference đã gọi: False
+Thư mục log: /content/flood-s5-qa/output/phase5_replay/synthetic-run-bf57068efa804a7d
+QA-01 PASS: research_output_unavailable
+QA-02 PASS: research_output_unavailable
+QA-03 PASS: research_output_unavailable
+QA-05 PASS: invalid_input
+QA-06 PASS: invalid_input
+QA-07 PASS: invalid_input
+QA-08 PASS: invalid_input
+QA-09 PASS: invalid_input
+QA-10 PASS: invalid_input
+QA-12 PASS: invalid_input
+QA-13 PASS: invalid_input
+QA-14 PASS: invalid_input
+QA-15 PASS: invalid_input
+QA-16 PASS: invalid_input
+QA-17 PASS: invalid_input
+QA-18 PASS: invalid_input
+QA-19 PASS: invalid_input
+
+Tổng case kiểm tra: 17
+Số case có lỗi: 0
+Chi tiết lỗi: []
