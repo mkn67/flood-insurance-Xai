@@ -77,7 +77,7 @@ The app uses built-in developer-preview synthetic fixtures. It creates a fresh i
 
 ## Deployment guidance and runtime limits
 
-Both Streamlit Community Cloud entrypoints target **Linux with Python 3.12** and use the repository-root `requirements.txt`. The manifest was retained because review found no proven missing dependency or version conflict. The successful regression run in this branch used macOS/Python 3.12.16; clean Linux dependency resolution and the Community Cloud runtime have **not** been verified. No online app URL exists. A controlled demo deployment must first confirm the Cloud build, Python selection, app access policy and writable runtime filesystem.
+Both Streamlit Community Cloud entrypoints target **Linux with Python 3.12** and use the repository-root `requirements.txt`. The manifest was retained because review found no proven missing dependency or version conflict. The successful local regression run used macOS/Python 3.12.16. Cloud startup and the smoke flows below were observed, but this is not a comprehensive Linux dependency/runtime verification. The prior statement that no online URL existed describes the pre-deployment review state; the current deployment evidence is recorded below.
 
 Entry points, if deployment is authorized after those checks:
 
@@ -89,6 +89,16 @@ app/phase5_replay_review_app.py
 S5.3 writes to a UUID-scoped session path under `output/phase5_pilot/sessions/`; its case and reviewer events share that session's JSONL file. S5.4 generates a new safe run ID after explicit start and writes beneath `output/phase5_replay/<run-id>/`. Runner directory creation is exclusive; it does not reuse an existing run directory. Both apps retain audit evidence and do not automatically delete it. Runtime persistence/retention on Community Cloud is unknown; do not treat local runtime files as durable evidence without a separately approved retention design.
 
 AppTest verifies independent sessions sequentially, not simultaneous writes from multiple processes or replicas. S5.3 reviewer-log synchronization remains scoped to offline single-process use. Do not claim production concurrency safety. Before a controlled demo, exercise both entrypoints on the actual hosting runtime with synthetic-only cases; verify directory/file permissions, per-session/per-run correlation, fail-closed behavior and access controls. Stop if log creation, append/fsync, provenance or correlation checks fail. Keep inference disabled. These checks do not constitute official pilot approval.
+
+## Streamlit Community Cloud deployment evidence (2026-12-21)
+
+Both apps were deployed from branch `main` of the deployment fork [`hoangaimy/flood-insurance-Xai`](https://github.com/hoangaimy/flood-insurance-Xai), targeting Python 3.12. The repository-root import-path fix is commit `89b3b2e`.
+
+- S5.4 app: [https://flood-insurance-replay.streamlit.app](https://flood-insurance-replay.streamlit.app)
+- Manual smoke: app started; built-in synthetic replay completed with 3 scheduled, 3 attempted, 0 remaining and 100% operational completion. The UI confirmed the run was finalized and no further review events could be written in that session. Synthetic-only and inference-disabled banners remained visible.
+- Latest targeted local regression suite: **277 passed, 1 skipped, 0 failed**. The skipped platform-specific test concerns absence of `os.fchmod`; the local macOS environment provides it.
+
+The cloud smoke test was minimal and did not directly inspect the report file, raw JSONL, filesystem permissions, retention, reviewer metrics, access control, or multi-session concurrency. It is not full independent QA or an official pilot. Do not infer durability or production concurrency from the UI result. Owner/QA approval and official pilot acceptance remain pending. Future upstream changes must be synced from the team repository into the deployment fork `hoangaimy/flood-insurance-Xai` before redeployment; inspect the sync diff and rerun targeted tests. Keep inference disabled.
 
 ## Recorded synthetic smoke tests
 
