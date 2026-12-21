@@ -68,3 +68,17 @@ Run UI AppTest `synthetic-run-e143aff41665453c` dùng 17 case QA đủ preflight
 Run UI riêng `synthetic-run-0f54d8263fa549da`: 0 marker trong 7 marker được quét xuất hiện ở các thành phần UI đã chọn hoặc event log; 0 case invalid hiển thị nút bắt đầu review. Run UI `synthetic-run-bf57068efa804a7d` có 17/17 trạng thái hiển thị khớp expected. Audit backend riêng tại mục 6 ghi nhận 0/6 case có trường cấm được validator chấp nhận. Không cộng số liệu các run khác nhau. QA-04/11/20 bị chặn riêng ở preflight, chưa có kết quả hiển thị UI; test thủ công, operator actions và sign-off vẫn pending. Log runtime Colab là tạm thời, không commit payload/log vào Git.
 
 **Operator AppTest bổ sung (2026-12-21):** Run riêng `synthetic-run-9387630f062740e2` với 17 case đủ preflight. Trên QA-05 (`invalid_input`), giả lập chọn `audit_log_check`, ghi can thiệp và xác nhận hoàn tất: 7/7 tiêu chí kiểm tra đạt, có 2 operator event theo đúng thứ tự, case ID và source event khớp. Inference disabled. Đây là kiểm thử tự động một case, không phải thao tác UI thủ công hay xác nhận toàn bộ operator workflow.
+
+## 6. E6 integration evidence supplement (2026-12-21)
+
+This supplement records bounded evidence from the E5/E6 integration worktree and does not replace Kim Ngân's independent QA sign-off.
+
+| Safety indicator | Observed numerator / denominator | Result and scope |
+|---|---:|---|
+| Prohibited fields accepted | 0 / 6 tested forbidden-field cases (QA-12–QA-17) | All six were rejected in the E6 validator/service comparison. This denominator covers the six fixture cases only, not all possible forbidden variants. |
+| Event missing/incorrect provenance in fields checked | 0 / 36 generated events | 17 case + 1 reviewer + 18 operator events in one temporary PreviewOnly integration run. All 36 IDs were unique; canonical provenance and source/case/run correlation checks passed. The temporary log was not retained. |
+| Invalid/error output rendered as valid | 0 / 1 built-in invalid-source AppTest | The built-in preview test asserted no research values. Historical Colab UI evidence also records no invalid review control across its 17 admitted cases. The complete 20-case UI matrix is not verified: QA-04/11/20 were preflight blocked and were not shown through that fixture UI run. Overall indicator remains **partial / not verified for the full matrix**, not a full QA PASS. |
+
+The direct E6 service verification matched validator and service expected results for 20/20 cases. Full-batch admission rejected before processing; individual QA-04/11/20 preflight codes matched the fixture safety design. The 17 unchanged admitted fixtures completed with 3 unavailable, 14 invalid, 0 processing errors and zero inference calls. Reviewer escalation and operator intervention/tracking actions in the temporary run were explicit simulations; `input_correction` did not change the payload. Feedback and timed review duration were not measured.
+
+No accepted fixture contains raw event records or event UUIDs in this report. Do not infer screenshot-level/manual UI evidence from the stdout-derived PNGs, and do not treat the proposed zero-targets above as owner-approved acceptance thresholds. Native Windows remains unsupported; macOS targeted verification and separately documented Colab/Linux evidence do not establish WSL2 compatibility.

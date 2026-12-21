@@ -87,7 +87,7 @@ These checks exercise the developer preview with built-in synthetic fixtures. Th
 
 ### POSIX and WSL2 support
 
-S5.2–S5.4 event writers retain their POSIX `os.fchmod` and descriptor/file safety checks. They do not have a Windows-native ACL backend; do not remove or bypass `fchmod` to claim native Windows support. The team decision is to use **WSL2 with Ubuntu 24.04**, Python 3.12 and the repository on the Linux home filesystem for Windows-hosted QA. Native Windows is unsupported. macOS has been exercised; Linux/WSL2 runtime compatibility is pending verification. No WSL2 or Linux result is claimed as PASS yet.
+S5.2–S5.4 event writers retain their POSIX `os.fchmod` and descriptor/file safety checks. They do not have a Windows-native ACL backend; do not remove or bypass `fchmod` to claim native Windows support. Native Windows is unsupported. macOS and Google Colab/Linux Python 3.12 now have documented targeted synthetic test evidence. **WSL2 with Ubuntu 24.04** is an optional, unverified route for Windows-hosted QA, using Python 3.12 and a repository on the Linux home filesystem. It is not a Sprint 5 completion gate. No WSL2 PASS is claimed.
 
 Kim Ngân setup checklist (run in Windows PowerShell, then inside Ubuntu):
 
@@ -148,8 +148,14 @@ streamlit run app/phase5_replay_review_app.py
 
 After a synthetic smoke run, check the relevant runtime log without copying or publishing its contents. On Linux, `stat -c '%a %n' output/phase5_pilot/events.jsonl` should show mode `600`; verify synthetic event IDs are unique, response/source IDs and case/run IDs correlate, and configured provenance matches the event. For S5.4, use only the isolated `output/phase5_replay/<run-id>/` directory and check each case event, reviewer/operator event and summary against the runbook schemas. Confirm preview mode has `model_version_used=null`, `artifact_verified=false`, `inference_called=false`, and no prediction fields. Malformed correlation or provenance must stop processing and hide output. Do not paste raw event logs into tickets.
 
-Do not download or mount research datasets, run any pipeline, inspect Test/Final Test data, load artifacts, enable inference, or call the synthetic checks an official pilot. WSL2 runtime verification, Kim Ngân's QA sign-off, owner/security approval and official pilot approval remain pending.
+Do not download or mount research datasets, run any pipeline, inspect Test/Final Test data, load artifacts, enable inference, or call the synthetic checks an official pilot. Independent QA review of the full UI matrix, owner/security approval and official pilot approval remain pending. WSL2 runtime verification is optional and still unverified.
 
 ## Gates and limits
 
 Owner/QA approval remains pending for input contract domains/nullability, artifact release/hashes, inference enablement, privacy/security checklist and event retention/access controls, official pilot ID rules, cohort/calendar/volume, reviewer workflow and Go/No-Go criteria. The app is a developer preview only: no production connection, upload, real claim input, official pilot, or automatic insurance decision. Reviewer event logging is implemented only for synthetic developer preview events. The earlier statement that S5.4 had not started reflects the runbook's original drafting point; S5.4 implementation and current status are recorded in `S5_4_RUNBOOK.md` and `SPRINT_5_LOG.md`.
+
+### Final QA integration evidence (2026-12-21)
+
+The QA branch handoff added the 20-case synthetic fixture, expected results, privacy checklist, UI matrix, audit/rollback procedure and evidence index. At integration branch `feat/s5-final-integration` / `12a1a00`, the E5 targeted suite including `tests/test_s5_qa_preview.py` recorded **273 passed, 1 skipped, 0 failed** on macOS/Python 3.12.16. The skip is the test for a platform without `os.fchmod` and is expected on macOS.
+
+The final QA fixture was checked at validator/service level in temporary roots: all 20 cases matched expected validation/output statuses and safe error codes with explicit PreviewOnly injection. This is not a 20-case UI result. Historical Colab AppTest evidence covers 17 admitted cases in separate runs; QA-04/11/20 were rejected at replay preflight and were not exercised through that UI run. The complete UI matrix and independent QA sign-off remain pending. Colab/Linux is documented as tested within its recorded scope; WSL2 is optional and unverified; Windows native remains unsupported.

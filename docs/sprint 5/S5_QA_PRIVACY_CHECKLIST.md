@@ -55,3 +55,23 @@ Khi dừng, ghi run ID, event ID nếu có, thời điểm UTC, mã lỗi và d�
 ## 4. Quyết định còn chờ owner/security
 
 Ghi người phê duyệt, ngày, phạm vi quyền, nơi lưu log, hạn retention và ngày xóa, quy trình sự cố/restart, cohort/lịch/volume chính thức và tiêu chí Go/No-Go trước pilot. Các mục tiêu an toàn định trước cho S5.4 là 0 trường cấm được nhận, 0 event thiếu provenance bắt buộc, 0 output lỗi hiện như hợp lệ. Số đo thực tế ghi sau replay kèm mẫu số và bằng chứng UI/log.
+
+## 5. Evidence update after integration (2026-12-21)
+
+These results are scoped technical evidence, not owner/security approval or a full checklist sign-off.
+
+| Item | Evidence now available | Status/limit |
+|---|---|---|
+| P01 synthetic-only | E6 checked all 20 fixture service outcomes and a 17-case PreviewOnly replay in temporary roots. | Technical evidence for these runs; no real-data or official-pilot claim. |
+| P02 contract/blocklist | Validator expected-result comparison 20/20; service expected status/error-code comparison 20/20; six forbidden-field cases QA-12–QA-17 rejected. | Technical evidence limited to the fixture cases. |
+| P03 sensitive data/redaction | `test_s5_qa_preview.py` and historical Colab evidence check selected synthetic sentinels. | Partial; marker scans are not exhaustive and the full QA UI matrix is pending. |
+| P04 missing/null/type handling | Fixture validator comparison 20/20 plus targeted regression suite. | Technical evidence within the tested contract cases. |
+| P05 invalid/unavailable UI behavior | Built-in invalid-source AppTest hides research values; historical Colab UI evidence covers 17 admitted statuses and invalid review-control absence. | Partial; QA-04/11/20 did not reach the QA fixture UI run. |
+| P06 event correlation/provenance | E6 temporary replay/simulation checked 36 case/reviewer/operator events for unique IDs, canonical provenance, and source/case/run correlation. | Verified within this temporary scope; no persisted runtime log and no independent sign-off. |
+| P07 preview provenance | E6 events showed model unused, artifact unverified and inference not called; targeted tests also exercise preview gates. | Verified technical evidence for tested preview runs. |
+| P08 event privacy | Temporary event/observation records contained allowlisted metadata and no feature fields, raw note, payload, county FIPS or prediction. | Verified within inspected records; do not generalize to every possible input. |
+| P09 path/mode/Git | E6 temporary directory was `0700`; files were `0600`. Existing ignored runtime path behavior is covered by prior checks. | POSIX evidence only. Native Windows writer is unsupported; the QA Windows attempt failed closed at `os.fchmod`. |
+| P10 inference/production isolation | PreviewOnly replay had zero inference calls and no artifact use; the 20-case full batch was preflight rejected. | Verified technical evidence for these bounded checks. |
+| P11 operator authority/retention | No owner/security decision was added by this integration. | Pending owner/security approval. |
+
+The QA audit/rollback document reports its three proposed targets with actual E6 denominators in its supplement. These targets remain QA audit criteria, not owner-approved operational acceptance thresholds. Kim Ngân should complete the independent checklist review and mark only the evidence scope actually audited.
