@@ -75,6 +75,21 @@ From the repository root, use the project Python 3.12 environment:
 
 The app uses built-in developer-preview synthetic fixtures. It creates a fresh isolated run only after the explicit replay action. Do not upload or point it at external data. Reviewer actions, observations, metric calculation, and report finalization each require explicit user actions. Inference stays disabled; do not modify the manifest or pass model/artifact settings to the app.
 
+## Deployment guidance and runtime limits
+
+Both Streamlit Community Cloud entrypoints target **Linux with Python 3.12** and use the repository-root `requirements.txt`. The manifest was retained because review found no proven missing dependency or version conflict. The successful regression run in this branch used macOS/Python 3.12.16; clean Linux dependency resolution and the Community Cloud runtime have **not** been verified. No online app URL exists. A controlled demo deployment must first confirm the Cloud build, Python selection, app access policy and writable runtime filesystem.
+
+Entry points, if deployment is authorized after those checks:
+
+```text
+app/phase5_pilot_app.py
+app/phase5_replay_review_app.py
+```
+
+S5.3 writes to a UUID-scoped session path under `output/phase5_pilot/sessions/`; its case and reviewer events share that session's JSONL file. S5.4 generates a new safe run ID after explicit start and writes beneath `output/phase5_replay/<run-id>/`. Runner directory creation is exclusive; it does not reuse an existing run directory. Both apps retain audit evidence and do not automatically delete it. Runtime persistence/retention on Community Cloud is unknown; do not treat local runtime files as durable evidence without a separately approved retention design.
+
+AppTest verifies independent sessions sequentially, not simultaneous writes from multiple processes or replicas. S5.3 reviewer-log synchronization remains scoped to offline single-process use. Do not claim production concurrency safety. Before a controlled demo, exercise both entrypoints on the actual hosting runtime with synthetic-only cases; verify directory/file permissions, per-session/per-run correlation, fail-closed behavior and access controls. Stop if log creation, append/fsync, provenance or correlation checks fail. Keep inference disabled. These checks do not constitute official pilot approval.
+
 ## Recorded synthetic smoke tests
 
 These were separate technical smoke-test runs and their metrics must not be combined:

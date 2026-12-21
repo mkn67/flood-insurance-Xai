@@ -92,6 +92,27 @@ def test_explicit_start_creates_isolated_three_status_preview_and_no_prediction(
     assert "waterDepth" not in rendered
 
 
+def test_independent_ui_sessions_get_distinct_run_directories_and_audit_logs(isolated_ui):
+    first_app = _start(_app())
+    second_app = _start(_app())
+    first_run = first_app.session_state[ui.RUN_KEY]
+    second_run = second_app.session_state[ui.RUN_KEY]
+    first_dir = Path(first_run["run_dir"])
+    second_dir = Path(second_run["run_dir"])
+    assert first_run["run_id"] != second_run["run_id"]
+    assert first_dir != second_dir
+    assert first_dir.parent == second_dir.parent == isolated_ui
+    first_events = _event_records(first_dir / "events.jsonl")
+    second_events = _event_records(second_dir / "events.jsonl")
+    first_ids = {event["event_id"] for event in first_events}
+    second_ids = {event["event_id"] for event in second_events}
+    assert len(first_events) == len(second_events) == 3
+    assert not first_ids & second_ids
+    assert {event["pilot_run_id"] for event in first_events} == {first_run["run_id"]}
+    assert {event["pilot_run_id"] for event in second_events} == {second_run["run_id"]}
+    assert first_dir.exists() and second_dir.exists()  # Session teardown does not delete audit evidence.
+
+
 def test_valid_case_shows_only_static_feature_allowlist_and_invalid_hides_values(isolated_ui):
     app = _start(_app())
     rendered = _text(app, "json", "markdown", "info", "caption")

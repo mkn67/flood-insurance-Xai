@@ -3,8 +3,10 @@
 from __future__ import annotations
 
 import math
+import re
 import uuid
 from datetime import datetime, timezone
+from pathlib import Path
 from typing import Any, Mapping
 
 import streamlit as st
@@ -36,7 +38,9 @@ REASON_WIDGET_KEY = "phase5_review_reason"
 NOTE_WIDGET_KEY = "phase5_review_note"
 REVIEW_LOGGER_KEY = "_phase5_review_logger"
 EXECUTION_MODE_KEY = "_phase5_trusted_execution_mode"
+SESSION_LOG_ID_KEY = "_phase5_session_log_id"
 PREVIEW_ONLY_MODE = "preview_only"
+PROJECT_ROOT = Path(__file__).resolve().parents[1]
 STATUS_VALUES = {"accepted_for_review", "invalid_input", "research_output_unavailable", "processing_error"}
 OUTPUT_KEYS = {
     "severity_usd_2020", "conformal_interval_usd_2020", "uncapped_width_usd_2020", "county_tier",
@@ -108,6 +112,32 @@ class PreviewOnlyWrapper:
 def create_preview_service(event_log: JsonlEventLog | None = None) -> OfflinePilotService:
     """Construct the UI backend with an inference-incapable wrapper."""
     return OfflinePilotService(wrapper=PreviewOnlyWrapper(), event_log=event_log)
+
+
+def _ensure_session_log_id(state: Any) -> str:
+    """Return one system-generated safe identifier stable for this UI session."""
+    current = state.get(SESSION_LOG_ID_KEY)
+    if not isinstance(current, str) or re.fullmatch(r"[0-9a-f]{32}", current) is None:
+        current = uuid.uuid4().hex
+        state[SESSION_LOG_ID_KEY] = current
+    return current
+
+
+def _session_event_log(session_id: str) -> JsonlEventLog:
+    """Build the fixed, session-scoped log path; callers cannot supply a path."""
+    if not isinstance(session_id, str) or re.fullmatch(r"[0-9a-f]{32}", session_id) is None:
+        raise ValueError("session_log_id_invalid")
+    path = PROJECT_ROOT / "output" / "phase5_pilot" / "sessions" / f"session-{session_id}" / "events.jsonl"
+    return JsonlEventLog(path, trusted_root=PROJECT_ROOT)
+
+
+def _event_log_from_backend(backend: Any) -> JsonlEventLog | None:
+    candidates = (
+        getattr(backend, "event_log", None),
+        getattr(backend, "_event_log", None),
+        getattr(getattr(backend, "service", None), "_event_log", None),
+    )
+    return next((candidate for candidate in candidates if isinstance(candidate, JsonlEventLog)), None)
 
 
 def _trusted_inference_disabled(backend: Any, configured_mode: Any = None) -> bool:
@@ -461,7 +491,11 @@ def _render_review_form(result: Mapping[str, Any], payload: Mapping[str, Any], s
         }
         if checked.valid:
             try:
-                logger = st.session_state.get(REVIEW_LOGGER_KEY) or ReviewerActionEventLogger()
+                logger = st.session_state.get(REVIEW_LOGGER_KEY)
+                if logger is None:
+                    session_id = _ensure_session_log_id(st.session_state)
+                    logger = ReviewerActionEventLogger(_session_event_log(session_id))
+                    st.session_state[REVIEW_LOGGER_KEY] = logger
                 logged = logger.record(
                     checked,
                     source_output_status=status,
@@ -583,20 +617,26 @@ def main() -> None:
         payload = cases[st.session_state[SELECTOR_KEY]]
         try:
             backend = st.session_state.get(BACKEND_KEY)
-            if backend is None:
-                backend = create_preview_service()
-                st.session_state[EXECUTION_MODE_KEY] = PREVIEW_ONLY_MODE
             review_logger = st.session_state.get(REVIEW_LOGGER_KEY)
             if review_logger is None:
-                review_logger = ReviewerActionEventLogger()
+                event_log = _event_log_from_backend(backend) if backend is not None else None
+                if event_log is None:
+                    session_id = _ensure_session_log_id(st.session_state)
+                    event_log = _session_event_log(session_id)
+                review_logger = ReviewerActionEventLogger(event_log)
                 st.session_state[REVIEW_LOGGER_KEY] = review_logger
             event_log = getattr(review_logger, "event_log", None)
             if not isinstance(event_log, JsonlEventLog):
-                event_log = getattr(backend, "event_log", None)
+                event_log = _event_log_from_backend(backend) if backend is not None else None
             if not isinstance(event_log, JsonlEventLog):
-                event_log = getattr(getattr(backend, "service", None), "_event_log", None)
-            if not isinstance(event_log, JsonlEventLog):
-                event_log = None
+                session_id = _ensure_session_log_id(st.session_state)
+                event_log = _session_event_log(session_id)
+                if isinstance(review_logger, ReviewerActionEventLogger):
+                    review_logger = ReviewerActionEventLogger(event_log)
+                    st.session_state[REVIEW_LOGGER_KEY] = review_logger
+            if backend is None:
+                backend = create_preview_service(event_log)
+                st.session_state[EXECUTION_MODE_KEY] = PREVIEW_ONLY_MODE
             raw_result = backend.process_case(payload)
             normalized = _normalize_display_result(
                 raw_result, payload, event_log,
