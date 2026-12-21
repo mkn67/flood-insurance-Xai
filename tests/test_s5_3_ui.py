@@ -12,9 +12,11 @@ from streamlit.testing.v1 import AppTest
 
 from app.phase5_pilot_app import (
     BACKEND_KEY, EXECUTION_MODE_KEY, PREVIEW_ONLY_MODE, RESULT_KEY, REVIEW_DRAFT_KEY, STOP_KEY,
-    PreviewOnlyWrapper,
+    SESSION_LOG_ID_KEY, PreviewOnlyWrapper, _ensure_session_log_id, _session_event_log,
+    create_preview_service, synthetic_preview_cases,
 )
 from scripts.phase5_pilot_contract import SCHEMA_VERSION
+from scripts.phase5_pilot_review import validate_review_action
 from scripts.phase5_pilot_review_log import ReviewerActionEventLogger
 from scripts.phase5_pilot_service import (
     SAFE_SYNTHETIC_CASE_ID,
@@ -155,6 +157,50 @@ def test_backend_only_runs_after_explicit_process_action(tmp_path):
     assert backend.calls == 0
     process(app)
     assert backend.calls == 1
+
+
+def test_default_session_logs_are_isolated_and_case_reviewer_events_share_one_log(tmp_path, monkeypatch):
+    import app.phase5_pilot_app as pilot_ui
+
+    monkeypatch.setattr(pilot_ui, "PROJECT_ROOT", tmp_path)
+    first_state, second_state = {}, {}
+    first_id = _ensure_session_log_id(first_state)
+    second_id = _ensure_session_log_id(second_state)
+    assert first_id == _ensure_session_log_id(first_state)
+    assert first_id != second_id
+    first_state[SESSION_LOG_ID_KEY] = "../caller-controlled"
+    replacement_id = _ensure_session_log_id(first_state)
+    assert replacement_id != "../caller-controlled"
+
+    logs = [_session_event_log(session_id) for session_id in (replacement_id, second_id)]
+    assert logs[0].path != logs[1].path
+    assert all(log.path.is_relative_to(tmp_path) for log in logs)
+    for index, log in enumerate(logs):
+        run_id = f"synthetic-run-{index + 1:012x}"
+        case = synthetic_preview_cases(run_id, f"{index + 1:012x}")["Complete synthetic preview"]
+        result = create_preview_service(log).process_case(case)
+        draft = validate_review_action(
+            action="continue_review", reason_code=None, note="",
+            reviewer_id=f"synthetic-reviewer-{index + 1:012x}",
+            pilot_case_id=case["pilot_case_id"], pilot_run_id=run_id,
+            source_event_id=result["event_id"], source_event_logged=result["event_logged"],
+            output_status=result["output_status"], research_output_available=False,
+        )
+        assert draft.valid
+        reviewer = ReviewerActionEventLogger(log).record(
+            draft, source_output_status=result["output_status"],
+            source_event_time_utc=result["event_time_utc"],
+        )
+        rows = [json.loads(line) for line in log.path.read_text(encoding="utf-8").splitlines()]
+        assert [row["event_type"] for row in rows] == ["case_processed", "reviewer_action_recorded"]
+        assert rows[1]["source_event_id"] == rows[0]["event_id"]
+        assert reviewer["event_id"] == rows[1]["event_id"]
+
+    first_rows = [json.loads(line) for line in logs[0].path.read_text(encoding="utf-8").splitlines()]
+    second_rows = [json.loads(line) for line in logs[1].path.read_text(encoding="utf-8").splitlines()]
+    assert first_rows[0]["pilot_run_id"] != second_rows[0]["pilot_run_id"]
+    assert not ({row["event_id"] for row in first_rows} & {row["event_id"] for row in second_rows})
+    assert all(log.path.stat().st_mode & 0o777 == 0o600 for log in logs)
 
 
 def test_valid_accepted_output_is_rendered_and_source_event_logged(tmp_path):
