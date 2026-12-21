@@ -3,7 +3,10 @@
 from __future__ import annotations
 
 import json
+import os
 from pathlib import Path
+import subprocess
+import sys
 import uuid
 from datetime import datetime, timezone
 
@@ -157,6 +160,32 @@ def test_backend_only_runs_after_explicit_process_action(tmp_path):
     assert backend.calls == 0
     process(app)
     assert backend.calls == 1
+
+
+@pytest.mark.parametrize("entrypoint", [
+    Path(__file__).resolve().parents[1] / "app" / "phase5_pilot_app.py",
+    Path(__file__).resolve().parents[1] / "app" / "phase5_replay_review_app.py",
+])
+def test_streamlit_entrypoint_bootstraps_repository_imports_without_pythonpath(tmp_path, entrypoint):
+    probe = (
+        "import runpy, sys; from pathlib import Path; "
+        "app = Path(sys.argv[1]).resolve(); root = app.parents[1]; "
+        "runpy.run_path(str(app), run_name='_isolated_import_probe_'); "
+        "assert 'scripts.phase5_pilot_contract' in sys.modules; "
+        "assert sum(Path(item or '.').resolve() == root for item in sys.path) == 1"
+    )
+    isolated_env = dict(os.environ)
+    isolated_env.pop("PYTHONPATH", None)
+    completed = subprocess.run(
+        [sys.executable, "-c", probe, str(entrypoint)],
+        cwd=tmp_path,
+        env=isolated_env,
+        check=False,
+        capture_output=True,
+        text=True,
+        timeout=30,
+    )
+    assert completed.returncode == 0, completed.stderr[-2000:]
 
 
 def test_default_session_logs_are_isolated_and_case_reviewer_events_share_one_log(tmp_path, monkeypatch):
