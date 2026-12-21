@@ -4,14 +4,24 @@ from __future__ import annotations
 
 import json
 from pathlib import Path
+import uuid
+from datetime import datetime, timezone
 
 import pytest
 from streamlit.testing.v1 import AppTest
 
-from app.phase5_pilot_app import RESULT_KEY, REVIEW_DRAFT_KEY, STOP_KEY
+from app.phase5_pilot_app import (
+    BACKEND_KEY, EXECUTION_MODE_KEY, PREVIEW_ONLY_MODE, RESULT_KEY, REVIEW_DRAFT_KEY, STOP_KEY,
+    PreviewOnlyWrapper,
+)
 from scripts.phase5_pilot_contract import SCHEMA_VERSION
 from scripts.phase5_pilot_review_log import ReviewerActionEventLogger
-from scripts.phase5_pilot_service import JsonlEventLog
+from scripts.phase5_pilot_service import (
+    SAFE_SYNTHETIC_CASE_ID,
+    SAFE_SYNTHETIC_RUN_ID,
+    JsonlEventLog,
+    OfflinePilotService,
+)
 from scripts.phase5_pilot_wrapper import FROZEN_CONFIG_VERSION, FROZEN_EXPECTED_HASHES, FROZEN_MODEL_VERSION
 
 APP_PATH = Path(__file__).resolve().parents[1] / "app" / "phase5_pilot_app.py"
@@ -48,15 +58,25 @@ def response(status="accepted_for_review", accepted=True, validation="valid"):
 
 
 class MockBackend:
-    def __init__(self, result, event_log):
+    def __init__(self, result, event_log, payload_mutator=None, *, preview_only=False):
         self.result, self.event_log, self.calls, self.payloads = result, event_log, 0, []
+        self.payload_mutator = payload_mutator
+        self.service = (
+            OfflinePilotService(wrapper=PreviewOnlyWrapper(), event_log=event_log)
+            if preview_only else None
+        )
 
     def process_case(self, payload):
         self.calls += 1
+        if self.payload_mutator is not None:
+            self.payload_mutator(payload)
         self.payloads.append(payload)
+        case_id = payload.get("pilot_case_id")
+        run_id = payload.get("pilot_run_id")
         self.event_log.append({
             "event_id": self.result["event_id"], "event_type": "case_processed",
-            "pilot_case_id": payload["pilot_case_id"], "pilot_run_id": payload["pilot_run_id"],
+            "pilot_case_id": case_id if isinstance(case_id, str) and SAFE_SYNTHETIC_CASE_ID.fullmatch(case_id) else None,
+            "pilot_run_id": run_id if isinstance(run_id, str) and SAFE_SYNTHETIC_RUN_ID.fullmatch(run_id) else None,
             "event_time_utc": self.result["event_time_utc"], "validation_status": self.result["validation_status"],
             "output_status": self.result["output_status"], "schema_version": SCHEMA_VERSION,
             "model_version": FROZEN_MODEL_VERSION,
@@ -78,13 +98,34 @@ def rendered(app):
     return "\n".join(parts)
 
 
-def app_with(tmp_path, result=None, review_logger=None):
+def app_with(tmp_path, result=None, review_logger=None, payload_mutator=None, *, preview_only=False):
     log = JsonlEventLog(tmp_path / "events.jsonl", trusted_root=tmp_path)
-    backend = MockBackend(result or response(), log)
+    backend = MockBackend(result or response(), log, payload_mutator=payload_mutator, preview_only=preview_only)
     app = AppTest.from_file(str(APP_PATH), default_timeout=10)
     app.session_state["_phase5_backend"] = backend
     app.session_state["_phase5_review_logger"] = review_logger or ReviewerActionEventLogger(log)
+    if preview_only:
+        app.session_state[EXECUTION_MODE_KEY] = PREVIEW_ONLY_MODE
     return app.run(), backend, log
+
+
+def app_with_real_preview_service(tmp_path, payload_mutator=None):
+    log = JsonlEventLog(tmp_path / "events.jsonl", trusted_root=tmp_path)
+    service = OfflinePilotService(wrapper=PreviewOnlyWrapper(), event_log=log)
+
+    class PayloadFixtureAdapter:
+        def __init__(self):
+            self.service = service
+
+        def process_case(self, payload):
+            if payload_mutator is not None:
+                payload_mutator(payload)
+            return service.process_case(payload)
+
+    app = AppTest.from_file(str(APP_PATH), default_timeout=10)
+    app.session_state[BACKEND_KEY] = PayloadFixtureAdapter()
+    app.session_state["_phase5_review_logger"] = ReviewerActionEventLogger(log)
+    return app.run(), log
 
 
 def process(app):
@@ -148,6 +189,7 @@ def test_invalid_payload_and_pii_are_not_rendered(tmp_path):
 @pytest.mark.parametrize("mutator,stop", [
     (lambda r: r.update(event_logged=False), True),
     (lambda r: r.update(event_id="not-an-event"), True),
+    (lambda r: r.update(event_time_utc="not-a-utc-timestamp"), True),
     (lambda r: r.update(event_log_may_be_partial=True), True),
     (lambda r: r.update(validation_status="invalid"), False),
 ])
@@ -259,4 +301,177 @@ def test_invalid_logger_confirmation_stops_clears_output_and_reruns(tmp_path, re
     assert "Research severity support" not in text
     assert "Operator stop is active" in text or "audit" in text.lower()
     assert app.button[0].disabled is True
+    assert not app.get("form_submit_button")
+
+
+@pytest.mark.parametrize(
+    "qa_case_id,payload_mutator,error_code,redacted_field,unsafe_marker",
+    [
+        (
+            "QA-04",
+            lambda payload: payload.pop("pilot_run_id"),
+            "missing_required_field",
+            "pilot_run_id",
+            "QA04_RUN_ID_MUST_NOT_APPEAR",
+        ),
+        (
+            "QA-20",
+            lambda payload: payload.__setitem__("pilot_case_id", "!QA20_SENSITIVE_CASE_ID_SENTINEL"),
+            "invalid_format",
+            "pilot_case_id",
+            "!QA20_SENSITIVE_CASE_ID_SENTINEL",
+        ),
+    ],
+)
+def test_qa04_qa20_real_service_invalid_ids_remain_invalid_input(
+    tmp_path, qa_case_id, payload_mutator, error_code, redacted_field, unsafe_marker,
+):
+    app, log = app_with_real_preview_service(tmp_path, payload_mutator=payload_mutator)
+    process(app)
+
+    result = app.session_state[RESULT_KEY]
+    rows = [json.loads(line) for line in log.path.read_text().splitlines()]
+    assert len(rows) == 1
+    event = rows[0]
+    assert event["event_type"] == "case_processed"
+    assert event["validation_status"] == "invalid"
+    assert event["output_status"] == "invalid_input"
+    assert event["error_codes"] == [error_code]
+    assert result["validation_status"] == "invalid"
+    assert result["error_codes"] == [error_code]
+    assert result["event_logged"] is True
+    assert str(uuid.UUID(result["event_id"])) == result["event_id"] == event["event_id"]
+    parsed_time = datetime.fromisoformat(result["event_time_utc"].replace("Z", "+00:00"))
+    assert parsed_time.tzinfo == timezone.utc
+    assert result["event_time_utc"] == event["event_time_utc"]
+    assert result["pilot_case_id"] != unsafe_marker
+    assert event[redacted_field] is None
+    if redacted_field == "pilot_run_id":
+        assert event["pilot_case_id"] is not None and result["pilot_run_id"] is None
+    else:
+        assert event["pilot_run_id"] is not None and result["pilot_run_id"] is None
+    assert result["research_output"] is None
+    text = rendered(app)
+    assert unsafe_marker not in text
+    assert "Research severity support" not in text and "Conformal interval:" not in text
+    assert not app.get("form_submit_button")
+    assert not any(row["event_type"] == "reviewer_action_recorded" for row in rows)
+    # Keep this desired-behavior assertion last so preceding checks also expose
+    # the safe event/error behavior while the original identifiers_ok bug exists.
+    assert result["output_status"] == "invalid_input", f"{qa_case_id} normalized to {result['output_status']}"
+
+
+def test_qa11_invalid_source_is_control_and_stays_invalid_input(tmp_path):
+    app, log = app_with_real_preview_service(tmp_path)
+    app.selectbox[0].select("Invalid source preview").run()
+    process(app)
+
+    result = app.session_state[RESULT_KEY]
+    event = json.loads(log.path.read_text().splitlines()[0])
+    assert result["validation_status"] == "invalid"
+    assert result["output_status"] == "invalid_input"
+    assert result["error_codes"] == ["unsupported_value"]
+    assert event["pilot_case_id"] is not None and event["pilot_run_id"] is not None
+    assert event["output_status"] == "invalid_input"
+    assert result["research_output"] is None
+    assert not app.get("form_submit_button")
+
+
+@pytest.mark.parametrize("payload_mutator", [
+    lambda payload: payload.pop("pilot_run_id"),
+    lambda payload: payload.__setitem__("pilot_case_id", "UNSAFE_CASE_ID_SENTINEL"),
+])
+def test_valid_unavailable_reply_with_missing_or_unsafe_id_fails_closed(tmp_path, payload_mutator):
+    app, _, _ = app_with(
+        tmp_path,
+        response("research_output_unavailable", False, "valid"),
+        payload_mutator=payload_mutator,
+    )
+    process(app)
+    result = app.session_state[RESULT_KEY]
+    assert result["output_status"] == "processing_error"
+    assert result["research_output"] is None
+    assert "UNSAFE_CASE_ID_SENTINEL" not in rendered(app)
+    assert not app.get("form_submit_button")
+
+
+def test_response_identifier_mismatch_fails_closed(tmp_path):
+    mismatched = response("research_output_unavailable", False, "valid")
+    mismatched["pilot_case_id"] = "synthetic-case-deadbeef"
+    mismatched["pilot_run_id"] = "synthetic-run-deadbeef"
+    app, _, _ = app_with(tmp_path, mismatched)
+    process(app)
+
+    result = app.session_state[RESULT_KEY]
+    assert result["output_status"] == "processing_error"
+    assert result["research_output"] is None
+    assert not app.get("form_submit_button")
+
+
+@pytest.mark.parametrize("provenance_mutator", [
+    lambda value: value.__setitem__("inference_called", True),
+    lambda value: value.__setitem__("artifact_verified", True),
+    lambda value: value.__setitem__("model_version_used", "unexpected-model-version"),
+    lambda value: value.__setitem__("verified_artifact_hashes", dict(FROZEN_EXPECTED_HASHES)),
+    lambda value: value.update({
+        "inference_called": True,
+        "artifact_verified": True,
+        "model_version_used": FROZEN_MODEL_VERSION,
+        "verified_artifact_hashes": dict(FROZEN_EXPECTED_HASHES),
+    }),
+])
+def test_unavailable_response_rejects_non_preview_provenance(tmp_path, provenance_mutator):
+    unavailable = response("research_output_unavailable", accepted=False, validation="valid")
+    provenance_mutator(unavailable["provenance"])
+    app, _, log = app_with(tmp_path, unavailable, preview_only=True)
+    process(app)
+
+    result = app.session_state[RESULT_KEY]
+    event = json.loads(log.path.read_text().splitlines()[0])
+    assert event["event_id"] == result["event_id"]
+    assert event["output_status"] == "research_output_unavailable"
+    assert event["model_version"] == FROZEN_MODEL_VERSION
+    assert event["config_version"] == FROZEN_CONFIG_VERSION
+    assert result["research_output"] is None
+    assert result["output_status"] == "processing_error"
+    assert result["stop_required"] is True
+    assert not app.get("form_submit_button")
+    assert "Conformal interval:" not in rendered(app)
+
+
+def test_unavailable_preview_provenance_remains_reviewable(tmp_path):
+    unavailable = response("research_output_unavailable", accepted=False, validation="valid")
+    app, _, _ = app_with(tmp_path, unavailable, preview_only=True)
+    process(app)
+
+    result = app.session_state[RESULT_KEY]
+    assert result["output_status"] == "research_output_unavailable"
+    assert result["provenance"]["model_version_used"] is None
+    assert result["provenance"]["artifact_verified"] is False
+    assert result["provenance"]["inference_called"] is False
+    assert result["research_output"] is None
+    assert not result["stop_required"]
+
+
+@pytest.mark.parametrize("status", ["invalid_input", "processing_error"])
+def test_nonpreview_provenance_fails_closed_for_other_statuses(tmp_path, status):
+    result = response(status, accepted=False, validation="invalid" if status == "invalid_input" else "valid")
+    result["provenance"]["model_version_used"] = FROZEN_MODEL_VERSION
+    result["provenance"]["artifact_verified"] = True
+    result["provenance"]["inference_called"] = True
+    result["provenance"]["verified_artifact_hashes"] = dict(FROZEN_EXPECTED_HASHES)
+    if status == "invalid_input":
+        app, _, _ = app_with(
+            tmp_path, result,
+            payload_mutator=lambda payload: payload.__setitem__("data_source", "not-synthetic"),
+            preview_only=True,
+        )
+    else:
+        app, _, _ = app_with(tmp_path, result)
+    process(app)
+
+    normalized = app.session_state[RESULT_KEY]
+    assert normalized["output_status"] == "processing_error"
+    assert normalized["research_output"] is None
+    assert normalized["stop_required"] is True
     assert not app.get("form_submit_button")
