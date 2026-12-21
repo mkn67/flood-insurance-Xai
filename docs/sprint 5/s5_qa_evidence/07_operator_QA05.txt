@@ -1,0 +1,15 @@
+Trạng thái replay: completed
+Số case đã xử lý: 17
+Inference đã gọi: False
+Thư mục log: /content/flood-s5-qa/output/phase5_replay/synthetic-run-9387630f062740e2
+
+KẾT QUẢ KIỂM TRA OPERATOR — QA-05
+Có đúng 2 operator event: PASS
+Event đầu ghi nhận can thiệp: PASS
+Event sau xác nhận hoàn tất: PASS
+Cả 2 event đúng case ID: PASS
+Cả 2 event khớp source event: PASS
+Đúng lý do can thiệp: PASS
+Case gốc là invalid_input: PASS
+Số tiêu chí không đạt: 0
+Thư mục log: /content/flood-s5-qa/output/phase5_replay/synthetic-run-9387630f062740e2

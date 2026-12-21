@@ -70,3 +70,14 @@ Kết quả ngày 2026-12-21 trên Windows, Python 3.12.16 và Streamlit AppTest
 **Lỗi cần chuyển Yến Ngân/Ái Mỹ:** `JsonlEventLog.append()` gọi `os.fchmod(fd, 0o600)`, nhưng Python 3.12.16 trên Windows không cung cấp `os.fchmod`. Trong lần chạy thật trên Windows, xử lý bị dừng bởi lỗi ghi event. Cần backend owner xác nhận môi trường replay có hỗ trợ logger hoặc triển khai xử lý quyền file tương thích Windows trước khi kết luận QA ở hệ điều hành này.
 
 Log tạm của AppTest nằm ngoài repo. TemporaryQaLog hỗ trợ kiểm tra schema và tương quan event trên Windows, không xác nhận quyền file, fsync, symlink/hardlink hoặc độ an toàn của bộ ghi log chính. Bảng 20 case ở mục 1 vẫn chờ lượt replay qua UI.
+## 4. Targeted tests trên Colab/Linux (2026-12-21)
+
+Bộ targeted S5.2–S5.4 và `test_s5_qa_preview.py` được người thực hiện chạy trên Google Colab bằng Python 3.12. Dựa trên commit `0c39259`, bản sao Colab sửa test `TemporaryQaLog` kế thừa `JsonlEventLog` để tương thích UI mới. Kết quả hiển thị là **273 passed, 1 skipped in 34.81s**, mã kết thúc 0. Test kiểm tra thiếu `os.fchmod` chỉ dành cho Windows được skip trên Linux. Đây là kiểm thử tự động, chưa phải kết quả replay 20 case qua UI hoặc QA sign-off.
+
+## 5. AppTest với 17 case QA trên Colab (2026-12-21)
+
+Từ commit `0c39259` với thay đổi test `TemporaryQaLog` trong bản sao Colab, AppTest chạy bản UI S5.4 sửa nguồn fixture trong bộ nhớ để nạp 17 case đủ preflight; thay run ID của 17 case bằng run ID an toàn do UI tạo. Không sửa file UI, không nới preflight, inference disabled. Run `synthetic-run-bf57068efa804a7d`: 17/17 trạng thái hiển thị khớp expected; các case invalid có thông báo ẩn feature. Run `synthetic-run-0f54d8263fa549da`: không phát hiện 7 marker được chọn trong các thành phần UI được quét hoặc event log; không case invalid nào có nút bắt đầu review. Run `synthetic-run-e143aff41665453c`: thao tác escalate cho QA-01 tạo 1 reviewer event, 13/13 kiểm tra case/run/source, thao tác, reason, sự hiện diện version/time và không ghi raw note đạt. Đây là AppTest, không phải thao tác thủ công hay nghiệm thu pilot; chưa chứng minh không lộ mọi dữ liệu nhạy cảm hoặc toàn bộ thao tác.
+
+QA-04, QA-11, QA-20 không nằm trong 17 case: kiểm tra backend riêng xác nhận preflight chặn từng case với `replay_run_id_unsafe`, `replay_non_synthetic_input`, `replay_case_id_unsafe`; mỗi case attempted=0. Ba case này chưa được kiểm tra hiển thị qua UI. Các bằng chứng thuộc các run riêng, không gộp thành một lượt replay.
+
+**Operator AppTest bổ sung (2026-12-21):** Run riêng `synthetic-run-9387630f062740e2` với 17 case đủ preflight. Trên QA-05 (`invalid_input`), giả lập chọn `audit_log_check`, ghi can thiệp và xác nhận hoàn tất: 7/7 tiêu chí kiểm tra đạt, có 2 operator event theo đúng thứ tự, case ID và source event khớp. Inference disabled. Đây là kiểm thử tự động một case, không phải thao tác UI thủ công hay xác nhận toàn bộ operator workflow.

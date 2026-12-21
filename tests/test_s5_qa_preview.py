@@ -42,7 +42,7 @@ REVIEW_KEYS = PROVENANCE_FIELDS | {
 }
 
 
-class TemporaryQaLog:
+class TemporaryQaLog(JsonlEventLog):
     """Test-only writer for exercising the UI and event schema on Windows."""
 
     def __init__(self, root: Path) -> None:

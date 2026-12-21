@@ -1,0 +1,6 @@
+QA-04: PASS | trạng thái=preflight_rejected | mã lỗi=['replay_run_id_unsafe'] | đã xử lý=0
+QA-11: PASS | trạng thái=preflight_rejected | mã lỗi=['replay_non_synthetic_input'] | đã xử lý=0
+QA-20: PASS | trạng thái=preflight_rejected | mã lỗi=['replay_case_id_unsafe'] | đã xử lý=0
+
+Số case không khớp kỳ vọng: 0
+Chi tiết: []

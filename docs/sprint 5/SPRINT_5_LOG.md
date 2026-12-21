@@ -282,3 +282,19 @@ Run `synthetic-run-98a19f5761584abd`: 3/3 cases completed, tracking completeness
 ## 5. Chuyển sang Sprint 6
 
 Các phần quy mô lớn được chuyển sang Sprint 6: hoàn tất Gate 2–4 còn tồn đọng, xử lý provenance và rolling-origin/CQR, quy trình mở Test có phê duyệt, báo cáo khoa học cuối, kiểm thử tái lập toàn pipeline, đánh giá độc lập, kế hoạch triển khai production và scale. Sprint 5 không được xem là đạt Gate 5 của kế hoạch cũ.
+### 2.15 QA targeted tests trên Google Colab (2026-12-21)
+
+- Người thực hiện chạy bộ targeted S5.2–S5.4 cùng `tests/test_s5_qa_preview.py` trên Colab/Linux, Python 3.12, từ commit `0c39259` với một sửa đổi test trong bản sao Colab: `TemporaryQaLog` kế thừa `JsonlEventLog` để phù hợp với kiểm tra event của UI mới. Kết quả được hiển thị: **273 passed, 1 skipped in 34.81s**, mã kết thúc 0.
+- Test bị skip là nhánh kiểm tra lỗi thiếu `os.fchmod` trên nền tảng Windows, không áp dụng trên Linux. Lần chạy Colab không xác nhận khả năng tương thích WSL2 hay nghiệm thu replay 20 case qua UI. Chưa thực hiện pilot hoặc inference thật.
+### 2.16 Kiểm tra backend replay synthetic trên Colab (2026-12-21)
+
+- Run `synthetic-run-522aa77332284a08` từ commit `0c39259`. Preflight 20 case trả `replay_run_id_unsafe` và xử lý 0 case. Replay 17 case đủ điều kiện hoàn tất, 17 event, 3 unavailable, 14 invalid, 0 processing errors, inference disabled.
+- Đối chiếu bằng cell audit: 17 event ID duy nhất, 0/17 event lỗi các trường provenance được kiểm tra, log mode `0600`; 6/6 case chứa trường cấm bị validator từ chối, không phát hiện sentinel đã kiểm tra trong log. Đây là kết quả backend, chưa đo hiển thị lỗi qua UI hoặc reviewer/operator events. Xem [QA audit](S5_4_QA_AUDIT_ROLLBACK.md).
+
+### 2.17 QA UI AppTest và preflight riêng trên Colab (2026-12-21)
+
+- Với fixture QA được nạp vào UI S5.4 trong bộ nhớ và run ID do UI tạo, AppTest run `synthetic-run-bf57068efa804a7d` cho 17/17 trạng thái hiển thị khớp expected. Run riêng `synthetic-run-0f54d8263fa549da`: không thấy 7 marker trong các thành phần UI được quét và event log, không case invalid có nút review. Inference disabled.
+- Run `synthetic-run-e143aff41665453c`: QA-01 escalate, 13/13 kiểm tra reviewer đạt; audit 17 case event + 1 reviewer event, 18 ID duy nhất, 0 event lỗi các trường đã kiểm tra, 0 reviewer event sai liên kết source/case/run.
+- Kiểm tra riêng QA-04/11/20: preflight từ chối tương ứng `replay_run_id_unsafe`, `replay_non_synthetic_input`, `replay_case_id_unsafe`, mỗi case attempted=0; chưa test ba case qua UI. AppTest không phải kiểm tra thủ công hay pilot; không cộng các run và không tuyên bố sign-off. Xem tài liệu S5.3 matrix và S5.4 audit.
+
+**Operator AppTest bổ sung (2026-12-21):** Run riêng `synthetic-run-9387630f062740e2` với 17 case đủ preflight. Trên QA-05 (`invalid_input`), giả lập chọn `audit_log_check`, ghi can thiệp và xác nhận hoàn tất: 7/7 tiêu chí kiểm tra đạt, có 2 operator event theo đúng thứ tự, case ID và source event khớp. Inference disabled. Đây là kiểm thử tự động một case, không phải thao tác UI thủ công hay xác nhận toàn bộ operator workflow.

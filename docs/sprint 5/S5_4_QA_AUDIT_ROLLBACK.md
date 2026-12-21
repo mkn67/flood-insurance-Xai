@@ -55,3 +55,16 @@ Kết quả kiểm thử độc lập ngày 2026-12-21 (Windows/Python 3.12.16).
 Phép thử writer thật trên Windows có 1 lần bấm Process case và 0 event hoàn chỉnh. UI báo `processing_error`, `event_log_write_failed`, bật cờ partial và stop. Phép thử này xác nhận fail closed, đồng thời ghi nhận 1 event dự kiến không được tạo. Provenance của writer thật không thể được audit từ run đó. Lỗi liên quan `os.fchmod` cần chuyển backend/UI owner xử lý hoặc chạy trên nền tảng hỗ trợ.
 
 Không dùng các kết quả độc lập trên để điền bảng audit 20 case. Các mục Go/No-Go của replay còn chờ lượt chạy đầy đủ và bằng chứng thực tế từ Ái Mỹ.
+## 6. Kiểm tra backend replay trên Colab (2026-12-21)
+
+Run `synthetic-run-522aa77332284a08` dùng commit `0c39259`, synthetic QA v1 và `OfflineReplayRunner` preview. Kiểm tra preflight cả 20 case bị từ chối với `replay_run_id_unsafe`, 0 case được xử lý. Replay riêng 17 case đủ điều kiện hoàn tất với 17 event, 3 `research_output_unavailable`, 14 `invalid_input`, 0 `processing_error`, `inference_called=false`.
+
+Kiểm tra log trong phiên Colab ghi nhận 17 event ID duy nhất, 0/17 event thiếu/sai các trường provenance được kiểm tra, log mode `0600`. Sáu case QA-12–QA-17 có validation `invalid` (0/6 được validation nhận), mã lỗi mong đợi khớp và các sentinel giả được kiểm tra không xuất hiện trong log. Các case đối chiếu có case ID và run ID khớp, mã lỗi âm tính khớp. Chỉ số UI hiển thị output lỗi vẫn chờ bằng chứng UI; reviewer event và quan sát operator chưa nằm trong lượt chạy này. Đây là audit backend giới hạn, chưa phải QA sign-off hay replay UI 20 case. Log nằm trong runtime Colab và không được đưa vào Git.
+
+## 7. AppTest UI và audit reviewer trên Colab (2026-12-21)
+
+Run UI AppTest `synthetic-run-e143aff41665453c` dùng 17 case QA đủ preflight và thao tác escalate QA-01: 17 case event, 1 reviewer event, 18 event ID duy nhất. Kiểm tra 18 event không thấy thiếu/sai các trường được kiểm tra (ID, case/run, UTC, schema/model/config version, inference_called=false); reviewer event khớp source/case/run. Kiểm tra reviewer 13/13 tiêu chí, bao gồm reason và không ghi nội dung note giả. Kết quả không chứng minh mọi trường provenance có giá trị đúng hoặc mọi event loại khác.
+
+Run UI riêng `synthetic-run-0f54d8263fa549da`: 0 marker trong 7 marker được quét xuất hiện ở các thành phần UI đã chọn hoặc event log; 0 case invalid hiển thị nút bắt đầu review. Run UI `synthetic-run-bf57068efa804a7d` có 17/17 trạng thái hiển thị khớp expected. Audit backend riêng tại mục 6 ghi nhận 0/6 case có trường cấm được validator chấp nhận. Không cộng số liệu các run khác nhau. QA-04/11/20 bị chặn riêng ở preflight, chưa có kết quả hiển thị UI; test thủ công, operator actions và sign-off vẫn pending. Log runtime Colab là tạm thời, không commit payload/log vào Git.
+
+**Operator AppTest bổ sung (2026-12-21):** Run riêng `synthetic-run-9387630f062740e2` với 17 case đủ preflight. Trên QA-05 (`invalid_input`), giả lập chọn `audit_log_check`, ghi can thiệp và xác nhận hoàn tất: 7/7 tiêu chí kiểm tra đạt, có 2 operator event theo đúng thứ tự, case ID và source event khớp. Inference disabled. Đây là kiểm thử tự động một case, không phải thao tác UI thủ công hay xác nhận toàn bộ operator workflow.

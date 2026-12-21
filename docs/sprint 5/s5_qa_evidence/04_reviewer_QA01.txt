@@ -1,0 +1,21 @@
+Trạng thái replay: completed
+Số case đã xử lý: 17
+Inference đã gọi: False
+Thư mục log: /content/flood-s5-qa/output/phase5_replay/synthetic-run-e143aff41665453c
+
+KẾT QUẢ KIỂM TRA REVIEWER QA-01
+Đúng case ID: PASS
+Đúng run ID: PASS
+Khớp source event: PASS
+Đúng thao tác escalate: PASS
+Đúng mã lý do: PASS
+Có event ID: PASS
+Có thời gian: PASS
+Có schema version: PASS
+Có model version: PASS
+Có config version: PASS
+Ghi nhận có note: PASS
+Không ghi nội dung note: PASS
+Không gọi inference: PASS
+Số reviewer event: 1
+Số tiêu chí không đạt: 0
