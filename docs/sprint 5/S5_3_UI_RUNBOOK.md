@@ -160,6 +160,16 @@ Part A gives each S5.3 Streamlit session a system-generated UUID and fixed log p
 
 The regression checks establish distinct logs for independent synthetic sessions and case/reviewer event correlation within each log. They do not establish multi-process, multi-replica or production concurrency safety. Runtime filesystem availability, retention, and hosting access controls are not verified. Streamlit Community Cloud target is Linux/Python 3.12; no online app URL exists and Linux dependency resolution/hosting runtime remain unverified. Inference remains disabled and owner/QA approval remains pending.
 
+## Streamlit Community Cloud smoke evidence (2026-12-21)
+
+The S5.3 app was deployed from the `main` branch of the deployment fork [`hoangaimy/flood-insurance-Xai`](https://github.com/hoangaimy/flood-insurance-Xai), targeting Python 3.12:
+
+- App URL: [https://flood-insurance-audit.streamlit.app](https://flood-insurance-audit.streamlit.app)
+- Import-path fix: commit `89b3b2e` bootstraps the repository root before importing `scripts.*`.
+- Manual smoke observations: app started; complete built-in synthetic case showed `valid`, `research_output_unavailable`, `inference_not_approved`; invalid-source case showed `invalid_input`, `unsupported_value`. Synthetic-only and inference-disabled banners remained visible.
+
+This was a minimal cloud smoke test. It did not verify raw JSONL contents, report contents, filesystem permissions, retention, reviewer metrics, access control, or concurrent sessions. It is not independent QA or an official pilot. Owner/QA approval and official pilot acceptance remain pending. Future upstream changes must be synced from the team repository into this deployment fork before redeployment; review the diff and rerun the targeted tests after syncing.
+
 ### Final QA integration evidence (2026-12-21)
 
 The QA branch handoff added the 20-case synthetic fixture, expected results, privacy checklist, UI matrix, audit/rollback procedure and evidence index. At integration branch `feat/s5-final-integration` / `12a1a00`, the E5 targeted suite including `tests/test_s5_qa_preview.py` recorded **273 passed, 1 skipped, 0 failed** on macOS/Python 3.12.16. The skip is the test for a platform without `os.fchmod` and is expected on macOS.
