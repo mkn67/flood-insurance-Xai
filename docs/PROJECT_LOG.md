@@ -2,7 +2,7 @@
 
 **Repository:** `https://github.com/mkn67/flood-insurance-Xai.git`
 **Kế hoạch & đặc tả:** [`SPEC.md`](../SPEC.md) v5.2 FROZEN · [`AGENTS.md`](../AGENTS.md)
-**Cập nhật lần cuối:** 2026-12-21
+**Cập nhật lần cuối:** 2026-12-22
 
 ## Mục lục Sprint
 
@@ -12,7 +12,7 @@
 | Sprint 2 | Gate 2 — split, M0/M1/M2/M3, reliability, validation audit | Hoàn tất trên Pre-Test sạch; manifest 38/38 khớp | [`SPRINT_2_LOG.md`](./sprint2/SPRINT_2_LOG.md) |
 | Sprint 3 | Gate 3 — rolling-origin V0–V4 (RQ1) và SHAP nhân quả (RQ2) | Hoàn tất: RQ1 3-fold + V2 CQR; RQ2 chốt âm tính (`w=0`) | [`SPRINT_3_LOG.md`](./sprint3/SPRINT_3_LOG.md) |
 | Sprint 4 | Gate 4 — risk–coverage (RQ3), SVI audit, demo & Final Test | **Hoàn tất Phase 5 (`v1.0-pretest-freeze`)** trên Lockbox `100,194` dòng; xem kết quả chính thức | [`SPRINT_4_LOG.md`](<./sprint 4/SPRINT_4_LOG.md>) |
-| Sprint 5 | Pilot ứng dụng có kiểm soát, human-in-the-loop | S5.3 **Technical Implementation Draft Complete — Pending Owner/QA Review**; S5.4 **Technical Implementation Draft Complete — Pending Owner/QA Sign-off and Official Replay**; Community Cloud smoke evidence recorded, latest targeted local suite 277 passed, 1 skipped, 0 failed on macOS/Python 3.12.16. Inference disabled; owner/QA approval and official pilot pending; native Windows unsupported | [`SPRINT_5_LOG.md`](<./sprint 5/SPRINT_5_LOG.md>) |
+| Sprint 5 | Pilot ứng dụng có kiểm soát, human-in-the-loop | S5.1–S5.4 **Technical Implementation & Synthetic-Preview Complete — Pending Owner/QA Sign-off & Official Pilot**; audit 2026-12-22 đã sửa lỗi case-sensitive target check và dọn trùng lặp; latest macOS suite **277 passed, 1 skipped, 0 failed**; Community Cloud smoke recorded; inference disabled; native Windows unsupported (`os.fchmod`) | [`SPRINT_5_LOG.md`](<./sprint 5/SPRINT_5_LOG.md>) |
 | Sprint 6 | Hoàn tất nghiên cứu, báo cáo và lộ trình scale | Đề xuất; chưa bắt đầu, phụ thuộc gate/provenance và phê duyệt riêng | [`SPRINT_6_LOG.md`](<./sprint 6/SPRINT_6_LOG.md>) |
 
 ## Mốc Git đã ghi nhận

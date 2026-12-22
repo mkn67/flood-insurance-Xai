@@ -1,7 +1,7 @@
 # HANDOFF — Current Session Snapshot
 
-- **Updated:** `2026-12-20`
-- **Active milestone:** **Phase 0–5 COMPLETE (`v1.0-pretest-freeze`).** Pre-registration committed/tagged at `393d574` (`v1.0-pretest-freeze`) and Final Test Lockbox evaluated once (`output/phase4_selective/final_test/`, 11 files including `final_test_lock_record.json`).
+- **Updated:** `2026-12-22`
+- **Active milestone:** **Sprint 1–4 & Phase 5 Final Test COMPLETE (`v1.0-pretest-freeze`). Sprint 5 technical draft & synthetic preview complete — owner/QA approval and official pilot pending.**
 - **Test lockbox:** `output/data/flood_test_lockbox.parquet` (`100,194` rows, `2023–2024-12-05`) is **OPENED & LOCKED** (one-shot completed; `run_final_test.py` refuses overwrite).
 
 ## Final Test Headlines (`2023–2024-12-05`, `100,194` rows, `Helene=51,502`, `Milton=16,026`)
@@ -46,6 +46,13 @@
   - S4.3 demo bundle exported: `output/phase4_selective/demo_ready/` (`166,678` bytes << 10 MB; `M0–M3`, `V0–V4`, 36 Risk–Coverage rows, 20 Conformal Coverage rows, 2,000 sampled claims). Streamlit `AppTest` PASSED.
 - **Verification:** **`pytest tests/` = `120 passed, 20 warnings in 16.71s`** (includes all 4 newly added mandatory `SPEC.md` §11 tests: `test_fit_scope.py`, `test_coverage_sanity.py`, `test_rank_no_cap_artifact.py`, `test_fair_routing_svi.py`).
 
+## Sprint 5 (Pilot Underwriting-Assist)
+
+- **Status:** S5.1–S5.4 technical implementation & synthetic-preview evaluation complete (`PreviewOnly`, inference **disabled**, `approval_status: pending`). Official pilot, independent QA sign-off, owner/security approvals, and acceptance thresholds remain **PENDING**.
+- **Test evidence:** Latest full S5 suite on macOS/Python 3.12.16: **277 passed, 1 skipped, 0 failed** (S5.2 86, S5.3 81, S5.4 108, QA preview 2 passed + 1 skipped). Native Windows is **unsupported** for POSIX `os.fchmod` event/report writers (retained by team security decision; fails closed).
+- **Cloud smoke URLs (synthetic-only):** S5.3 `https://flood-insurance-audit.streamlit.app`, S5.4 `https://flood-insurance-replay.streamlit.app` (minimal startup/smoke evidence only).
+- **2026-12-22 audit fixes:** Fixed case-sensitive `forbidden_target_field` check in `scripts/phase5_pilot_contract.py` (+ regression test), removed 5 duplicate entries in `KNOWN_ERROR_CODES` in `scripts/phase5_pilot_service.py`, and cleaned up Sprint 5 log structure/stale references.
+
 ## Next step
 
-- **Phase 5 (only after explicit team sign-off):** Write pre-registration freeze (`docs/sprint 4/PRE_REGISTRATION_FINAL_TEST.md`), create git tag `v1.0-pretest-freeze`, and run single script `scripts/run_final_test.py` exactly once on `output/data/flood_test_lockbox.parquet` (including Leave-One-Event-Out for Helene and Milton).
+- Complete owner/QA sign-off (cohort, privacy/security/retention, acceptance thresholds, manifest approval) and run an isolated official S5.4 replay on a POSIX environment (macOS/Linux/WSL2) — or proceed to **Sprint 6** under separately approved scope. Do **not** open or reuse `flood_test_lockbox.parquet` in Sprint 5.

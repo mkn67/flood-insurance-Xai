@@ -57,8 +57,6 @@ KNOWN_ERROR_CODES = frozenset({
     "accepted_output_provenance_invalid", "research_output_schema_invalid", "research_output_not_json_safe",
     "processing_error", "event_log_write_failed", "batch_not_a_list", "empty_batch",
     "batch_size_limit_exceeded", "duplicate_pilot_case_id", "mixed_pilot_run_id", "batch_rejected",
-    "inference_input_incomplete", "inference_not_approved", "artifact_verification_failed",
-    "artifact_schema_incompatible", "preprocessor_input_incompatible",
 })
 ALLOWED_FIELD_PATHS = frozenset({"<unknown_field>", "<forbidden_field>", "<sensitive_field>"}) | frozenset(
     ["pilot_case_id", "pilot_run_id", "schema_version", "data_source", "county_fips", "features"]

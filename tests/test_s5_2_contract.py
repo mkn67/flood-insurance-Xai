@@ -229,6 +229,16 @@ def test_county_fips_is_optional_routing_metadata_only() -> None:
     assert "county_fips" not in repr(result)
 
 
+def test_forbidden_target_case_variants_are_classified_as_target_fields() -> None:
+    for field in ("Y_LOG_CORE_REAL", "Core_Net_Loss_Real_2020"):
+        case = complete_case()
+        case["features"][field] = 123.0
+        result = validate_case(case)
+        assert not result.valid
+        assert field not in repr(result)
+        assert result.errors[0].error_code == "forbidden_target_field"
+
+
 def test_envelope_implementation_is_derived_from_contract_schema() -> None:
     assert set(REQUIRED_ENVELOPE_FIELDS) <= set(ENVELOPE_FIELDS)
     assert "features" in REQUIRED_ENVELOPE_FIELDS

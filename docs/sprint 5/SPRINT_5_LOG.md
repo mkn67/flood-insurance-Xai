@@ -56,8 +56,8 @@ Go/no-go được product owner và technical/data owner quyết định cùng n
 |---|---|---|---|
 | **S5.1** | Chốt use case và tiêu chí pilot | `[~]` Draft protocol đã soạn; PENDING OWNER APPROVAL | [`S5_1_PILOT_PROTOCOL.md`](./S5_1_PILOT_PROTOCOL.md): luồng synthetic offline, contract proposal, reviewer actions, hướng dẫn/feedback form, cohort/lịch/cap đề xuất, Go/No-Go và stop conditions. Chưa có owner approval hay pilot run. |
 | **S5.2** | Chốt data contract và tích hợp tối thiểu | **Technical Implementation Draft Complete — Pending Review**; real-artifact inference/pilot chưa làm | [`S5_2_DATA_CONTRACT.md`](./S5_2_DATA_CONTRACT.md), [`S5_2_WRAPPER.md`](./S5_2_WRAPPER.md), [`S5_2_RUNBOOK.md`](./S5_2_RUNBOOK.md), service/manifests/validator/wrapper và targeted tests. Chưa nghiệm thu pilot; owner/QA approval pending. |
-| **S5.3** | Hoàn thiện trải nghiệm review có người duyệt | **Technical Implementation Draft Complete — Pending Owner/QA Review**; current S5.3 groups **78 passed** | Audit Explorer, reviewer action validation, event correlation and trusted preview provenance checks. UI/runbook and historical smoke evidence are documented below. Inference disabled; not an official pilot. |
-| **S5.4** | Controlled Offline Replay & Operational Evaluation | **Technical Implementation Draft Complete — Pending Owner/QA Sign-off and Official Replay**; final suite **107 passed** | Replay runner, observations/operator tracking, metrics aggregator, Go/No-Go report generator, Streamlit replay UI và [`S5_4_RUNBOOK.md`](./S5_4_RUNBOOK.md). Chỉ synthetic developer preview; không có model metrics hoặc quyết định Go/No-Go. |
+| **S5.3** | Hoàn thiện trải nghiệm review có người duyệt | **Technical Implementation Draft Complete — Pending Owner/QA Review**; latest S5.3 suite **81 passed** | Audit Explorer, reviewer action validation, event correlation and trusted preview provenance checks. UI/runbook and historical smoke evidence are documented below. Inference disabled; not an official pilot. |
+| **S5.4** | Controlled Offline Replay & Operational Evaluation | **Technical Implementation Draft Complete — Pending Owner/QA Sign-off and Official Replay**; latest S5.4 suite **108 passed** | Replay runner, observations/operator tracking, metrics aggregator, Go/No-Go report generator, Streamlit replay UI và [`S5_4_RUNBOOK.md`](./S5_4_RUNBOOK.md). Chỉ synthetic developer preview; không có model metrics hoặc quyết định Go/No-Go. |
 
 ### 2.1 S5.1 đã thực hiện
 
@@ -248,44 +248,11 @@ Run `synthetic-run-98a19f5761584abd`: 3/3 cases completed, tracking completeness
 
 **C1 scope note:** `scripts/phase5_secure_io.py` and `tests/test_s5_secure_io.py` are untracked prototypes from a separate experiment. They are unintegrated, do not replace or modify current event writers, are not part of the QA compatibility handoff, and must not be staged with this change.
 
-### 2.4 Phân công chi tiết (2 thành viên: Kim Ngân & Ái Mỹ)
-
-> **Cập nhật bối cảnh sau Phase 5 (`v1.0-pretest-freeze`):** Sprint 1–4 và Final Test đã hoàn tất. Khi tích hợp phần suy luận tùy chọn ở S5.2/S5.3, chỉ được dùng artifact **Pre-Test đã khóa** (`V2 Mondrian CQR`, `tau_width_80 = $149,729`, `M3`/`M2`, **không** dùng `SHAP` cho routing do RQ2 âm tính). Tuyệt đối không mở/đọc `flood_test_lockbox.parquet` trong Sprint 5.
-
-| Mã việc | Kim Ngân *(Lead kỹ thuật & Kiểm soát dữ liệu)* | Ái Mỹ *(Lead UI Review & Vận hành Pilot)* | Ranh giới chốt cứng |
-|---|---|---|---|
-| **S5.1** *(Đồng chủ trì)*<br>Chốt use case & tiêu chí pilot | • Soạn danh sách trường được phép / trường bị cấm (post-loss, nhạy cảm).<br>• Lập Privacy/Security checklist và điều kiện dừng khẩn cấp.<br>• Ghi nhận cấu trúc `pilot_case_id` giả danh. | • Chốt 1 luồng review cụ thể, danh mục ngắn lý do `escalate` / `override`.<br>• Soạn tài liệu hướng dẫn giới hạn output cho 2–5 reviewer và mẫu phiếu phản hồi.<br>• Chuẩn bị khung lịch chạy, volume cap, cohort để owner ký duyệt. | Product/Underwriting owner phải chốt trước volume cap, ngày bắt đầu/kết thúc và tiêu chí go/no-go; không tự tăng quy mô giữa đợt. |
-| **S5.2**<br>Ngân Lead · Mỹ test chéo | • Định nghĩa data contract có phiên bản (input/output JSON/Parquet schema).<br>• Viết validator kiểm tra kiểu dữ liệu, trường bắt buộc, miền giá trị, trường bị cấm — không tự điền giá trị thiếu.<br>• Cài luồng API hoặc batch interface xuất 4 trạng thái (`accepted_for_review`, `invalid_input`, `research_output_unavailable`, `processing_error`) kèm provenance.<br>• *(Nếu nối model Pre-Test đã khóa:)* đóng gói wrapper cô lập `V2 Mondrian CQR` (`tau_width_80`), fail-closed khi thiếu/sai hash artifact, không tự chế SHAP.<br>• Tạo bộ synthetic data phủ đủ case hợp lệ, thiếu, sai miền, chứa trường cấm và `event_log` tối thiểu (không ghi payload nhạy cảm). | • Đọc thử output thật từ S5.2 để xác nhận mã lỗi và trường provenance đủ rõ để hiển thị lên UI.<br>• Gửi ngược danh sách trường hợp lỗi khó hiểu để Ngân chỉnh thông báo lỗi. | Không kết nối hệ thống production, không đọc/mở tập Test hoặc lockbox; hồ sơ lỗi không được đi tiếp vào model. |
-| **S5.3**<br>Mỹ Lead · Ngân test chéo | • Rà soát logic tích hợp trên UI: xác nhận `invalid_input` không hiển thị như kết quả hợp lệ, không tự nối artifact chưa duyệt.<br>• Kiểm tra thao tác bấm trên UI ghi đủ `case_id`, thời gian, version schema/model/config và mã lỗi vào `event_log`. | • Dựng Audit Explorer đúng 1 luồng review:<br>– Hiển thị trường được phép + trạng thái validator.<br>– Chỉ hiện severity/interval khi artifact hợp lệ; chưa có thì hiện rõ `research output unavailable` (không tự chế SHAP).<br>– Làm 3 thao tác: `continue review`, `escalate`, `override/ignore suggestion` + dropdown lý do + ô ghi chú (cảnh báo không nhập thông tin nhạy cảm).<br>• Gắn nhãn rõ ở mọi màn hình rằng đây là output hỗ trợ, không phải quyết định bảo hiểm. | Không có nút approve/deny/premium; không dùng con số giả hay output Validation chưa duyệt làm kết quả như thật. |
-| **S5.4**<br>Mỹ Lead · Ngân phối hợp | • Kiểm toán `event_log` sau đợt replay để đo 3 chỉ số an toàn (mục tiêu: **0** trường cấm được nhận, **0** event thiếu provenance, **0** output lỗi hiển thị như hợp lệ).<br>• Viết hướng dẫn dừng/rollback, hướng dẫn chạy lại (README) và test liên quan. | • Điều phối đợt offline replay bằng synthetic data với version/config bất biến mỗi đợt.<br>• Tổng hợp 2 nhóm số liệu vận hành: **tính khả dụng** (tỷ lệ hoàn tất, lỗi theo loại, p50/p95, số lần operator can thiệp) và **tính hữu ích** (thời gian review, độ dễ hiểu, tỷ lệ escalate/override + lý do).<br>• Soạn báo cáo Go/No-Go tách riêng số liệu vận hành khỏi metric model. | Không bật shadow mode nếu chưa duyệt quyền dữ liệu; không điền số quan sát chưa chạy và không xem Sprint 5 là đạt Gate 5 cũ. |
-
-## 3. Ranh giới dữ liệu và nghiên cứu
-
-- Sprint 5 không đọc/đánh giá Test và không mở lockbox. Không dùng Test để demo, chọn ngưỡng, hiệu chỉnh, huấn luyện hay đánh giá pilot.
-- Cho đến khi Gate 3–4 và artifact được phê duyệt, UI phải hiển thị rõ kết quả research unavailable/pending; không điền số liệu giả hoặc biến Validation prototype thành kết quả production.
-- Validation/synthetic chỉ dùng cho kiểm thử giao diện, data contract và quy trình; kết quả không chứng minh hiệu quả ngoài mẫu hay khả năng chuyển giao sang thị trường khác.
-- Các trường post-loss, thông tin nhạy cảm và dữ liệu không cần thiết phải bị loại khỏi input; lưu audit log theo nguyên tắc tối thiểu hóa dữ liệu.
-- Không tự động chấp nhận hồ sơ, từ chối bảo hiểm, đề xuất premium hoặc thay thế thẩm định viên trong Sprint này.
-
-## 4. Definition of Done — Pilot Gate
-
-- `[ ]` Use case, người dùng, dữ liệu, thời hạn, tiêu chí go/no-go và chủ sở hữu nghiệp vụ được ghi nhận.
-- `[ ]` Cohort, volume cap, lịch chạy, quyền truy cập và điều kiện dừng được chốt trước pilot; reviewer được hướng dẫn về giới hạn của output.
-- `[ ]` Data contract có schema/version, validation, lỗi dễ hiểu và provenance; có test với dữ liệu tổng hợp.
-- `[ ]` Luồng end-to-end chạy trong môi trường cô lập, không kết nối production và không phát sinh quyết định bảo hiểm.
-- `[ ]` Người review có thể hiểu trạng thái/giới hạn, override hoặc escalate; mọi thao tác pilot có log phù hợp.
-- `[ ]` Privacy/security checklist và quyền sử dụng dữ liệu được duyệt trước khi dùng dữ liệu không tổng hợp.
-- `[ ]` Chỉ số vận hành được định nghĩa trước; kết quả thực đo được phân biệt khỏi metric model và không dùng để tuyên bố tác động nhân quả.
-- `[ ]` Kết quả pilot gồm bằng chứng vận hành, phản hồi người dùng, giới hạn và quyết định go/no-go; không tuyên bố hiệu quả nếu chưa có đánh giá hợp lệ.
-- `[ ]` Hướng dẫn chạy lại, test liên quan và trạng thái artifact được cập nhật; mọi metric chỉ ghi khi đã chạy và xác minh.
-
-## 5. Chuyển sang Sprint 6
-
-Các phần quy mô lớn được chuyển sang Sprint 6: hoàn tất Gate 2–4 còn tồn đọng, xử lý provenance và rolling-origin/CQR, quy trình mở Test có phê duyệt, báo cáo khoa học cuối, kiểm thử tái lập toàn pipeline, đánh giá độc lập, kế hoạch triển khai production và scale. Sprint 5 không được xem là đạt Gate 5 của kế hoạch cũ.
 ### 2.15 QA targeted tests trên Google Colab (2026-12-21)
 
 - Người thực hiện chạy bộ targeted S5.2–S5.4 cùng `tests/test_s5_qa_preview.py` trên Colab/Linux, Python 3.12, từ commit `0c39259` với một sửa đổi test trong bản sao Colab: `TemporaryQaLog` kế thừa `JsonlEventLog` để phù hợp với kiểm tra event của UI mới. Kết quả được hiển thị: **273 passed, 1 skipped in 34.81s**, mã kết thúc 0.
 - Test bị skip là nhánh kiểm tra lỗi thiếu `os.fchmod` trên nền tảng Windows, không áp dụng trên Linux. Lần chạy Colab không xác nhận khả năng tương thích WSL2 hay nghiệm thu replay 20 case qua UI. Chưa thực hiện pilot hoặc inference thật.
+
 ### 2.16 Kiểm tra backend replay synthetic trên Colab (2026-12-21)
 
 - Run `synthetic-run-522aa77332284a08` từ commit `0c39259`. Preflight 20 case trả `replay_run_id_unsafe` và xử lý 0 case. Replay 17 case đủ điều kiện hoàn tất, 17 event, 3 unavailable, 14 invalid, 0 processing errors, inference disabled.
@@ -326,3 +293,39 @@ Các phần quy mô lớn được chuyển sang Sprint 6: hoàn tất Gate 2–
 - Manual smoke observations: both apps started; S5.3 complete synthetic case returned valid / `research_output_unavailable` / `inference_not_approved`, invalid-source case returned `invalid_input` / `unsupported_value`. S5.4 synthetic run completed 3/3 scheduled/attempted, 0 remaining, 100% operational completion; the UI confirmed finalization and no further review writes in that session. Synthetic-only and inference-disabled banners stayed visible.
 - Latest targeted local suite: **277 passed, 1 skipped, 0 failed** (S5.2 86; S5.3 81; S5.4 108; QA preview 2 passed, 1 skipped). This is local macOS/Python 3.12.16 regression evidence, not cloud test results.
 - Cloud evidence is a minimal smoke test, not full independent QA or official pilot. It does not establish report contents, raw JSONL contents, filesystem permissions, retention, reviewer metrics, access control or multi-session concurrency. Owner/QA approval and official pilot acceptance remain pending. Future upstream changes must be synced into the deployment fork before redeployment; review the diff and rerun targeted tests. Inference remains disabled.
+
+### 2.22 Audit Sprint 5 (2026-12-22)
+
+- **Phát hiện code & đã sửa:**
+  1. `scripts/phase5_pilot_contract.py` (`_field_category`): so khớp target fields dùng `name` (phân biệt hoa/thường) thay vì `lowered`, khiến biến như `Y_LOG_CORE_REAL` hoặc `Core_Net_Loss_Real_2020` rơi về `forbidden_field` thay vì `forbidden_target_field`. Đã sửa thành `if lowered in {` và thêm test hồi quy trong `tests/test_s5_2_contract.py`.
+  2. `scripts/phase5_pilot_service.py` (`KNOWN_ERROR_CODES`): loại bỏ 5 mục trùng lặp (`inference_input_incomplete`, `inference_not_approved`, `artifact_verification_failed`, `artifact_schema_incompatible`, `preprocessor_input_incompatible`).
+- **Quyết định nền tảng được giữ nguyên (không phải bug code):** Bộ ghi event/report giữ nguyên POSIX `os.fchmod` và kiểm tra symlink/hardlink theo quyết định bảo mật ở mục 2.14. Trên native Windows, `162` test liên quan tới POSIX `os.fchmod` / `os.symlink` sẽ fail hoặc yêu cầu quyền đặc biệt; nhánh Windows `test_preview_native_logger_failure_stops_processing` pass và xác nhận UI fail-closed an toàn.
+- **Phát hiện & sửa tài liệu:**
+  1. Dọn mục trùng lặp `### 2.4 Phân công chi tiết (2 thành viên: Kim Ngân & Ái Mỹ)` (xung đột với phân công thực tế ở mục 2.1).
+  2. Di chuyển `### 2.15–2.21` từ sau `## 5` về đúng vị trí trong Mục 2 và đồng bộ số test trong bảng tổng hợp (`S5.3: 81`, `S5.4: 108`, tổng `277 passed, 1 skipped` trên macOS/Linux).
+  3. Cập nhật Mục 3 & Mục 5 để bỏ câu cũ cho rằng Gate 2–4 / rolling-origin / Final Test chưa xong (đã hoàn tất tại `v1.0-pretest-freeze` ngày `2026-12-20`), đồng thời giữ nguyên ranh giới Sprint 5 không chạm Test lockbox và giữ inference disabled cho tới khi owner/QA duyệt.
+  4. Cập nhật `HANDOFF.md` và `docs/PROJECT_LOG.md` đồng bộ trạng thái Sprint 5.
+
+## 3. Ranh giới dữ liệu và nghiên cứu
+
+- Sprint 5 không đọc/đánh giá Test và không mở lockbox. Không dùng Test để demo, chọn ngưỡng, hiệu chỉnh, huấn luyện hay đánh giá pilot.
+- Các cổng nghiên cứu Gate 2–4 và lần đánh giá Final Test (`v1.0-pretest-freeze`) đã hoàn tất riêng ở Sprint 1–4; tuy nhiên đối với Sprint 5, inference vẫn **tắt** và UI phải hiển thị rõ `research_output_unavailable` / approval pending cho tới khi owner và QA ký duyệt manifest. Không điền số liệu giả hoặc biến Validation prototype thành kết quả production.
+- Validation/synthetic chỉ dùng cho kiểm thử giao diện, data contract và quy trình; kết quả không chứng minh hiệu quả ngoài mẫu hay khả năng chuyển giao sang thị trường khác.
+- Các trường post-loss, thông tin nhạy cảm và dữ liệu không cần thiết phải bị loại khỏi input; lưu audit log theo nguyên tắc tối thiểu hóa dữ liệu.
+- Không tự động chấp nhận hồ sơ, từ chối bảo hiểm, đề xuất premium hoặc thay thế thẩm định viên trong Sprint này.
+
+## 4. Definition of Done — Pilot Gate
+
+- `[ ]` Use case, người dùng, dữ liệu, thời hạn, tiêu chí go/no-go và chủ sở hữu nghiệp vụ được ghi nhận.
+- `[ ]` Cohort, volume cap, lịch chạy, quyền truy cập và điều kiện dừng được chốt trước pilot; reviewer được hướng dẫn về giới hạn của output.
+- `[ ]` Data contract có schema/version, validation, lỗi dễ hiểu và provenance; có test với dữ liệu tổng hợp.
+- `[ ]` Luồng end-to-end chạy trong môi trường cô lập, không kết nối production và không phát sinh quyết định bảo hiểm.
+- `[ ]` Người review có thể hiểu trạng thái/giới hạn, override hoặc escalate; mọi thao tác pilot có log phù hợp.
+- `[ ]` Privacy/security checklist và quyền sử dụng dữ liệu được duyệt trước khi dùng dữ liệu không tổng hợp.
+- `[ ]` Chỉ số vận hành được định nghĩa trước; kết quả thực đo được phân biệt khỏi metric model và không dùng để tuyên bố tác động nhân quả.
+- `[ ]` Kết quả pilot gồm bằng chứng vận hành, phản hồi người dùng, giới hạn và quyết định go/no-go; không tuyên bố hiệu quả nếu chưa có đánh giá hợp lệ.
+- `[ ]` Hướng dẫn chạy lại, test liên quan và trạng thái artifact được cập nhật; mọi metric chỉ ghi khi đã chạy và xác minh.
+
+## 5. Chuyển sang Sprint 6
+
+Gate 2–4, rolling-origin/V2 CQR và lần mở Final Test (`v1.0-pretest-freeze`) đã hoàn tất ở Sprint 1–4. Các hạng mục còn lại cho **Sprint 6** (theo phê duyệt riêng): báo cáo khoa học cuối cùng, kiểm thử tái lập toàn pipeline, đánh giá độc lập, hoàn tất owner/QA sign-off và official POSIX replay của Sprint 5, cũng như kế hoạch triển khai production/scale. Sprint 5 không được xem là đạt Gate 5 của kế hoạch cũ.

@@ -87,7 +87,7 @@ def _field_category(name: str) -> str:
         return "forbidden_payment_reason_field"
     if lowered in {"cpi_u", "cpi_factor_2020"} or "cpi" in lowered:
         return "forbidden_cpi_field"
-    if name in {
+    if lowered in {
         "y_log_core_real", "core_net_loss_real_2020", "total_net_loss_real_2020",
         "core_net_loss_nom", "total_net_loss_nom", "total_limit_nom", "building_damage_ratio",
     } or "target" in lowered:
