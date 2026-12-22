@@ -486,10 +486,120 @@ def _inject_css() -> None:
             gap: 0.72rem;
         }}
 
+        /* === Animated Falling Rain Top Backdrop (pure CSS, GPU-accelerated, pointer-events: none) === */
+        .rc-rain-backdrop {{
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 340px;
+            z-index: 0;
+            pointer-events: none;
+            overflow: hidden;
+            background: linear-gradient(
+                180deg,
+                rgba(14, 116, 144, 0.22) 0%,
+                rgba(2, 132, 199, 0.12) 38%,
+                rgba(56, 189, 248, 0.04) 72%,
+                rgba(248, 250, 252, 0) 100%
+            );
+            -webkit-mask-image: linear-gradient(
+                to bottom,
+                rgba(0, 0, 0, 1) 0%,
+                rgba(0, 0, 0, 0.82) 52%,
+                rgba(0, 0, 0, 0.18) 84%,
+                transparent 100%
+            );
+            mask-image: linear-gradient(
+                to bottom,
+                rgba(0, 0, 0, 1) 0%,
+                rgba(0, 0, 0, 0.82) 52%,
+                rgba(0, 0, 0, 0.18) 84%,
+                transparent 100%
+            );
+        }}
+        .rc-rain-backdrop::before {{
+            content: "";
+            position: absolute;
+            inset: 0;
+            pointer-events: none;
+            background:
+                radial-gradient(ellipse 46% 62% at 18% 0%, rgba(12, 74, 110, 0.10), transparent 70%),
+                radial-gradient(ellipse 52% 68% at 76% -6%, rgba(2, 132, 199, 0.09), transparent 72%);
+        }}
+        .rc-raindrop {{
+            position: absolute;
+            top: -80px;
+            border-radius: 99px;
+            pointer-events: none;
+            will-change: transform;
+            background: linear-gradient(
+                to bottom,
+                rgba(2, 132, 199, 0) 0%,
+                rgba(2, 132, 199, 0.34) 55%,
+                rgba(3, 105, 161, 0.72) 100%
+            );
+            animation-name: rc-rain-fall;
+            animation-timing-function: linear;
+            animation-iteration-count: infinite;
+        }}
+        .rc-raindrop.d1 {{
+            background: linear-gradient(
+                to bottom,
+                rgba(2, 132, 199, 0) 0%,
+                rgba(2, 132, 199, 0.22) 60%,
+                rgba(3, 105, 161, 0.45) 100%
+            );
+        }}
+        .rc-raindrop.d2 {{
+            background: linear-gradient(
+                to bottom,
+                rgba(2, 132, 199, 0) 0%,
+                rgba(2, 132, 199, 0.34) 55%,
+                rgba(3, 105, 161, 0.72) 100%
+            );
+        }}
+        .rc-raindrop.d3 {{
+            background: linear-gradient(
+                to bottom,
+                rgba(56, 189, 248, 0) 0%,
+                rgba(56, 189, 248, 0.55) 55%,
+                rgba(3, 105, 161, 0.80) 100%
+            );
+        }}
+        @keyframes rc-rain-fall {{
+            0% {{
+                transform: translate3d(0, -10px, 0) rotate(9deg);
+            }}
+            100% {{
+                transform: translate3d(-38px, 430px, 0) rotate(9deg);
+            }}
+        }}
+        @media (prefers-reduced-motion: reduce) {{
+            .rc-raindrop {{
+                animation: none !important;
+                opacity: 0.2 !important;
+            }}
+        }}
+        div[data-testid="stElementContainer"] {{
+            position: relative;
+            z-index: 1;
+        }}
+        div[data-testid="stElementContainer"]:has(.rc-rain-backdrop) {{
+            position: static !important;
+            z-index: 0 !important;
+            height: 0 !important;
+            min-height: 0 !important;
+            margin: 0 !important;
+            padding: 0 !important;
+            overflow: visible !important;
+        }}
+
         /* === Floating Navbar Card === */
         .rc-navbar {{
-            background: rgba(255, 255, 255, 0.96);
-            backdrop-filter: blur(8px);
+            background: rgba(255, 255, 255, 0.86);
+            backdrop-filter: blur(10px);
+            -webkit-backdrop-filter: blur(10px);
             border: 1px solid {LINE};
             border-radius: 12px;
             box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04), 0 8px 24px -6px rgba(15, 23, 42, 0.07);
@@ -2795,6 +2905,40 @@ def _render_tier4(snapshot: Mapping[str, Any], role: str, role_copy: Mapping[str
         )
 
 
+def _render_rain_backdrop() -> None:
+    drops: list[str] = []
+    count = 36
+    for idx in range(count):
+        depth = (idx % 3) + 1
+        left = round(((idx * 29.7 + 4.3) % 98.0) + 1.0, 2)
+        if depth == 1:
+            height = 28 + (idx * 7) % 16
+            width = 1.0
+            opacity = round(0.28 + ((idx * 5) % 14) * 0.01, 2)
+            duration = round(2.3 + ((idx * 3) % 9) * 0.14, 2)
+        elif depth == 2:
+            height = 42 + (idx * 9) % 20
+            width = 1.5
+            opacity = round(0.42 + ((idx * 7) % 16) * 0.01, 2)
+            duration = round(1.55 + ((idx * 5) % 8) * 0.11, 2)
+        else:
+            height = 56 + (idx * 11) % 24
+            width = 2.0
+            opacity = round(0.50 + ((idx * 3) % 18) * 0.01, 2)
+            duration = round(1.05 + ((idx * 4) % 7) * 0.09, 2)
+        delay = round(-((idx * 0.37) % duration), 2)
+        drops.append(
+            f'<span class="rc-raindrop d{depth}" '
+            f'style="left:{left}%;height:{height}px;width:{width}px;'
+            f'opacity:{opacity};animation-duration:{duration}s;'
+            f'animation-delay:{delay}s;"></span>'
+        )
+    st.markdown(
+        f'<div class="rc-rain-backdrop" aria-hidden="true">{"".join(drops)}</div>',
+        unsafe_allow_html=True,
+    )
+
+
 def main() -> None:
     st.set_page_config(
         page_title="Blue Umbrella · Nhóm KMN",
@@ -2802,6 +2946,7 @@ def main() -> None:
         initial_sidebar_state="collapsed",
     )
     _inject_css()
+    _render_rain_backdrop()
 
     try:
         snapshot = _get_snapshot()
