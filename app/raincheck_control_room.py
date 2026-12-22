@@ -72,40 +72,40 @@ SPRINT_TAB_LABELS: dict[str, dict[str, str]] = {
 
 SPRINT_MILESTONES: dict[str, list[tuple[str, str, str, str]]] = {
     "tech": [
-        ("SPRINT 1", "Chương 1 · Dữ liệu & cú sốc bão", "477,632 hồ sơ", "Tách cứng 377,438 Pre-Test / 100,194 Lockbox (67% Helene & Milton)"),
-        ("SPRINT 2", "Chương 2 · Giới hạn dự báo điểm", "WAPE 0.8107", "M3 Hybrid dẫn đầu, nhưng SER ~99% → không đủ nếu chỉ đoán 1 số"),
-        ("SPRINT 3", "Chương 3 · Cú twist SHAP = 0 & CQR", "91.87% độ phủ", "V2 CQR trụ vững dưới bão · loại SHAP (-0.0765, 5/5 fold w=0)"),
-        ("SPRINT 4", "Chương 4 · Tác động nghiệp vụ", "SSE -13.38pp", "Cắt giảm sai sót lớn · fixed-tau bắt 97.48% · SVI 89.6–94.0%"),
+        ("SPRINT 1", "Chương 1 · Dữ liệu & bão", "477,632 đơn", "377,438 Pre-Test · ~67% Lockbox (100,194 đơn) là Helene & Milton"),
+        ("SPRINT 2", "Chương 2 · Dự báo điểm", "WAPE 0.8107", "M0: 0.8275 → M3: 0.8107 · SER ~99% (đoán thiếu vụ ≥ $189.5k)"),
+        ("SPRINT 3", "Chương 3 · CQR & SHAP = 0", "91.87% phủ", "V2 CQR ổn định · loại SHAP (-0.0765, 5/5 fold w = 0)"),
+        ("SPRINT 4", "Chương 4 · Tác động nghiệp vụ", "-13.38pp SSE", "SSE (Serious Share Error): 48.60% → 35.22% @ 80% · bắt 97.48%"),
     ],
     "plain": [
-        ("BƯỚC 1", "Chương 1 · Quy mô thực tế", "477,632 hồ sơ", "10 năm dữ liệu 3 nguồn · giữ riêng 2023–2024 để chấm khách quan"),
-        ("BƯỚC 2", "Chương 2 · Vì sao không đoán 1 số", "Chính xác nhất", "Bản kết hợp tốt nhất, nhưng vụ thiệt hại lớn vẫn cần biên an toàn"),
-        ("BƯỚC 3", "Chương 3 · Lựa chọn tín hiệu thật", "91.87% độ phủ", "Mạnh dạn bỏ chỉ số kém ổn định để hệ thống gọn và trung thực"),
-        ("BƯỚC 4", "Chương 4 · Hiệu quả thực tế", "Giảm 13.38% lỗi", "Bắt được 97.48% vụ thiệt hại lớn · công bằng trên cả 4 nhóm"),
+        ("BƯỚC 1", "Chương 1 · Quy mô dữ liệu", "477,632 hồ sơ", "10 năm dữ liệu · giữ riêng 100,194 hồ sơ cuối để chấm độc lập"),
+        ("BƯỚC 2", "Chương 2 · Giới hạn 1 con số", "Chính xác nhất", "Bản kết hợp tốt nhất, nhưng vụ lớn vẫn cần khoảng dao động"),
+        ("BƯỚC 3", "Chương 3 · Tín hiệu thật", "91.87% độ phủ", "Bỏ chỉ số kém ổn định để hệ thống gọn và trung thực"),
+        ("BƯỚC 4", "Chương 4 · Hiệu quả thực tế", "Giảm 13.38%", "Bắt 97.48% vụ thiệt hại lớn · cân bằng 4 nhóm cộng đồng"),
     ],
 }
 
 # Operational maturity story takeaway for each Sprint 5 run (Tầng 4)
 RUN_STORY_TAKEAWAY: dict[str, dict[str, str]] = {
     "d048fa57145b4817": {
-        "tech": "Chặng 1/5 (Khởi động): Chứng minh luồng xử lý cơ bản chạy đúng (audit 8/8), đồng thời lộ ra điểm cần vá là tracking can thiệp riêng cho ca lỗi → xử lý ngay ở Chặng 2.",
-        "plain": "Chặng 1/5: Xác nhận quy trình cơ bản chạy trơn tru trên 3 hồ sơ mẫu và ghi nhận cần theo dõi riêng khi gặp hồ sơ lỗi.",
+        "tech": "Chặng 1/5: Luồng cơ bản chạy đúng (audit 8/8); lộ điểm cần vá là tracking riêng ca lỗi → sửa ở Chặng 2.",
+        "plain": "Chặng 1/5: Quy trình cơ bản chạy trơn tru (3/3 mẫu); cần tách riêng theo dõi hồ sơ lỗi.",
     },
     "98a19f5761584abd": {
-        "tech": "Chặng 2/5 (Vá lỗi): Khắc phục hoàn toàn điểm mù Chặng 1 bằng tracking can thiệp độc lập 3/3 — tạo nền tảng sạch để mở rộng test tích hợp.",
-        "plain": "Chặng 2/5: Đã bổ sung theo dõi riêng cho từng hồ sơ lỗi (3/3), sẵn sàng chuyển sang đợt kiểm tra nhiều tình huống hơn.",
+        "tech": "Chặng 2/5: Đã vá tracking can thiệp độc lập 3/3 — đủ nền mở rộng test tích hợp.",
+        "plain": "Chặng 2/5: Đã theo dõi riêng từng hồ sơ lỗi (3/3), sẵn sàng kiểm tra mở rộng.",
     },
     "a1b2c3d4e5f6": {
-        "tech": "Chặng 3/5 (Bằng chứng cốt lõi): Trên 17 hồ sơ tích hợp, lá chắn chặn sạch 0/6 trường hậu sự cố trong ~0.15ms và ghi 36/36 sự kiện đầy đủ không lỗi.",
-        "plain": "Chặng 3/5: Chặn sạch 6/6 hồ sơ chứa thông tin sai quy định với tốc độ tức thì (~0.15 ms) và lưu vết đầy đủ 36/36 thao tác.",
+        "tech": "Chặng 3/5: Trên 17 hồ sơ tích hợp, chặn sạch 0/6 trường hậu sự cố (~0.15 ms) và ghi đủ 36/36 sự kiện.",
+        "plain": "Chặng 3/5: Chặn sạch 6/6 hồ sơ sai quy định (~0.15 ms), lưu vết đủ 36/36 thao tác.",
     },
     "0c39259": {
-        "tech": "Chặng 4/5 (Độc lập chéo nền tảng): Kết quả tái lập trên Colab/Linux (273/1/0, backend 17/17 mode 0600), đối chiếu minh bạch với macOS (277/1/0) — loại rủi ro chỉ chạy được trên 1 máy.",
-        "plain": "Chặng 4/5: Chạy kiểm tra độc lập trên máy chủ khác vẫn đạt 273/273 tình huống an toàn, chứng minh hệ thống ổn định ở nhiều môi trường.",
+        "tech": "Chặng 4/5: Tái lập chéo Colab/Linux (273/1/0, backend 17/17 mode 0600), đối chiếu minh bạch macOS (277/1/0).",
+        "plain": "Chặng 4/5: Kiểm tra độc lập máy chủ khác vẫn đạt 273/273 tình huống an toàn.",
     },
     "cloud_smoke": {
-        "tech": "Chặng 5/5 (Kiểm chứng triển khai web): Cả 2 ứng dụng Cloud khởi động sạch (3/3 completed) và giữ nguyên banner tắt suy luận — bước cuối trước khi xin chữ ký Owner mở pilot rộng.",
-        "plain": "Chặng 5/5: Hai trang web xem thử mở ổn định và luôn giữ rõ cảnh báo an toàn — sẵn sàng trình duyệt trước khi mở rộng sử dụng.",
+        "tech": "Chặng 5/5: 2 ứng dụng Cloud khởi động sạch (3/3), giữ nguyên banner tắt suy luận — chờ chữ ký Owner.",
+        "plain": "Chặng 5/5: Hai trang web xem thử mở ổn định và giữ rõ cảnh báo an toàn.",
     },
 }
 
@@ -127,6 +127,78 @@ DSS_OVERRIDE_REASONS = (
     "Kinh nghiệm thẩm định cho thấy mức độ rõ ràng hơn",
     "Cần giữ thứ tự ưu tiên theo lịch xử lý hiện tại",
 )
+
+CASE_PROPERTY_PROFILES: dict[str, dict[str, str]] = {
+    "narrow_normal": {
+        "tech": "Hạn mức $250k · Nhà 2 tầng · Xây 2004 · Vùng AE · Vùng dày dữ liệu",
+        "plain": "Hạn mức $250k · Nhà 2 tầng · Xây 2004 · Khu vực ngập nhẹ · Nhiều hồ sơ đối chiếu",
+        "note_tech": "Mã vùng 12086 là giả lập minh họa — không phải dữ liệu khách hàng thật.",
+        "note_plain": "Hồ sơ nhà giả lập minh họa — không phải dữ liệu khách hàng thật.",
+    },
+    "sparse_wide_escalate": {
+        "tech": "Hạn mức $350k · Nhà 1 tầng · Xây 1988 · Vùng VE · Vùng thưa (< 200 mẫu)",
+        "plain": "Hạn mức $350k · Nhà 1 tầng · Xây 1988 · Ven biển · Ít hồ sơ đối chiếu",
+        "note_tech": "Hồ sơ giả lập minh họa kích hoạt fallback pooled.",
+        "note_plain": "Hồ sơ nhà giả lập minh họa — không phải dữ liệu khách hàng thật.",
+    },
+    "borderline_cap_review": {
+        "tech": "Hạn mức $120k (thấp) · Nhà 1 tầng · Xây 1995 · Vùng A · Vùng trung bình",
+        "plain": "Hạn mức $120k (thấp) · Nhà 1 tầng · Xây 1995 · Vùng nguy cơ trung bình",
+        "note_tech": "Minh họa chống cap-artifact: đo độ rộng trước khi cắt trần hợp đồng.",
+        "note_plain": "Hồ sơ nhà giả lập minh họa — không phải dữ liệu khách hàng thật.",
+    },
+}
+
+STEP_REFUSAL_RULES: dict[int, dict[str, str]] = {
+    1: {
+        "tech": "Không tự điền giá trị thiếu; không nhận county_tier hoặc biến lạ ngoài allowlist 50 trường.",
+        "plain": "Không tự điền bừa thông tin còn thiếu và không nhận dữ liệu ngoài danh mục cho phép.",
+    },
+    2: {
+        "tech": "Chặn cứng mọi biến hậu sự cố (waterDepth, net*Payment, floodEvent, PII); không tự xóa rồi chạy tiếp.",
+        "plain": "Dừng ngay nếu có thông tin chỉ biết sau trận ngập; không lờ đi để chạy tiếp.",
+    },
+    3: {
+        "tech": "Không dùng điểm ước lượng đơn lẻ để tự duyệt hồ sơ; luôn gắn kèm kiểm định bất định ở bước sau.",
+        "plain": "Không bao giờ dựa vào một con số ước tính duy nhất để tự quyết định hồ sơ.",
+    },
+    4: {
+        "tech": "Fallback về phân vị pooled khi nhóm < 200 mẫu; không cắt trần trước khi tính độ rộng khoảng.",
+        "plain": "Tự chuyển sang mức dự phòng rộng hơn khi khu vực có ít hồ sơ tương tự trước đây.",
+    },
+    5: {
+        "tech": "Không dùng SHAP trong luật điều tuyến (weight = 0 do RQ2 âm tính); chỉ so uncapped_width với tau_width_80.",
+        "plain": "Không trộn thêm chỉ số khó tin cậy; chỉ dùng một ngưỡng so sánh rõ ràng và nhất quán.",
+    },
+    6: {
+        "tech": "Không có nút Duyệt chi / Từ chối / Báo phí; khóa ghi log nếu lệch quyền file hoặc thiếu provenance.",
+        "plain": "Không tự động duyệt chi trả, từ chối bảo hiểm hay báo phí; con người luôn quyết định cuối.",
+    },
+}
+
+DEEP_LINK_ROLE_MAP = {
+    "leader": "leader",
+    "lanh_dao": "leader",
+    "reviewer": "reviewer",
+    "chuyen_vien": "reviewer",
+    "qa": "qa",
+    "kiem_toan": "qa",
+}
+
+DEEP_LINK_TAB_MAP = {
+    "s1": "sprint1_data",
+    "sprint1_data": "sprint1_data",
+    "s2": "models_and_features",
+    "models_and_features": "models_and_features",
+    "rq1": "rq1_uncertainty",
+    "rq1_uncertainty": "rq1_uncertainty",
+    "rq2": "rq2_shap",
+    "rq2_shap": "rq2_shap",
+    "rq3": "rq3_routing",
+    "rq3_routing": "rq3_routing",
+    "hitl": "human_in_the_loop",
+    "human_in_the_loop": "human_in_the_loop",
+}
 
 REVIEWER_RUN_COPY: dict[str, dict[str, str]] = {
     "d048fa57145b4817": {
@@ -256,146 +328,146 @@ TECH_PENDING_APPROVALS: tuple[tuple[str, str], ...] = (
 TIER3_DIGEST: dict[str, dict[str, dict[str, Any]]] = {
     "sprint1_data": {
         "tech": {
-            "question": "Câu hỏi: Làm sao chấm điểm công bằng khi siêu bão 2024 khác hẳn dữ liệu quá khứ?",
-            "takeaway": "Tách cứng 377,438 Pre-Test và 100,194 Test Lockbox (477,632 hồ sơ dương, 2015–2024-12-05).",
+            "question": "Làm sao chấm công bằng khi bão 2024 khác hẳn quá khứ?",
+            "takeaway": "Tách cứng 377,438 Pre-Test & 100,194 Test Lockbox (tổng 477,632 đơn).",
             "bullets": [
-                "Gộp 3 nguồn sạch trước tổn thất: OpenFEMA (33) + CDC SVI (7) + NOAA 5 năm trước (10).",
-                "Q90_train = $189,467 (USD 2020); chờ 180 ngày để tránh nhãn bồi thường chưa chín.",
-                "Lockbox 2023–24 chứa 51,502 đơn Helene + 16,026 đơn Milton — mở đúng một lần.",
+                "3 nguồn sạch trước tổn thất: OpenFEMA (33) + SVI (7) + NOAA (10).",
+                "Chờ 180 ngày để nhãn chín; Q90_train = $189,467 (USD 2020).",
+                "~67% Lockbox là Helene (51,502) & Milton (16,026) — mở 1 lần.",
             ],
-            "so_what": "Loại bỏ hoàn toàn rò rỉ tương lai, buộc hệ thống chứng minh sức bền trước siêu bão thật.",
-            "chart_title": "2 siêu bão Helene & Milton chiếm 67% tập Test Lockbox (100,194 đơn)",
+            "so_what": "Chặn sạch rò rỉ tương lai, thử sức bền thật trước siêu bão.",
+            "chart_title": "~67% tập Test Lockbox (100,194 đơn) đến từ bão Helene & Milton",
         },
         "plain": {
-            "question": "Câu hỏi: Làm sao chắc chắn kết quả không bị 'học tủ' từ quá khứ?",
-            "takeaway": "Từ 477,632 hồ sơ (2015–2024), nhóm khóa riêng hơn 100,000 hồ sơ mới nhất để chấm độc lập.",
+            "question": "Làm sao chắc chắn kết quả không bị học tủ từ quá khứ?",
+            "takeaway": "Khóa riêng 100,194 hồ sơ mới nhất để chấm độc lập.",
             "bullets": [
-                "Chỉ dùng 50 thông tin biết trước trận ngập từ 3 nguồn dữ liệu công khai.",
-                "Chờ đủ 180 ngày sau sự cố để số tiền bồi thường thực tế được chốt đầy đủ.",
-                "Tập kiểm tra cuối chứa hai trận bão rất lớn để thử thách độ bền thực tế.",
+                "Chỉ dùng 50 thông tin biết trước trận ngập từ 3 nguồn công khai.",
+                "Chờ đủ 180 ngày để số tiền bồi thường thực tế được chốt.",
+                "Tập kiểm tra cuối có hai trận bão lớn để thử độ bền.",
             ],
-            "so_what": "Mọi con số hiệu quả bên dưới đều là kiểm tra thật trên hồ sơ chưa từng nhìn thấy.",
-            "chart_title": "Phân bổ 477,632 hồ sơ theo trình tự thời gian (không trộn tương lai)",
+            "so_what": "Mọi con số đều là kiểm tra thật trên hồ sơ chưa từng thấy.",
+            "chart_title": "Phân bổ 477,632 hồ sơ theo thời gian (không trộn tương lai)",
         },
     },
     "rq1_uncertainty": {
         "tech": {
-            "question": "Câu hỏi: Nên dùng 1 biên an toàn chung hay tách theo mật độ dữ liệu từng vùng?",
-            "takeaway": "Final Test (100,194 đơn): V2 Mondrian CQR đạt 91.87% — cân bằng nhất dưới drift bão.",
+            "question": "Dùng 1 biên an toàn chung hay tách theo mật độ vùng?",
+            "takeaway": "Chốt V2 Mondrian CQR (91.87%) — cân bằng nhất dưới drift bão.",
             "bullets": [
-                "V0 Pooled (86.44%) hụt tầng đông/vừa; V2 CQR đạt 91.87% (Sparse 88.25%).",
-                "V1 Mondrian Split có sai lệch ô (year, tier) thấp nhất toàn bảng (2.06pp).",
-                "V4 Delayed ACI tụt xuống 81.72% vì trễ 180 ngày trước Helene (bỏ Helene bật 90.84%).",
+                "Hơn V3 (92.22%): Sparse nhỉnh hơn (88.25% vs 88.22%), hẹp & gọn hơn.",
+                "V0 (86.44%) phồng thừa Sparse (92.63%) nhưng hụt vùng vừa/đông; V2 thiếu ~1.75pp ở Sparse.",
+                "V4 ACI tụt 81.72% (Sparse 88.78%) do trễ 180 ngày; bỏ Helene bật 90.84%.",
             ],
-            "so_what": "Chọn V2 Mondrian CQR làm bộ tạo khoảng chuẩn; không chạy ACI thuần khi có độ trễ 180 ngày.",
-            "chart_title": "V2 CQR vượt mục tiêu 90% (91.87%), còn ACI trễ hụt còn 81.72% dưới bão Helene",
+            "so_what": "Chọn V2 CQR chuẩn (trục Y dot plot rõ dải mục tiêu 88–92%, không phóng đại).",
+            "chart_title": "V2 CQR đạt 91.87% · V4 ACI tụt 81.72% (màu cam = hụt dưới 90%)",
         },
         "plain": {
-            "question": "Câu hỏi: Dùng chung một mức dự phòng hay chỉnh riêng cho từng nhóm khu vực?",
-            "takeaway": "Đo riêng theo từng nhóm khu vực đạt độ phủ 91.87%, cao hơn hẳn dùng chung (86.44%).",
+            "question": "Dùng chung 1 mức dự phòng hay chỉnh theo từng nhóm vùng?",
+            "takeaway": "Chỉnh riêng theo nhóm vùng đạt độ phủ 91.87% (cao hơn dùng chung 86.44%).",
             "bullets": [
-                "Vùng đông hồ sơ không bị mở biên quá rộng gây tốn công xem xét thừa.",
-                "Vùng ít hồ sơ vẫn giữ độ bao phủ ổn định quanh mốc 88%–91%.",
-                "Cách tự chỉnh chậm 180 ngày bị hụt mạnh khi xuất hiện bão cực lớn đột ngột.",
+                "Bản được chọn gọn hơn và giữ nhóm ít mẫu nhỉnh hơn bản nặng hơn.",
+                "Dùng chung dễ mở quá rộng ở vùng ít mẫu nhưng thiếu ở vùng đông.",
+                "Cách tự chỉnh chậm 180 ngày tụt mạnh khi gặp bão lớn đột ngột.",
             ],
-            "so_what": "Blue Umbrella chọn biên an toàn theo từng nhóm vùng để vừa chính xác vừa gọn việc.",
-            "chart_title": "Phương pháp theo vùng vượt mốc mục tiêu 90% dù gặp năm bão cực lớn",
+            "so_what": "Chọn biên an toàn theo từng nhóm vùng để vừa chắc chắn vừa gọn việc.",
+            "chart_title": "Biểu đồ điểm độ phủ: cách theo vùng vượt 90% (màu cam = hụt mục tiêu)",
         },
     },
     "rq2_shap": {
         "tech": {
-            "question": "Câu hỏi: Liệu độ bất ổn SHAP có giúp dự báo tốt hơn khi mô hình sắp đoán sai?",
-            "takeaway": "Validation 2020 (24,406 đơn, 20 seed): kết quả âm tính → đặt thẳng SHAP weight = 0.0.",
+            "question": "Độ bất ổn SHAP có báo trước được lúc mô hình đoán sai?",
+            "takeaway": "Validation 2020 (24,406 đơn, 20 seed): âm tính → SHAP weight = 0.0.",
             "bullets": [
-                "Tương quan Spearman với sai số: SHAP_model -0.0765 · SHAP_bg -0.1643 (đi ngược kỳ vọng).",
-                "Đối chứng đơn giản ensemble variance đạt +0.1409 — thắng tuyệt đối.",
-                "GroupKFold 5-fold theo hạt đồng loạt chọn w = 0.0 (5/5 fold, pAURC_SSE giữ 0.1884).",
+                "Spearman: SHAP_model -0.0765 · SHAP_bg -0.1643 (ngược kỳ vọng).",
+                "Đối chứng ensemble variance đạt +0.1409 — thắng tuyệt đối.",
+                "5/5 fold GroupKFold đồng loạt chọn w = 0.0 (pAURC_SSE = 0.1884).",
             ],
-            "so_what": "Chủ động loại SHAP khỏi luật điều tuyến thay vì giữ lại cho đẹp slide — giữ trung thực khoa học.",
-            "chart_title": "SHAP (-0.0765) kém xa đối chứng (+0.1409) → Cắt bỏ khỏi điều tuyến (w = 0)",
+            "so_what": "Loại thẳng SHAP khỏi luật điều tuyến — giữ trung thực khoa học.",
+            "chart_title": "SHAP (-0.0765) thua xa đối chứng (+0.1409) → Cắt bỏ (w = 0)",
         },
         "plain": {
-            "question": "Câu hỏi: Có nên dùng chỉ số giải thích tự động để ưu tiên chuyển hồ sơ không?",
-            "takeaway": "Thử trên hơn 24,000 hồ sơ: chỉ số này đi ngược kỳ vọng (-0.0765) nên nhóm loại bỏ.",
+            "question": "Có nên dùng chỉ số giải thích tự động để ưu tiên hồ sơ?",
+            "takeaway": "Thử trên hơn 24,000 hồ sơ: chỉ số đi ngược kỳ vọng (-0.0765) nên bỏ.",
             "bullets": [
-                "Thua xa cách đo độ dao động đơn giản (+0.1409) khi nhận diện hồ sơ khó đoán.",
-                "Cả 5/5 lượt kiểm tra độc lập đều cho cùng kết luận: đặt trọng số bằng 0.",
-                "Không giữ một thước đo kém tin cậy chỉ vì nó nghe có vẻ phức tạp.",
+                "Thua xa cách đo độ dao động đơn giản (+0.1409).",
+                "Cả 5/5 lượt kiểm tra độc lập đều chọn trọng số bằng 0.",
+                "Không giữ thước đo kém tin cậy chỉ vì nghe phức tạp.",
             ],
-            "so_what": "Blue Umbrella chỉ giữ tín hiệu đã được chứng minh là thực sự giúp ích cho chuyên viên.",
+            "so_what": "Chỉ giữ tín hiệu đã chứng minh giúp ích thực tế cho chuyên viên.",
             "chart_title": "Chỉ số dao động bị loại (0/5 lượt chọn) — chỉ giữ tín hiệu ổn định",
         },
     },
     "models_and_features": {
         "tech": {
-            "question": "Câu hỏi: Mô hình dự báo điểm càng tốt hơn thì đã đủ để tự duyệt hồ sơ chưa?",
-            "takeaway": "M3 Hybrid dẫn đầu cả Val (0.7865) lẫn Final Test (WAPE 0.8107, MAE $59,906) — nhưng chưa đủ một mình.",
+            "question": "Dự báo điểm tốt hơn đã đủ để tự duyệt hồ sơ chưa?",
+            "takeaway": "M3 Hybrid dẫn đầu Test (WAPE 0.8107, MAE $59,906) — nhưng chưa đủ một mình.",
             "bullets": [
-                "Tiến bộ đều: M0 GLM (0.8275) → M1 FEMA (0.8155) → M2 (+NOAA+SVI) → M3 Hybrid (0.8107).",
-                "Hợp đồng nhiều căn hộ (RCBAP) khó hơn hẳn đơn lẻ: WAPE 0.8744 vs 0.7829.",
-                "Mọi mô hình hồi quy vẫn đoán thấp ở vụ cực lớn (SER ~99%) — điểm ước lượng che giấu rủi ro đuôi.",
+                "M0 GLM (0.8275) → M1 (0.8155) → M2 (0.8165) → M3 Hybrid (0.8107).",
+                "RCBAP nhiều căn khó hơn đơn lẻ: WAPE 0.8744 vs 0.7829.",
+                "SER ~99% (bỏ sót ca ≥ $189,467) → dự báo điểm che khuất rủi ro đuôi.",
             ],
-            "so_what": "Tuyệt đối không dùng dự báo điểm đơn lẻ để tự duyệt; bắt buộc ghép thêm khoảng bất định CQR.",
-            "chart_title": "M3 Hybrid đạt sai số thấp nhất (0.8107) — giảm rõ so với M0 (0.8275)",
+            "so_what": "Bắt buộc ghép khoảng bất định CQR; cấm tự duyệt bằng 1 con số điểm.",
+            "chart_title": "M3 Hybrid đạt WAPE thấp nhất (0.8107) — giảm rõ so với M0 (0.8275)",
         },
         "plain": {
-            "question": "Câu hỏi: Nếu ước tính số tiền tốt hơn thì có cần nhìn khoảng dao động nữa không?",
-            "takeaway": "Vẫn cần! Bản kết hợp đạt độ chính xác cao nhất, nhưng các vụ thiệt hại lớn luôn dễ đoán thiếu.",
+            "question": "Ước tính tiền tốt hơn rồi có cần khoảng dao động nữa không?",
+            "takeaway": "Vẫn cần! Bản kết hợp chính xác nhất nhưng vụ lớn vẫn dễ đoán thiếu.",
             "bullets": [
-                "Sai số giảm đều qua từng bước nâng cấp từ thống kê cơ bản đến mô hình kết hợp.",
-                "Hợp đồng nhiều căn hộ có mức chênh lớn hơn hẳn nhà ở đơn lẻ.",
-                "Nhìn một con số duy nhất dễ bỏ sót những hồ sơ thiệt hại vượt xa dự kiến.",
+                "Sai số giảm đều qua từng bước nâng cấp mô hình.",
+                "Hợp đồng nhiều căn hộ chênh lệch lớn hơn nhà đơn lẻ.",
+                "Nhìn 1 con số dễ bỏ sót vụ thiệt hại vượt xa dự kiến.",
             ],
-            "so_what": "Luôn hiển thị kèm khoảng dao động để chuyên viên nhìn thấy độ chắc chắn trước khi xem.",
+            "so_what": "Luôn hiển thị kèm khoảng dao động trước khi chuyên viên xem.",
             "chart_title": "Mô hình kết hợp giảm sai số rõ rệt qua cả hai giai đoạn kiểm tra",
         },
     },
     "rq3_routing": {
         "tech": {
-            "question": "Câu hỏi: Độ rộng CQR giúp doanh nghiệp giảm được bao nhiêu sai sót nghiêm trọng?",
-            "takeaway": "Final Test (1,303 hạt): CQR USD-width cắt giảm Serious Share Error -13.38pp (48.60% → 35.22%).",
+            "question": "Độ rộng CQR giảm được bao nhiêu sai sót nghiêm trọng?",
+            "takeaway": "Test (1,303 hạt): Serious Share Error giảm -13.38pp (48.60% → 35.22%).",
             "bullets": [
-                "95% CI [-19.15, -6.48]pp; bền vững khi bỏ Helene/Milton (-12.15pp đến -15.16pp).",
-                "Phanh an toàn fixed-tau ($149,729) tự chuyển 73.13% ca mùa bão, bắt 97.48% ca nghiêm trọng.",
-                "Kiểm toán công bằng SVI Q1–Q4 đạt độ phủ 89.62%–93.97% (tỷ lệ chạm trần 1.55% → 4.14%).",
+                "95% CI [-19.15, -6.48]pp; bền vững khi bỏ Helene/Milton (-12.15..-15.16pp).",
+                "Fixed-tau ($149,729) tự chuyển 73.13% ca mùa bão, bắt 97.48% ca lớn.",
+                "SVI Q1–Q4 đạt độ phủ 89.62%–93.97% (chỉ dùng kiểm toán công bằng).",
             ],
-            "so_what": "Đưa độ rộng CQR chưa cắt trần làm trục xếp hạng chính của DSS, giữ SVI chỉ để kiểm toán công bằng.",
-            "chart_title": "Xếp hạng theo độ rộng CQR cắt giảm 13.38 điểm % sai sót lớn tại mốc tự duyệt 80%",
+            "so_what": "Dùng độ rộng CQR chưa cắt trần làm trục xếp hạng chính của DSS.",
+            "chart_title": "Độ rộng CQR cắt giảm 13.38pp Serious Share Error tại 80% tự duyệt",
         },
         "plain": {
-            "question": "Câu hỏi: Ưu tiên hồ sơ theo khoảng dao động mang lại lợi ích cụ thể gì?",
-            "takeaway": "Giảm ngay 13.38 điểm % sai sót nghiêm trọng so với cách xếp hạng theo số tiền dự báo.",
+            "question": "Ưu tiên theo khoảng dao động mang lại lợi ích cụ thể gì?",
+            "takeaway": "Giảm ngay 13.38 điểm % sai sót nghiêm trọng so với xếp theo tiền dự báo.",
             "bullets": [
-                "Hiệu quả giữ vững ngay cả khi thử loại bỏ hai trận bão cực lớn.",
-                "Ngưỡng cảnh báo tự động giữ lại 97.48% các vụ thiệt hại rất lớn cho người xem kỹ.",
-                "Độ phủ cân bằng từ 89.62% đến 93.97% trên cả 4 nhóm cộng đồng khác nhau.",
+                "Hiệu quả giữ vững ngay cả khi loại bỏ hai trận bão lớn.",
+                "Ngưỡng tự động giữ lại 97.48% vụ thiệt hại rất lớn cho người xem.",
+                "Độ phủ cân bằng 89.62%–93.97% trên cả 4 nhóm cộng đồng.",
             ],
-            "so_what": "Giúp đội ngũ thẩm định dồn thời gian vào đúng những hồ sơ khó đoán nhất.",
-            "chart_title": "Đường xanh càng thấp càng ít bỏ lọt vụ lớn: tốt hơn rõ rệt ở mọi mức tự duyệt",
+            "so_what": "Dồn thời gian chuyên viên vào đúng hồ sơ khó đoán nhất.",
+            "chart_title": "Đường xanh càng thấp càng ít bỏ lọt vụ lớn ở mọi mức tự duyệt",
         },
     },
     "human_in_the_loop": {
         "tech": {
-            "question": "Câu hỏi: Khi hệ thống đã chính xác hơn, ai giữ quyền quyết định cuối cùng?",
-            "takeaway": "Con người nắm 100% quyền quyết định; 120/120 test Sprint 1–4 & 0/6 trường cấm lọt qua.",
+            "question": "Khi hệ thống chính xác hơn, ai giữ quyền quyết định cuối?",
+            "takeaway": "Con người nắm 100% quyền; 120/120 test S1–4 & 0/6 trường cấm lọt qua.",
             "bullets": [
-                "Chỉ mở đúng 3 thao tác: continue_review, escalate, override_ignore_suggestion.",
-                "Cấm cứng Duyệt chi / Từ chối / Báo giá; lỗi os.fchmod / ACL tự dừng toàn phiên.",
-                "Giới hạn trung thực: nghiên cứu chỉ xét L_core > 0 — triển khai thật cần thêm hurdle P(L > 0).",
+                "Đúng 3 thao tác: continue_review, escalate, override_ignore_suggestion.",
+                "Khóa cứng Duyệt chi / Từ chối / Báo phí; lỗi quyền file tự dừng toàn phiên.",
+                "Giới hạn: nghiên cứu xét L_core > 0 — thực tế cần thêm hurdle P(L > 0).",
             ],
-            "so_what": "Định vị Blue Umbrella là DSS trợ lý xếp hạng an toàn, không phải công cụ ra quyết định tự động.",
-            "chart_title": "Ranh giới vận hành: 3 thao tác chuyên viên được mở, 3 quyền tài chính bị khóa cứng",
+            "so_what": "Blue Umbrella là trợ lý xếp hạng an toàn, không tự quyết bảo hiểm.",
+            "chart_title": "3 thao tác chuyên viên được mở vs. 3 quyền tài chính bị khóa cứng",
         },
         "plain": {
-            "question": "Câu hỏi: Phần mềm có tự ý duyệt hoặc từ chối hồ sơ của khách hàng không?",
-            "takeaway": "Không bao giờ. Chuyên viên luôn giữ 100% quyền quyết định trên mọi hồ sơ.",
+            "question": "Phần mềm có tự ý duyệt hoặc từ chối hồ sơ khách hàng không?",
+            "takeaway": "Không bao giờ. Chuyên viên giữ 100% quyền quyết định mọi hồ sơ.",
             "bullets": [
-                "Trên màn hình chỉ mở đúng 3 lựa chọn: Tiếp tục xem, Chuyển cấp trên, Bỏ qua gợi ý.",
-                "Khóa hoàn toàn mọi thao tác tự duyệt trả tiền, từ chối bảo hiểm hoặc báo phí.",
-                "Vượt qua toàn bộ kiểm tra nội bộ và chặn sạch 6/6 tình huống sai quy định.",
+                "Chỉ mở 3 lựa chọn: Tiếp tục xem, Chuyển cấp trên, Bỏ qua gợi ý.",
+                "Khóa cứng nút tự duyệt chi trả, từ chối bảo hiểm hoặc báo phí.",
+                "Chặn sạch 6/6 tình huống chứa thông tin sai quy định.",
             ],
-            "so_what": "Blue Umbrella hỗ trợ bạn nhìn rõ rủi ro nhanh hơn — quyết định cuối vẫn thuộc về bạn.",
-            "chart_title": "Ranh giới rõ ràng: 3 nút hỗ trợ công việc và 3 quyền bị khóa an toàn",
+            "so_what": "Hỗ trợ nhìn rõ rủi ro nhanh hơn — quyết định cuối luôn là của bạn.",
+            "chart_title": "3 nút hỗ trợ công việc và 3 quyền tài chính bị khóa an toàn",
         },
     },
 }
@@ -456,10 +528,10 @@ def _inject_css() -> None:
         <style>
         @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap');
 
-        /* === Luminous Slate + Ocean Blue SaaS Canvas === */
+        /* === Clean Luminous Slate Canvas (zero diagonal scratch distractions) === */
         html, body, [class*="stApp"] {{
             background-color: {BG} !important;
-            background-image: radial-gradient(ellipse 85% 36% at 50% -10%, rgba(2, 132, 199, 0.09), transparent 72%) !important;
+            background-image: radial-gradient(ellipse 85% 30% at 50% -10%, rgba(2, 132, 199, 0.08), transparent 70%) !important;
             background-repeat: no-repeat !important;
             color: {INK};
             font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
@@ -471,138 +543,39 @@ def _inject_css() -> None:
         header[data-testid="stHeader"] {{
             background: transparent !important;
             pointer-events: none !important;
+            height: 0 !important;
+            min-height: 0 !important;
+        }}
+        [data-testid="stAppDeployButton"],
+        [data-testid="stDeployButton"] {{
+            display: none !important;
         }}
         div[data-testid="stToolbar"] {{
             pointer-events: auto !important;
         }}
         .block-container {{
-            padding-top: 3.1rem !important;
-            padding-bottom: 3.2rem !important;
-            padding-left: 1.6rem !important;
-            padding-right: 1.6rem !important;
+            padding-top: 1.5rem !important;
+            padding-bottom: 3.0rem !important;
+            padding-left: 1.5rem !important;
+            padding-right: 1.5rem !important;
             max-width: 1380px;
         }}
         div[data-testid="stVerticalBlock"] {{
-            gap: 0.72rem;
+            gap: 0.68rem;
         }}
-
-        /* === Animated Falling Rain Top Backdrop (pure CSS, GPU-accelerated, pointer-events: none) === */
-        .rc-rain-backdrop {{
-            position: fixed;
-            top: 0;
-            left: 0;
-            right: 0;
-            height: 340px;
-            z-index: 0;
-            pointer-events: none;
-            overflow: hidden;
-            background: linear-gradient(
-                180deg,
-                rgba(14, 116, 144, 0.22) 0%,
-                rgba(2, 132, 199, 0.12) 38%,
-                rgba(56, 189, 248, 0.04) 72%,
-                rgba(248, 250, 252, 0) 100%
-            );
-            -webkit-mask-image: linear-gradient(
-                to bottom,
-                rgba(0, 0, 0, 1) 0%,
-                rgba(0, 0, 0, 0.82) 52%,
-                rgba(0, 0, 0, 0.18) 84%,
-                transparent 100%
-            );
-            mask-image: linear-gradient(
-                to bottom,
-                rgba(0, 0, 0, 1) 0%,
-                rgba(0, 0, 0, 0.82) 52%,
-                rgba(0, 0, 0, 0.18) 84%,
-                transparent 100%
-            );
-        }}
-        .rc-rain-backdrop::before {{
-            content: "";
-            position: absolute;
-            inset: 0;
-            pointer-events: none;
-            background:
-                radial-gradient(ellipse 46% 62% at 18% 0%, rgba(12, 74, 110, 0.10), transparent 70%),
-                radial-gradient(ellipse 52% 68% at 76% -6%, rgba(2, 132, 199, 0.09), transparent 72%);
-        }}
-        .rc-raindrop {{
-            position: absolute;
-            top: -80px;
-            border-radius: 99px;
-            pointer-events: none;
-            will-change: transform;
-            background: linear-gradient(
-                to bottom,
-                rgba(2, 132, 199, 0) 0%,
-                rgba(2, 132, 199, 0.34) 55%,
-                rgba(3, 105, 161, 0.72) 100%
-            );
-            animation-name: rc-rain-fall;
-            animation-timing-function: linear;
-            animation-iteration-count: infinite;
-        }}
-        .rc-raindrop.d1 {{
-            background: linear-gradient(
-                to bottom,
-                rgba(2, 132, 199, 0) 0%,
-                rgba(2, 132, 199, 0.22) 60%,
-                rgba(3, 105, 161, 0.45) 100%
-            );
-        }}
-        .rc-raindrop.d2 {{
-            background: linear-gradient(
-                to bottom,
-                rgba(2, 132, 199, 0) 0%,
-                rgba(2, 132, 199, 0.34) 55%,
-                rgba(3, 105, 161, 0.72) 100%
-            );
-        }}
-        .rc-raindrop.d3 {{
-            background: linear-gradient(
-                to bottom,
-                rgba(56, 189, 248, 0) 0%,
-                rgba(56, 189, 248, 0.55) 55%,
-                rgba(3, 105, 161, 0.80) 100%
-            );
-        }}
-        @keyframes rc-rain-fall {{
-            0% {{
-                transform: translate3d(0, -10px, 0) rotate(9deg);
-            }}
-            100% {{
-                transform: translate3d(-38px, 430px, 0) rotate(9deg);
-            }}
-        }}
-        @media (prefers-reduced-motion: reduce) {{
-            .rc-raindrop {{
-                animation: none !important;
-                opacity: 0.2 !important;
-            }}
-        }}
-        div[data-testid="stElementContainer"] {{
-            position: relative;
-            z-index: 1;
-        }}
-        div[data-testid="stElementContainer"]:has(.rc-rain-backdrop) {{
-            position: static !important;
-            z-index: 0 !important;
-            height: 0 !important;
-            min-height: 0 !important;
-            margin: 0 !important;
-            padding: 0 !important;
-            overflow: visible !important;
+        iframe[title="streamlit_components_v1.html"],
+        div[data-testid="stIFrame"] iframe {{
+            background: transparent !important;
+            border: none !important;
+            display: block;
         }}
 
         /* === Floating Navbar Card === */
         .rc-navbar {{
-            background: rgba(255, 255, 255, 0.86);
-            backdrop-filter: blur(10px);
-            -webkit-backdrop-filter: blur(10px);
+            background: {SURFACE};
             border: 1px solid {LINE};
             border-radius: 12px;
-            box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04), 0 8px 24px -6px rgba(15, 23, 42, 0.07);
+            box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04), 0 8px 24px -6px rgba(15, 23, 42, 0.06);
             padding: 12px 18px;
             display: flex;
             align-items: center;
@@ -848,6 +821,7 @@ def _inject_css() -> None:
         div[data-testid="stHorizontalBlock"] [data-testid="stBaseButton-primary"] {{
             min-height: 3.15rem !important;
         }}
+        button[data-variant="segmented_control"],
         div[data-baseweb="button-group"] button {{
             border-radius: 8px !important;
             font-size: 12.5px !important;
@@ -855,6 +829,63 @@ def _inject_css() -> None:
             white-space: nowrap !important;
             min-height: 2.3rem !important;
             box-shadow: none !important;
+            background-color: {SURFACE} !important;
+            color: {INK_SOFT} !important;
+            border: 1px solid {LINE} !important;
+        }}
+        button[data-variant="segmented_control"]:hover,
+        div[data-baseweb="button-group"] button:hover {{
+            background-color: {ACCENT_BG} !important;
+            border-color: {ACCENT_BORDER} !important;
+            color: {ACCENT_DARK} !important;
+        }}
+        button[data-variant="segmented_control"][aria-checked="true"],
+        button[data-variant="segmented_control"][data-selected="true"],
+        button[data-variant="segmented_control"][aria-pressed="true"],
+        div[data-baseweb="button-group"] button[aria-pressed="true"],
+        div[data-baseweb="button-group"] button[aria-checked="true"],
+        [data-testid="stBaseButton-segmented_controlActive"],
+        [data-testid="stBaseButton-pillsActive"] {{
+            background: linear-gradient(180deg, {ACCENT_BRIGHT} 0%, {ACCENT} 100%) !important;
+            color: #FFFFFF !important;
+            border-color: {ACCENT_DARK} !important;
+            box-shadow: 0 1px 3px rgba(3, 105, 161, 0.25) !important;
+        }}
+        button[data-variant="segmented_control"][aria-checked="true"] p,
+        button[data-variant="segmented_control"][aria-checked="true"] span,
+        button[data-variant="segmented_control"][data-selected="true"] p,
+        button[data-variant="segmented_control"][data-selected="true"] span,
+        div[data-baseweb="button-group"] button[aria-pressed="true"] p,
+        div[data-baseweb="button-group"] button[aria-pressed="true"] span,
+        div[data-baseweb="button-group"] button[aria-checked="true"] p,
+        div[data-baseweb="button-group"] button[aria-checked="true"] span,
+        [data-testid="stBaseButton-segmented_controlActive"] p,
+        [data-testid="stBaseButton-segmented_controlActive"] span {{
+            color: #FFFFFF !important;
+        }}
+        .rc-step-tabs-wrap {{
+            margin-top: -10px;
+            border-top: 1px solid {LINE};
+            padding-top: 8px;
+        }}
+        .rc-prop-strip {{
+            background: {BG};
+            border-left: 1px solid {LINE};
+            border-right: 1px solid {LINE};
+            padding: 6px 20px;
+            font-size: 12px;
+            font-weight: 500;
+            color: {INK_SOFT};
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+            flex-wrap: wrap;
+        }}
+        .rc-prop-note {{
+            font-size: 11px;
+            color: {MUTED};
+            font-style: italic;
         }}
 
         /* === Section Headers (clean airy SaaS hierarchy) === */
@@ -1676,18 +1707,42 @@ def _inject_css() -> None:
 
 
 def _init_state(snapshot: Mapping[str, Any]) -> None:
+    valid_ids = [c["scenario_id"] for c in snapshot["walkthrough_cases"]]
+    valid_runs = [r["run_id"] for r in snapshot["sprint5_runs"]]
+
     if "rc_role" not in st.session_state or st.session_state["rc_role"] not in ROLE_ORDER:
         st.session_state["rc_role"] = "leader"
-    valid_ids = [c["scenario_id"] for c in snapshot["walkthrough_cases"]]
     if "rc_scenario_id" not in st.session_state or st.session_state["rc_scenario_id"] not in valid_ids:
         st.session_state["rc_scenario_id"] = DEFAULT_SCENARIO_ID
     if "rc_selected_step" not in st.session_state or st.session_state["rc_selected_step"] not in range(1, 7):
         st.session_state["rc_selected_step"] = DEFAULT_STEP
     if "rc_xai_tab" not in st.session_state or st.session_state["rc_xai_tab"] not in XAI_SECTION_ORDER:
         st.session_state["rc_xai_tab"] = DEFAULT_XAI_TAB
-    valid_runs = [r["run_id"] for r in snapshot["sprint5_runs"]]
     if "rc_run_id" not in st.session_state or st.session_state["rc_run_id"] not in valid_runs:
         st.session_state["rc_run_id"] = DEFAULT_RUN_ID
+
+    if not st.session_state.get("_rc_qp_applied"):
+        st.session_state["_rc_qp_applied"] = True
+        qp = st.query_params
+        raw_role = str(qp.get("role", "")).strip().lower()
+        if raw_role in DEEP_LINK_ROLE_MAP:
+            st.session_state["rc_role"] = DEEP_LINK_ROLE_MAP[raw_role]
+        raw_case = str(qp.get("case", "")).strip()
+        if raw_case:
+            chosen_case_id = None
+            if raw_case.isdigit():
+                idx = int(raw_case) - 1
+                if 0 <= idx < len(valid_ids):
+                    chosen_case_id = valid_ids[idx]
+            elif raw_case in valid_ids:
+                chosen_case_id = raw_case
+            if chosen_case_id is not None:
+                st.session_state["rc_scenario_id"] = chosen_case_id
+                matched = next(c for c in snapshot["walkthrough_cases"] if c["scenario_id"] == chosen_case_id)
+                st.session_state["rc_selected_step"] = matched["failed_step"] or DEFAULT_STEP
+        raw_tab = str(qp.get("tab", "")).strip().lower()
+        if raw_tab in DEEP_LINK_TAB_MAP:
+            st.session_state["rc_xai_tab"] = DEEP_LINK_TAB_MAP[raw_tab]
 
 
 def _pick_role_text(mapping: Mapping[str, Any], field_base: str, role: str) -> str:
@@ -1735,8 +1790,9 @@ def _render_xai_svg(
     step_labels: list[str],
     role: str,
     selected_step: int,
+    active_dss_action: str | None = None,
 ) -> None:
-    """Linear/Vercel-style 6-step SVG pipeline (pointer-events: none)."""
+    """Linear/Vercel-style 6-step SVG pipeline (pointer-events: none, seamless background)."""
     esc = html.escape
     box_w = 186
     gap = 18
@@ -1746,15 +1802,14 @@ def _render_xai_svg(
 
     parts: list[str] = [
         '<!doctype html><html><head><meta charset="utf-8"><style>'
-        'html,body{margin:0;padding:0;background:transparent;overflow:hidden;'
-        'font-family:"Inter",-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;}'
+        f'html,body{{margin:0;padding:0;background:{BG};overflow:hidden;'
+        'font-family:"Inter",-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;}}'
         '</style></head><body>',
         f'<svg viewBox="0 0 {total_w} 138" width="100%" height="138" '
-        f'xmlns="http://www.w3.org/2000/svg" style="display:block;pointer-events:none;background:{BG};">',
+        f'xmlns="http://www.w3.org/2000/svg" style="display:block;pointer-events:none;background:transparent;">',
         "<defs>"
         '<filter id="node-shadow" x="-6%" y="-10%" width="114%" height="136%">'
-        '<feDropShadow dx="0" dy="6" stdDeviation="6" flood-color="#0F172A" flood-opacity="0.06"/>'
-        '<feDropShadow dx="0" dy="1" stdDeviation="1.5" flood-color="#0F172A" flood-opacity="0.04"/>'
+        '<feDropShadow dx="0" dy="4" stdDeviation="4" flood-color="#0F172A" flood-opacity="0.05"/>'
         "</filter>"
         f'<marker id="arrow-ink" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto">'
         f'<path d="M0,0 L8,4 L0,8 Z" fill="{MUTED}"/></marker>'
@@ -1792,6 +1847,9 @@ def _render_xai_svg(
         stroke_w = "2.2" if is_selected else "1.1"
         label_txt = step_labels[idx]
         short_txt = _pick_role_text(step, "short", role)
+        if idx == 5 and case["data_origin"] == "illustrative_mock" and active_dss_action:
+            short_txt = f"Đã ghi: {DSS_ACTION_LABELS.get(active_dss_action, active_dss_action)}"
+            badge_text = "ĐÃ CHỌN"
 
         parts.append(
             f'<rect x="{x}" y="{y_top}" width="{box_w}" height="{box_h}" rx="10" '
@@ -1823,7 +1881,7 @@ def _render_xai_svg(
             f'fill="{INK if status != "locked" else MUTED}" style="font-variant-numeric:tabular-nums;">'
             f"{esc(short_txt)}</text>"
         )
-        pill_w = 72 if badge_text == "CẢNH BÁO" else 56
+        pill_w = 72 if badge_text in {"CẢNH BÁO", "ĐÃ CHỌN"} else 56
         parts.append(
             f'<rect x="{x+14}" y="{y_top+77}" width="{pill_w}" height="19" rx="9.5" fill="{pill_bg}" '
             f'stroke="{accent_col}" stroke-opacity="0.45" stroke-width="1"/>'
@@ -1858,33 +1916,36 @@ def _render_xai_svg(
 
 
 def _render_receipt_chart(receipt: Mapping[str, Any], role: str) -> go.Figure:
-    """Ultra-clean minimalist horizontal CQR 90% range chart."""
+    """2-track receipt chart: Row 1 = 90% Interval [lower, upper], Row 2 = Width vs tau_width_80."""
     low = receipt["lower_usd"]
     pt = receipt["point_usd"]
     high = receipt["upper_usd"]
     tau = receipt["tau_width_80_usd"]
     width = receipt["uncapped_width_usd"]
     is_wide = width > tau
-    bar_color = WARN_BORDER if is_wide else ACCENT_BRIGHT
-    max_x = max(high, tau) * 1.24
+    width_color = WARN_BORDER if is_wide else ACCENT
+    max_x = max(high, width, tau) * 1.24
 
+    row1_lbl = "Ước tính" if role == "reviewer" else "Khoảng 90%"
+    row2_lbl = "Độ rộng"
     tau_label = (
-        f"Ngưỡng ưu tiên ≈ ${tau:,.0f}"
+        f"Ngưỡng rộng ${tau:,.0f}"
         if role == "reviewer"
-        else f"tau_width_80 ≈ ${tau:,.0f}"
+        else f"tau_width_80 = ${tau:,.0f}"
     )
 
     fig = go.Figure()
+    # Row 1: Prediction interval [lower, upper] + point estimate (NO tau line here to prevent confusion)
     fig.add_trace(
         go.Scatter(
             x=[low, high],
-            y=[0, 0],
+            y=[1, 1],
             mode="lines",
-            line=dict(color=bar_color, width=16),
+            line=dict(color=ACCENT_BRIGHT, width=14),
             hoverinfo="text",
             text=[
-                f"Cận dưới: ${low:,.0f} (USD 2020)",
-                f"Cận trên: ${high:,.0f} (USD 2020)",
+                f"Cận dưới: ${low:,.0f} (USD 2020)<br>Ước lượng điểm: ${pt:,.0f}",
+                f"Cận trên: ${high:,.0f} (USD 2020)<br>Khoảng: ${low:,.0f} – ${high:,.0f}",
             ],
             showlegend=False,
         )
@@ -1892,41 +1953,70 @@ def _render_receipt_chart(receipt: Mapping[str, Any], role: str) -> go.Figure:
     fig.add_trace(
         go.Scatter(
             x=[pt],
-            y=[0],
+            y=[1],
             mode="markers+text",
-            marker=dict(color=INK, size=12, symbol="circle", line=dict(color="#FFFFFF", width=2)),
+            marker=dict(color=INK, size=11, symbol="circle", line=dict(color="#FFFFFF", width=2)),
             text=[f"${pt:,.0f}"],
-            textposition="bottom center",
-            textfont=dict(size=12, color=INK, family="Inter, sans-serif"),
+            textposition="top center",
+            textfont=dict(size=11, color=INK, family="Inter, sans-serif"),
             hoverinfo="text",
-            hovertext=f"Ước lượng điểm: ${pt:,.0f} · Độ rộng: ${width:,.0f}",
+            hovertext=f"Ước lượng điểm: ${pt:,.0f} (USD 2020)<br>Khoảng: ${low:,.0f} – ${high:,.0f}",
             showlegend=False,
         )
     )
-    fig.add_vline(
-        x=tau,
-        line_dash="dash",
-        line_color=STOP if is_wide else MUTED,
-        line_width=1.8,
+    # Row 2: Uncapped interval width [0, width] directly compared against tau_width_80 segment
+    fig.add_trace(
+        go.Scatter(
+            x=[0, width],
+            y=[0, 0],
+            mode="lines",
+            line=dict(color=width_color, width=14),
+            hoverinfo="text",
+            text=[
+                f"Độ rộng (trên − dưới): ${width:,.0f}",
+                f"Độ rộng: ${width:,.0f} vs. ngưỡng ${tau:,.0f} ({'vượt' if is_wide else 'dưới'} ngưỡng)",
+            ],
+            showlegend=False,
+        )
+    )
+    fig.add_trace(
+        go.Scatter(
+            x=[width],
+            y=[0],
+            mode="text",
+            text=[f"  ${width:,.0f}"],
+            textposition="middle right",
+            textfont=dict(size=11, color=WARN if is_wide else ACCENT_DARK, family="Inter, sans-serif"),
+            hoverinfo="skip",
+            showlegend=False,
+        )
+    )
+    fig.add_shape(
+        type="line",
+        x0=tau,
+        x1=tau,
+        y0=-0.38,
+        y1=0.38,
+        line=dict(color=STOP if is_wide else INK_SOFT, width=2.0, dash="dash"),
     )
     fig.add_annotation(
         x=tau,
-        y=0.72,
+        y=-0.52,
         text=tau_label,
         showarrow=False,
-        xanchor="right" if tau > max_x * 0.62 else "center",
-        font=dict(size=11.5, color=STOP if is_wide else INK, family="Inter, sans-serif"),
+        xanchor="center" if tau < max_x * 0.72 else "right",
+        font=dict(size=10.5, color=STOP if is_wide else INK_SOFT, family="Inter, sans-serif"),
         bgcolor=WARN_BG if is_wide else INSET_BG,
         bordercolor=STOP_LINE if is_wide else LINE_STRONG,
         borderwidth=1,
-        borderpad=4,
+        borderpad=3,
     )
     fig.update_layout(
-        margin=dict(l=18, r=28, t=20, b=26),
-        height=112,
+        margin=dict(l=72, r=24, t=18, b=26),
+        height=156,
         paper_bgcolor=SURFACE,
         plot_bgcolor=SURFACE,
-        font=dict(color=MUTED, size=11.5, family="Inter, sans-serif"),
+        font=dict(color=MUTED, size=11, family="Inter, sans-serif"),
         xaxis=dict(
             range=[0, max_x],
             tickprefix="$",
@@ -1936,13 +2026,20 @@ def _render_receipt_chart(receipt: Mapping[str, Any], role: str) -> go.Figure:
             zeroline=False,
             fixedrange=True,
         ),
-        yaxis=dict(visible=False, range=[-0.88, 0.96], fixedrange=True),
+        yaxis=dict(
+            tickvals=[0, 1],
+            ticktext=[row2_lbl, row1_lbl],
+            range=[-0.82, 1.56],
+            showgrid=False,
+            fixedrange=True,
+            tickfont=dict(size=11.5, color=INK_SOFT, family="Inter, sans-serif"),
+        ),
     )
     return fig
 
 
-def _render_tier3_chart(section_key: str, role: str) -> go.Figure:
-    """Minimalist Stripe-style charts displaying verified Sprint 1–4 results."""
+def _render_tier3_chart(section_key: str, role: str, rq1_view: str = "compare") -> go.Figure:
+    """Minimalist Stripe-style charts displaying verified Sprint 1–4 results with rich tooltips."""
     fig = go.Figure()
     margin = dict(l=16, r=18, t=38, b=36)
 
@@ -1953,6 +2050,12 @@ def _render_tier3_chart(section_key: str, role: str) -> go.Figure:
             else ["Test Lockbox (2023–24)", "Calibration (2021–22)", "Validation (2020)", "Train (2015–19)"]
         )
         counts = [100194, 82094, 24406, 270938]
+        notes = [
+            "Helene 51,502 + Milton 16,026 (~67% Lockbox) · mở 1 lần",
+            "Fit phân vị Conformal V0–V3 & khởi tạo V4",
+            "Tinh chỉnh, kiểm định RQ2 (20 seed) & khóa fixed-tau",
+            "Fit M0–M3, county_tier, Q90_train = $189,467",
+        ]
         fig.add_trace(
             go.Bar(
                 y=splits,
@@ -1962,6 +2065,8 @@ def _render_tier3_chart(section_key: str, role: str) -> go.Figure:
                 text=[f"{v:,} đơn" for v in counts],
                 textposition="outside",
                 textfont=dict(size=11.5, color=INK),
+                customdata=notes,
+                hovertemplate="<b>%{y}</b><br>Số hồ sơ: %{x:,}<br>%{customdata}<extra></extra>",
             )
         )
         fig.update_layout(
@@ -1983,6 +2088,8 @@ def _render_tier3_chart(section_key: str, role: str) -> go.Figure:
         )
         val_wape = [1.3624, 0.7880, 0.7873, 0.7865]
         test_wape = [0.8275, 0.8155, 0.8165, 0.8107]
+        test_mae = ["$61,152", "$60,260", "$60,338", "$59,906"]
+        test_ser = ["90.19%", "100.00%", "99.97%", "99.47%"]
         fig.add_trace(
             go.Bar(
                 name="Tinh chỉnh 2020" if role == "reviewer" else "Val 2020 WAPE",
@@ -1992,6 +2099,7 @@ def _render_tier3_chart(section_key: str, role: str) -> go.Figure:
                 text=[f"{v:.4f}" for v in val_wape],
                 textposition="outside",
                 textfont=dict(size=10.5, color=MUTED),
+                hovertemplate="<b>%{x}</b><br>Val 2020 (n=24,406): %{y:.4f}<extra></extra>",
             )
         )
         fig.add_trace(
@@ -1999,61 +2107,160 @@ def _render_tier3_chart(section_key: str, role: str) -> go.Figure:
                 name="Kiểm tra 2023–24" if role == "reviewer" else "Test 2023–24 WAPE",
                 x=models,
                 y=test_wape,
-                marker_color=["#94A3B8", "#0284C7", "#0284C7", ACCENT_DARK],
+                marker_color=ACCENT,
                 text=[f"{v:.4f}" for v in test_wape],
                 textposition="outside",
                 textfont=dict(size=11, color=INK),
+                customdata=list(zip(test_mae, test_ser)),
+                hovertemplate="<b>%{x}</b><br>Test (n=100,194): %{y:.4f}<br>MAE: %{customdata[0]} · SER: %{customdata[1]}<extra></extra>",
             )
         )
         y_title = "Sai số WAPE (thấp hơn tốt hơn)"
         y_range = [0.0, 1.58]
     elif section_key == "rq1_uncertainty":
-        methods = (
-            ["V0 Chung", "V1 Vùng", "V2 Vùng ★", "V3 Trọng số", "V4 Trễ 180d"]
-            if role == "reviewer"
-            else ["V0 Pooled", "V1 Split", "V2 CQR ★", "V3 Time-W", "V4 ACI"]
-        )
-        overall_cov = [86.44, 86.88, 91.87, 92.22, 81.72]
-        sparse_cov = [92.63, 91.09, 88.25, 88.22, 90.84]
-        fig.add_trace(
-            go.Bar(
-                name="Tổng thể (%)" if role == "reviewer" else "Overall (%)",
-                x=methods,
-                y=overall_cov,
-                marker_color=["#CBD5E1", "#38BDF8", ACCENT, ACCENT_DARK, WARN_BORDER],
-                text=[f"{v:.2f}%" for v in overall_cov],
-                textposition="outside",
-                textfont=dict(size=10.5, color=INK),
+        if rq1_view == "helene":
+            scenarios = (
+                ["Đủ bão 2023–24\n(100,194 đơn)", "Bỏ Helene\n(48,692 đơn)"]
+                if role == "reviewer"
+                else ["Full Test\n(100,194)", "Drop Helene\n(48,692)"]
             )
-        )
-        fig.add_trace(
-            go.Bar(
-                name="Nhóm ít mẫu (%)" if role == "reviewer" else "Sparse (%)",
-                x=methods,
-                y=sparse_cov,
-                marker_color="#E2E8F0",
-                text=[f"{v:.2f}%" for v in sparse_cov],
-                textposition="outside",
-                textfont=dict(size=10, color=MUTED),
+            v2_vals = [91.87, 93.70]
+            v4_vals = [81.72, 90.84]
+            fig.add_trace(
+                go.Bar(
+                    name="Theo vùng ★" if role == "reviewer" else "V2 Mondrian CQR ★",
+                    x=scenarios,
+                    y=v2_vals,
+                    marker_color=ACCENT,
+                    text=[f"{v:.2f}%" for v in v2_vals],
+                    textposition="outside",
+                    textfont=dict(size=11.5, color=INK),
+                    hovertemplate="<b>%{x}</b><br>V2 CQR: %{y:.2f}%<extra></extra>",
+                )
             )
-        )
-        fig.add_hline(y=90.0, line_dash="dash", line_color=MUTED, line_width=1.3, layer="below")
-        fig.add_annotation(
-            xref="paper",
-            x=1.01,
-            y=90.0,
-            text="Mục tiêu 90%",
-            showarrow=False,
-            xanchor="left",
-            font=dict(size=11, color=INK),
-            bgcolor=INSET_BG,
-            bordercolor=LINE_STRONG,
-            borderwidth=1,
-            borderpad=3,
-        )
-        margin = dict(l=16, r=92, t=38, b=36)
-        y_title = "Độ phủ thực tế (%)"
-        y_range = [72, 102]
+            fig.add_trace(
+                go.Bar(
+                    name="Tự chỉnh trễ 180d" if role == "reviewer" else "V4 Delayed ACI",
+                    x=scenarios,
+                    y=v4_vals,
+                    marker_color=WARN_BORDER,
+                    text=[f"{v:.2f}%" for v in v4_vals],
+                    textposition="outside",
+                    textfont=dict(size=11.5, color=INK),
+                    hovertemplate="<b>%{x}</b><br>V4 ACI: %{y:.2f}%<br>Độ trễ 180d trước Helene<extra></extra>",
+                )
+            )
+            fig.add_hline(y=90.0, line_dash="dash", line_color=MUTED, line_width=1.3, layer="below")
+            margin = dict(l=16, r=24, t=38, b=42)
+            y_title = "Độ phủ thực tế (% · gốc từ 75%)"
+            y_range = [75, 99]
+        else:
+            methods = (
+                ["V0 Chung", "V1 Vùng", "V2 Vùng ★", "V3 Trọng số", "V4 Trễ 180d"]
+                if role == "reviewer"
+                else ["V0 Pooled", "V1 Split", "V2 CQR ★", "V3 Time-W", "V4 ACI"]
+            )
+            overall_cov = [86.44, 86.88, 91.87, 92.22, 81.72]
+            sparse_cov = [92.63, 91.09, 88.25, 88.22, 88.78]
+            mean_widths = ["$169,262", "$171,396", "$185,612", "$188,556", "$140,726"]
+            ci_notes = [
+                "Tham chiếu cơ sở (Sparse: 9,846 đơn / 650 hạt)",
+                "V1−V0 Sparse: −1.53pp [−1.84; −1.23]pp",
+                "V2−V0 Sparse: −4.38pp [−5.52; −3.35]pp · Chọn chuẩn",
+                "V3−V0 Sparse: −4.41pp [−5.56; −3.39]pp · Đắt & nặng hơn",
+                "V4−V0 Sparse: −3.85pp [−5.28; −2.67]pp (Holm p=5.8e-9)",
+            ]
+            # Shaded 88%-92% target band + 90% dashed line
+            fig.add_hrect(y0=88, y1=92, fillcolor="rgba(2,132,199,0.06)", line_width=0, layer="below")
+            fig.add_hline(y=90.0, line_dash="dash", line_color=MUTED, line_width=1.2, layer="below")
+            # Dumbbell connector segments between Overall & Sparse
+            for m, ov, sp in zip(methods, overall_cov, sparse_cov):
+                fig.add_trace(
+                    go.Scatter(
+                        x=[m, m],
+                        y=[ov, sp],
+                        mode="lines",
+                        line=dict(color="#CBD5E1", width=2.4),
+                        hoverinfo="skip",
+                        showlegend=False,
+                    )
+                )
+            # Overall >= 90% (Ocean Blue)
+            pass_idx = [i for i, v in enumerate(overall_cov) if v >= 90.0]
+            fail_idx = [i for i, v in enumerate(overall_cov) if v < 90.0]
+            fig.add_trace(
+                go.Scatter(
+                    name="Tổng thể ≥ 90%" if role == "reviewer" else "Overall ≥ 90%",
+                    x=[methods[i] for i in pass_idx],
+                    y=[overall_cov[i] for i in pass_idx],
+                    mode="markers+text",
+                    marker=dict(color=ACCENT, size=13, line=dict(color="#FFFFFF", width=1.8)),
+                    text=[f"{overall_cov[i]:.2f}%" for i in pass_idx],
+                    textposition="top center",
+                    textfont=dict(size=10.5, color=ACCENT_DARK),
+                    customdata=[(mean_widths[i], ci_notes[i]) for i in pass_idx],
+                    hovertemplate="<b>%{x}</b><br>Overall (n=100,194): %{y:.2f}%<br>Độ rộng TB: %{customdata[0]}<br>%{customdata[1]}<extra></extra>",
+                )
+            )
+            # Overall < 90% (Amber — clear legend!)
+            fig.add_trace(
+                go.Scatter(
+                    name="Tổng thể < 90%" if role == "reviewer" else "Overall < 90% (hụt)",
+                    x=[methods[i] for i in fail_idx],
+                    y=[overall_cov[i] for i in fail_idx],
+                    mode="markers+text",
+                    marker=dict(color=WARN_BORDER, size=13, line=dict(color="#FFFFFF", width=1.8)),
+                    text=[f"{overall_cov[i]:.2f}%" for i in fail_idx],
+                    textposition="bottom center",
+                    textfont=dict(size=10.5, color="#92400E"),
+                    customdata=[(mean_widths[i], ci_notes[i]) for i in fail_idx],
+                    hovertemplate="<b>%{x}</b><br>Overall (n=100,194): %{y:.2f}%<br>Độ rộng TB: %{customdata[0]}<br>%{customdata[1]}<extra></extra>",
+                )
+            )
+            # Sparse (%) — crisp Slate hollow diamond
+            fig.add_trace(
+                go.Scatter(
+                    name="Nhóm ít mẫu (%)" if role == "reviewer" else "Sparse (%)",
+                    x=methods,
+                    y=sparse_cov,
+                    mode="markers+text",
+                    marker=dict(color="#FFFFFF", size=11, symbol="diamond", line=dict(color=INK_SOFT, width=2.2)),
+                    text=[f"{v:.2f}%" for v in sparse_cov],
+                    textposition=["top center", "top center", "bottom center", "bottom center", "bottom center"],
+                    textfont=dict(size=10, color=MUTED),
+                    customdata=ci_notes,
+                    hovertemplate="<b>%{x}</b><br>Sparse (n=9,846, 650 hạt): %{y:.2f}%<br>%{customdata}<extra></extra>",
+                )
+            )
+            fig.add_annotation(
+                xref="paper",
+                x=1.01,
+                y=90.0,
+                text="Mục tiêu 90%",
+                showarrow=False,
+                xanchor="left",
+                font=dict(size=10.5, color=INK),
+                bgcolor=INSET_BG,
+                bordercolor=LINE_STRONG,
+                borderwidth=1,
+                borderpad=3,
+            )
+            fig.update_layout(
+                margin=dict(l=16, r=90, t=38, b=36),
+                height=272,
+                paper_bgcolor=SURFACE,
+                plot_bgcolor=SURFACE,
+                font=dict(color=INK_SOFT, size=11, family="Inter, sans-serif"),
+                legend=dict(orientation="h", yanchor="bottom", y=1.02, xanchor="left", x=0, font=dict(size=10.5)),
+                yaxis=dict(
+                    title="Độ phủ · Dot plot (dải 88%–92%)",
+                    range=[78, 96.5],
+                    gridcolor="#F1F5F9",
+                    fixedrange=True,
+                ),
+                xaxis=dict(fixedrange=True),
+            )
+            return fig
     elif section_key == "rq2_shap":
         labels = (
             ["Mẫu nền phụ", "Chỉ số giải thích", "Biến thiên ổn định\n(đối chứng)"]
@@ -2061,6 +2268,11 @@ def _render_tier3_chart(section_key: str, role: str) -> go.Figure:
             else ["SHAP_bg\n(chẩn đoán)", "SHAP_model\n(Spearman)", "Ensemble var\n(đối chứng)"]
         )
         vals = [-0.1643, -0.0765, 0.1409]
+        notes = [
+            "KernelSHAP mẫu 90 đơn — chỉ chẩn đoán phụ",
+            "Val 2020 (n=24,406, 20 seed) — ngược kỳ vọng",
+            "Đối chứng bắt buộc (n=24,406) — thắng tuyệt đối",
+        ]
         fig.add_trace(
             go.Bar(
                 x=labels,
@@ -2070,6 +2282,8 @@ def _render_tier3_chart(section_key: str, role: str) -> go.Figure:
                 textposition="outside",
                 textfont=dict(size=11.5, color=INK),
                 width=0.46,
+                customdata=notes,
+                hovertemplate="<b>%{x}</b><br>Spearman rho: %{y:+.4f}<br>%{customdata}<extra></extra>",
             )
         )
         fig.add_hline(y=0.0, line_color=INK, line_width=1.2)
@@ -2093,6 +2307,12 @@ def _render_tier3_chart(section_key: str, role: str) -> go.Figure:
         cqr_sse = [11.97, 21.19, 35.22, 43.67]
         pred_sse = [35.46, 41.20, 48.60, 54.31]
         rand_sse = [59.28, 69.45, 79.44, 84.57]
+        cqr_hover = [
+            "n=100,194 (1,303 hạt) · SSE=11.97%",
+            "n=100,194 (1,303 hạt) · SSE=21.19%",
+            "−13.38pp vs Predicted-Loss · 95% CI [−19.15; −6.48]pp · WAPE −2.55pp",
+            "n=100,194 (1,303 hạt) · SSE=43.67%",
+        ]
         fig.add_trace(
             go.Scatter(
                 name="Độ rộng CQR ★" if role == "reviewer" else "CQR USD-width ★",
@@ -2104,6 +2324,8 @@ def _render_tier3_chart(section_key: str, role: str) -> go.Figure:
                 text=[f"{v:.1f}%" for v in cqr_sse],
                 textposition="bottom center",
                 textfont=dict(size=10.5, color=ACCENT_DARK),
+                customdata=cqr_hover,
+                hovertemplate="<b>CQR @ %{x}% tự duyệt</b><br>SSE: %{y:.2f}%<br>%{customdata}<extra></extra>",
             )
         )
         fig.add_trace(
@@ -2114,6 +2336,7 @@ def _render_tier3_chart(section_key: str, role: str) -> go.Figure:
                 mode="lines+markers",
                 line=dict(color=WARN_BORDER, width=2.4, dash="dash"),
                 marker=dict(size=8),
+                hovertemplate="<b>Predicted-Loss @ %{x}%</b><br>SSE: %{y:.2f}%<extra></extra>",
             )
         )
         fig.add_trace(
@@ -2124,6 +2347,7 @@ def _render_tier3_chart(section_key: str, role: str) -> go.Figure:
                 mode="lines+markers",
                 line=dict(color="#CBD5E1", width=2, dash="dot"),
                 marker=dict(size=7),
+                hovertemplate="<b>Random @ %{x}%</b><br>SSE: %{y:.2f}%<extra></extra>",
             )
         )
         fig.add_shape(
@@ -2326,11 +2550,7 @@ def _render_header(snapshot: Mapping[str, Any], role: str, role_copy: Mapping[st
             with st.popover("📄 Go/No-Go", use_container_width=True):
                 _render_popover_body(snapshot)
         with hint_col:
-            hint_txt = (
-                "Hệ hỗ trợ quyết định thẩm định · Nhóm KMN"
-                if role != "qa"
-                else "Blue Umbrella DSS · Nhóm KMN · v1.0-pretest-freeze"
-            )
+            hint_txt = f"Snapshot {meta['snapshot_date']} · Chế độ: {role_copy['label']}"
             st.markdown(f'<div class="rc-role-hint">{esc(hint_txt)}</div>', unsafe_allow_html=True)
 
     r_ctrl, r_jump = st.columns([2.6, 3.4], vertical_alignment="center")
@@ -2447,6 +2667,8 @@ def _render_tier1_and_tier2(snapshot: Mapping[str, Any], role: str, role_copy: M
     reason_text = _pick_role_text(active_case, "reason", role)
     trigger_text = _pick_role_text(active_case, "trigger_field", role)
 
+    active_dss_action: str | None = None
+    active_dss_reason = ""
     left_r, right_r = st.columns([2.05, 1.4], vertical_alignment="top")
     with left_r:
         if active_case["data_origin"] == "illustrative_mock" and active_case["receipt"] is not None:
@@ -2455,6 +2677,9 @@ def _render_tier1_and_tier2(snapshot: Mapping[str, Any], role: str, role_copy: M
             lbl_pt = "Ước lượng minh họa" if role == "reviewer" else "Điểm ước lượng (USD 2020)"
             lbl_rng = "Khoảng dao động" if role == "reviewer" else "Khoảng CQR 90%"
             lbl_w = "So mức ưu tiên" if role == "reviewer" else "Độ rộng vs. tau_80"
+            prop = CASE_PROPERTY_PROFILES.get(active_case["scenario_id"], {})
+            prop_txt = prop.get("plain" if role == "reviewer" else "tech", "")
+            prop_note = prop.get("note_plain" if role == "reviewer" else "note_tech", "")
             st.markdown(
                 '<div class="rc-hero-top">'
                 f'<div><div class="rc-hero-kicker">{lbl_pt}</div>'
@@ -2464,7 +2689,9 @@ def _render_tier1_and_tier2(snapshot: Mapping[str, Any], role: str, role_copy: M
                 f'<div class="rc-stat-pill-v">${r["lower_usd"]:,.0f} – ${r["upper_usd"]:,.0f}</div></div>'
                 f'<div class="rc-stat-pill"><div class="rc-stat-pill-k">{lbl_w}</div>'
                 f'<div class="rc-stat-pill-v">${r["uncapped_width_usd"]:,.0f} · {width_status}</div></div>'
-                "</div></div>",
+                "</div></div>"
+                f'<div class="rc-prop-strip"><span>🏠 {esc(prop_txt)}</span>'
+                f'<span class="rc-prop-note">{esc(prop_note)}</span></div>',
                 unsafe_allow_html=True,
             )
             fig = _render_receipt_chart(r, role)
@@ -2477,9 +2704,9 @@ def _render_tier1_and_tier2(snapshot: Mapping[str, Any], role: str, role_copy: M
                 else f"Lá chắn an toàn đã dừng hồ sơ (Bước {gate_num})"
             )
             next_step_txt = (
-                "Bước tiếp theo: chuyển bộ phận dữ liệu làm sạch nguồn trước khi thẩm định lại."
+                "Chuyển bộ phận dữ liệu làm sạch nguồn trước khi thẩm định lại."
                 if role == "reviewer"
-                else "Hành động khuyến nghị: trả hồ sơ về nguồn sửa dữ liệu / log trước khi cho đi tiếp."
+                else "Trả hồ sơ về nguồn sửa dữ liệu / log trước khi cho đi tiếp."
             )
             st.markdown(
                 '<div class="rc-shield-card">'
@@ -2526,7 +2753,7 @@ def _render_tier1_and_tier2(snapshot: Mapping[str, Any], role: str, role_copy: M
                 st.session_state["_rc_last_dss_scenario"] = active_case["scenario_id"]
 
             picked_lbl = st.segmented_control(
-                "Quyết định của chuyên viên (mô phỏng trong bộ nhớ)",
+                "Quyết định của chuyên viên (mô phỏng)",
                 options=[DSS_ACTION_LABELS[k] for k in DSS_ACTIONS],
                 key="rc_dss_action",
             )
@@ -2545,10 +2772,12 @@ def _render_tier1_and_tier2(snapshot: Mapping[str, Any], role: str, role_copy: M
                     key="rc_dss_reason_override",
                 )
 
+            active_dss_action = chosen_key
+            active_dss_reason = reason_note
             agreed = chosen_key == recommended_action
             rec_cls = "rc-dss-receipt" if agreed else "rc-dss-receipt override"
             status_txt = (
-                "Đồng thuận gợi ý hệ thống"
+                "Đồng thuận gợi ý"
                 if agreed
                 else "Chuyên viên điều chỉnh ưu tiên"
             )
@@ -2569,13 +2798,19 @@ def _render_tier1_and_tier2(snapshot: Mapping[str, Any], role: str, role_copy: M
         else ("Đường đi giải thích 6 bước" if role == "leader" else "XAI Trace 6 cổng (fail-closed)")
     )
     t2_sub = (
-        "Bấm chọn từng bước để xem chi tiết"
+        "Chọn bước bên dưới sơ đồ để xem chi tiết"
         if role == "reviewer"
-        else "Cổng lỗi tự động khóa cứng toàn bộ bước sau"
+        else "Cổng lỗi khóa cứng toàn bộ bước sau · đồng bộ live với Tầng 1"
     )
     _render_tier_header(2, t2_title, subtitle=t2_sub)
 
-    _render_xai_svg(active_case, role_copy["step_labels"], role, st.session_state["rc_selected_step"])
+    _render_xai_svg(
+        active_case,
+        role_copy["step_labels"],
+        role,
+        st.session_state["rc_selected_step"],
+        active_dss_action=active_dss_action,
+    )
 
     step_labels = role_copy["step_labels"]
     step_map = {lbl: idx + 1 for idx, lbl in enumerate(step_labels)}
@@ -2589,6 +2824,7 @@ def _render_tier1_and_tier2(snapshot: Mapping[str, Any], role: str, role_copy: M
         if picked in step_map:
             _set_selected_step(step_map[picked], snapshot, skip_key=step_widget_key)
 
+    st.markdown('<div class="rc-step-tabs-wrap"></div>', unsafe_allow_html=True)
     st.segmented_control(
         "Chọn bước giải thích",
         options=step_labels,
@@ -2597,26 +2833,63 @@ def _render_tier1_and_tier2(snapshot: Mapping[str, Any], role: str, role_copy: M
         on_change=_sync_step_from_widget,
     )
 
-    step_obj = active_case["steps"][st.session_state["rc_selected_step"] - 1]
+    step_num = st.session_state["rc_selected_step"]
+    step_obj = active_case["steps"][step_num - 1]
     s_cls = step_obj["status"] if step_obj["status"] in {"fail", "warn", "locked"} else ""
-    trig_cls = "fail" if active_case["failed_step"] is not None else ""
+    trig_cls = "fail" if active_case["failed_step"] == step_num else ""
     trig_plain_cls = "plain" if role == "reviewer" else ""
-    refusal_text = _pick_role_text(active_case, "refusal_summary", role)
+
     what_text = _pick_role_text(step_obj, "what", role)
     why_text = _pick_role_text(step_obj, "why", role)
+    short_headline = _pick_role_text(step_obj, "short", role)
+    if step_num == 6 and active_case["data_origin"] == "illustrative_mock" and active_dss_action:
+        act_lbl = DSS_ACTION_LABELS.get(active_dss_action, active_dss_action)
+        short_headline = f"Đã ghi nhận: {act_lbl}"
+        extra = f" · Lý do: {active_dss_reason}" if active_dss_reason else ""
+        what_text = f"Thao tác chuyên viên đang chọn ở Tầng 1: {act_lbl}{extra}. " + what_text
+
+    # Gate-specific trigger pill (zero future leakage at Gate 1!)
+    if active_case["data_origin"] == "illustrative_mock" and active_case["receipt"] is not None:
+        r = active_case["receipt"]
+        if step_num == 1:
+            gate_badge = (
+                "Đủ 50 trường · hồ sơ giả lập"
+                if role == "reviewer"
+                else "features: 50/50 · county_fips='12086' · limit: $" + f"{250000 if active_case['scenario_id']=='narrow_normal' else (350000 if active_case['scenario_id']=='sparse_wide_escalate' else 120000):,}"
+            )
+        elif step_num == 2:
+            gate_badge = "0 thông tin bị cấm" if role == "reviewer" else "forbidden_matches=0 · pii=0"
+        elif step_num == 3:
+            gate_badge = f"Ước tính: ${r['point_usd']:,.0f}" if role == "reviewer" else f"M3 Hybrid (mock): ${r['point_usd']:,.0f}"
+        elif step_num == 4:
+            gate_badge = f"Dao động: ${r['uncapped_width_usd']:,.0f}" if role == "reviewer" else f"width_uncapped: ${r['uncapped_width_usd']:,.0f}"
+        elif step_num == 5:
+            op = ">" if r["uncapped_width_usd"] > r["tau_width_80_usd"] else "≤"
+            gate_badge = (
+                f"Dao động {op} mức ưu tiên"
+                if role == "reviewer"
+                else f"width ${r['uncapped_width_usd']:,.0f} {op} tau ${r['tau_width_80_usd']:,.0f}"
+            )
+        else:
+            gate_badge = short_headline
+    else:
+        gate_badge = trigger_text
+
+    refusal_text = STEP_REFUSAL_RULES[step_num]["plain" if role == "reviewer" else "tech"]
+    status_label = {"pass": "ĐẠT", "warn": "CẢNH BÁO", "fail": "CHẶN", "locked": "KHÓA"}.get(step_obj["status"], "ĐẠT")
 
     st.markdown(
         f'<div class="rc-step-summary {s_cls}">'
-        f'<div class="rc-step-summary-main"><strong>{esc(step_labels[step_obj["step"]-1])}:</strong> {esc(what_text)}</div>'
-        f'<div class="rc-trigger-pill {trig_cls} {trig_plain_cls}">{esc(trigger_text)}</div>'
+        f'<div class="rc-step-summary-main"><strong>{esc(step_labels[step_num-1])}</strong> · {esc(short_headline)} · <span style="color:{MUTED};font-size:12px;font-weight:600;">{status_label}</span></div>'
+        f'<div class="rc-trigger-pill {trig_cls} {trig_plain_cls}">{esc(gate_badge)}</div>'
         "</div>",
         unsafe_allow_html=True,
     )
 
     exp_label = (
-        "Xem thêm: Nguyên tắc an toàn & ý nghĩa cho công việc"
+        "Xem thêm: Chi tiết bước & nguyên tắc an toàn"
         if role == "reviewer"
-        else "Xem lý do thiết kế & rủi ro nghiệp vụ (bước đang chọn)"
+        else "Xem chi tiết kỹ thuật, từ chối làm gì & rủi ro nghiệp vụ"
     )
     refusal_head = "Hệ thống giữ nguyên tắc:" if role == "reviewer" else "Hệ thống từ chối làm gì:"
     with st.expander(exp_label, expanded=(role == "qa")):
@@ -2639,11 +2912,15 @@ def _render_tier1_and_tier2(snapshot: Mapping[str, Any], role: str, role_copy: M
 
     if role == "qa":
         meta = snapshot["meta"]
+        if step_num == 1:
+            gate_telemetry = "allowlist=50 · unknown_keys=0 · forbidden_prefix=pass"
+        elif step_num == 4:
+            gate_telemetry = f"maturity_days={meta['maturity_days']} · n_min_stratum={meta['n_min_stratum']}"
+        else:
+            gate_telemetry = f"data_origin={active_case['data_origin']}"
         st.markdown(
             f'<div class="rc-qa-footer">'
-            f'step={step_obj["step"]} · data_origin={esc(active_case["data_origin"])} · '
-            f'maturity_days={meta["maturity_days"]} · n_min_stratum={meta["n_min_stratum"]} · '
-            f'{esc(step_obj["qa_footer"])}'
+            f'step={step_num} · {esc(gate_telemetry)} · {esc(step_obj["qa_footer"])}'
             "</div>",
             unsafe_allow_html=True,
         )
@@ -2710,7 +2987,7 @@ def _render_tier3(snapshot: Mapping[str, Any], role: str, role_copy: Mapping[str
     badge_txt = (
         "Số liệu kiểm chứng thực tế từ nghiên cứu của nhóm KMN"
         if role == "reviewer"
-        else "Số liệu xác minh từ báo cáo RQ1–RQ3 (v1.0-pretest-freeze · Nhóm KMN)"
+        else "Tham số khóa: v1.0-pretest-freeze · Số liệu đo: Final Test Lockbox (mở 1 lần)"
     )
     bullets_html = "".join(
         f'<li><span class="rc-dot"></span><span>{esc(item)}</span></li>'
@@ -2738,16 +3015,41 @@ def _render_tier3(snapshot: Mapping[str, Any], role: str, role_copy: Mapping[str
             st.markdown(f'<div class="rc-chart-card-head">{esc(digest["chart_title"])}</div>', unsafe_allow_html=True)
             st.markdown(_render_hitl_matrix(role), unsafe_allow_html=True)
         else:
-            st.markdown(f'<div class="rc-chart-card-head">{esc(digest["chart_title"])}</div>', unsafe_allow_html=True)
-            fig = _render_tier3_chart(sec_key, role)
+            rq1_view = "compare"
+            if sec_key == "rq1_uncertainty":
+                opts = (
+                    ["Tổng thể vs. Ít mẫu", "Thử thách bão Helene"]
+                    if role == "reviewer"
+                    else ["Overall vs. Sparse", "Stress-test bão Helene"]
+                )
+                picked_rq1 = st.segmented_control(
+                    "Góc nhìn RQ1",
+                    options=opts,
+                    default=opts[0],
+                    label_visibility="collapsed",
+                    key=f"rc_rq1_view_{role}",
+                )
+                if picked_rq1 == opts[1]:
+                    rq1_view = "helene"
+            chart_head = (
+                digest["chart_title"]
+                if rq1_view == "compare"
+                else (
+                    "Bỏ trận bão lớn giúp cách tự chỉnh trễ bật lại từ 81.72% lên 90.84%"
+                    if role == "reviewer"
+                    else "Bỏ Helene: V4 ACI bật lại 90.84% (Full Test: 81.72% do trễ 180 ngày)"
+                )
+            )
+            st.markdown(f'<div class="rc-chart-card-head">{esc(chart_head)}</div>', unsafe_allow_html=True)
+            fig = _render_tier3_chart(sec_key, role, rq1_view=rq1_view)
             st.plotly_chart(fig, use_container_width=True, config={"displayModeBar": False})
 
     if role == "qa":
         meta = snapshot["meta"]
         st.markdown(
             f'<div class="rc-qa-footer">'
-            f'section={esc(sec_key)} · rq2_positive={meta["rq2_positive"]} · '
-            f'shap_weight={meta["shap_weight"]:.1f} · sprint1_4_tests=120/120 · '
+            f'section={esc(sec_key)} · commit=393d574 · snapshot_date={esc(meta["snapshot_date"])} · '
+            f'lockbox=opened_once · rq2_positive={meta["rq2_positive"]} · shap_weight={meta["shap_weight"]:.1f} · '
             f'source=document/BAO_CAO_TONG_HOP_RQ1_RQ3.md'
             "</div>",
             unsafe_allow_html=True,
@@ -2768,9 +3070,9 @@ def _render_tier4(snapshot: Mapping[str, Any], role: str, role_copy: Mapping[str
     _render_tier_header(4, t4_title, subtitle="Hành trình trưởng thành vận hành — mỗi chặng kiểm chứng 1 lớp an toàn")
 
     story_arc = (
-        "Hành trình 5 chặng: Thử cơ bản (3 hồ sơ) → Vá theo dõi lỗi → Tổng hợp 17 tình huống → Kiểm tra chéo máy chủ → Mở thử trên web."
+        "5 chặng: Thử cơ bản → Vá theo dõi lỗi → Tích hợp 17 hồ sơ → Kiểm tra máy chủ → Mở thử web."
         if role == "reviewer"
-        else "Hành trình trưởng thành 5 chặng: Smoke trước sửa (lộ thiếu tracking) → Vá 3/3 → Tích hợp E6 (0/6 trường cấm) → Đối chiếu Colab/Linux → Cloud Smoke."
+        else "5 chặng trưởng thành: Smoke → Vá tracking 3/3 → E6 (0/6 cấm) → Colab/Linux → Cloud Smoke."
     )
     st.markdown(f'<div class="rc-story-arc">{esc(story_arc)}</div>', unsafe_allow_html=True)
 
@@ -2844,8 +3146,8 @@ def _render_tier4(snapshot: Mapping[str, Any], role: str, role_copy: Mapping[str
         r_pill = "Đang chờ phê duyệt trước khi dùng thử rộng"
         r_pill_cls = "rc-pending-pill plain"
         r_summary = (
-            f"Kết luận nhanh: {ready_count}/{len(dod_items)} phần kỹ thuật cốt lõi đã hoàn tất; "
-            f"{pending_count}/{len(dod_items)} phần còn lại là bước xin ý kiến và ký duyệt trước khi mở rộng quy mô."
+            f"{ready_count}/{len(dod_items)} phần kỹ thuật xong · "
+            f"{pending_count}/{len(dod_items)} phần chờ ký duyệt trước khi mở rộng."
         )
         legend_ready = f"{ready_count}/{len(dod_items)} hạng mục kỹ thuật đã xong"
         legend_pending = f"{pending_count}/{len(dod_items)} hạng mục chờ người phụ trách duyệt"
@@ -2855,8 +3157,8 @@ def _render_tier4(snapshot: Mapping[str, Any], role: str, role_copy: Mapping[str
         r_pill = meta["decision_status"]
         r_pill_cls = "rc-pending-pill"
         r_summary = (
-            f"Kết luận điều hành: {ready_count}/{len(dod_items)} hàng rào kỹ thuật đã sẵn sàng; "
-            f"{pending_count}/{len(dod_items)} mục còn lại là phê duyệt quản trị bắt buộc (chữ ký Owner/QA) trước khi mở rộng pilot."
+            f"{ready_count}/{len(dod_items)} mục kỹ thuật sẵn sàng · "
+            f"{pending_count}/{len(dod_items)} mục chờ phê duyệt quản trị (Owner/QA)."
         )
         legend_ready = f"{ready_count}/{len(dod_items)} Sẵn sàng kỹ thuật"
         legend_pending = f"{pending_count}/{len(dod_items)} Chờ phê duyệt"
@@ -2905,40 +3207,6 @@ def _render_tier4(snapshot: Mapping[str, Any], role: str, role_copy: Mapping[str
         )
 
 
-def _render_rain_backdrop() -> None:
-    drops: list[str] = []
-    count = 36
-    for idx in range(count):
-        depth = (idx % 3) + 1
-        left = round(((idx * 29.7 + 4.3) % 98.0) + 1.0, 2)
-        if depth == 1:
-            height = 28 + (idx * 7) % 16
-            width = 1.0
-            opacity = round(0.28 + ((idx * 5) % 14) * 0.01, 2)
-            duration = round(2.3 + ((idx * 3) % 9) * 0.14, 2)
-        elif depth == 2:
-            height = 42 + (idx * 9) % 20
-            width = 1.5
-            opacity = round(0.42 + ((idx * 7) % 16) * 0.01, 2)
-            duration = round(1.55 + ((idx * 5) % 8) * 0.11, 2)
-        else:
-            height = 56 + (idx * 11) % 24
-            width = 2.0
-            opacity = round(0.50 + ((idx * 3) % 18) * 0.01, 2)
-            duration = round(1.05 + ((idx * 4) % 7) * 0.09, 2)
-        delay = round(-((idx * 0.37) % duration), 2)
-        drops.append(
-            f'<span class="rc-raindrop d{depth}" '
-            f'style="left:{left}%;height:{height}px;width:{width}px;'
-            f'opacity:{opacity};animation-duration:{duration}s;'
-            f'animation-delay:{delay}s;"></span>'
-        )
-    st.markdown(
-        f'<div class="rc-rain-backdrop" aria-hidden="true">{"".join(drops)}</div>',
-        unsafe_allow_html=True,
-    )
-
-
 def main() -> None:
     st.set_page_config(
         page_title="Blue Umbrella · Nhóm KMN",
@@ -2946,7 +3214,6 @@ def main() -> None:
         initial_sidebar_state="collapsed",
     )
     _inject_css()
-    _render_rain_backdrop()
 
     try:
         snapshot = _get_snapshot()

@@ -389,3 +389,109 @@ def test_apptest_four_tiers_and_readiness_bento() -> None:
             assert banned_tok not in rev_main_md, f"Thuật ngữ '{banned_tok}' lộ ở Chuyên viên tab {sec_key}"
     assert "5/9" in rev_main_md and "4/9" in rev_main_md
     assert "Đang chờ phê duyệt trước khi dùng thử rộng" in rev_main_md
+
+
+def test_rq1_v4_sparse_is_88_78_and_helene_toggle_works() -> None:
+    import importlib.util
+
+    spec = importlib.util.spec_from_file_location("rc_app_mod", str(APP_PATH))
+    assert spec is not None and spec.loader is not None
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+
+    fig_cmp = mod._render_tier3_chart("rq1_uncertainty", "leader", rq1_view="compare")
+    sparse_trace = next(t for t in fig_cmp.data if "Sparse" in (t.name or ""))
+    y_vals = list(sparse_trace.y)
+    assert y_vals[-1] == pytest.approx(88.78, abs=1e-6)
+    assert 90.84 not in y_vals
+
+    fig_helene = mod._render_tier3_chart("rq1_uncertainty", "leader", rq1_view="helene")
+    assert len(fig_helene.data) == 2
+
+    # Ensure AppTest toggle renders both views cleanly
+    at = AppTest.from_file(str(APP_PATH), default_timeout=20).run()
+    assert not at.exception
+    rq1_toggle = next(w for w in at.segmented_control if w.key == "rc_rq1_view_leader")
+    rq1_toggle.set_value("Stress-test bão Helene").run()
+    assert not at.exception
+    assert "90.84%" in _all_rendered_markdown(at)
+
+
+def test_gate6_syncs_with_tier1_dss_action_and_gate1_has_no_future_leak() -> None:
+    snap = load_and_validate_snapshot()
+    at = AppTest.from_file(str(APP_PATH), default_timeout=20).run()
+    assert not at.exception
+
+    # Gate 1 summary strip must NOT leak width_uncapped (belongs to Gates 4–5)
+    assert "width_uncapped" not in _all_rendered_markdown(at).split("id=\"tier-3\"")[0]
+
+    # Change Tầng 1 DSS action to override and switch to Gate 6
+    dss_ctrl = next(w for w in at.segmented_control if w.key == "rc_dss_action")
+    dss_ctrl.set_value("Bỏ qua gợi ý").run()
+    assert not at.exception
+    picker = next(w for w in at.segmented_control if w.key == "rc_step_picker_leader")
+    picker.set_value(snap["roles_copy"]["leader"]["step_labels"][5]).run()
+    assert not at.exception
+    assert "Đã ghi nhận: Bỏ qua gợi ý" in _all_rendered_markdown(at)
+
+
+def test_reviewer_mode_expanded_zero_jargon_across_cases_and_tabs() -> None:
+    at = AppTest.from_file(str(APP_PATH), default_timeout=20).run()
+    assert not at.exception
+    at.session_state["rc_role"] = "reviewer"
+    at.run()
+    assert not at.exception
+
+    strict_tokens = (
+        "[mock]",
+        "[S5]",
+        "CQR",
+        "WAPE",
+        "tau_width_80",
+        "QA-04",
+        "waterDepth",
+        "county_fips",
+        "review_normally",
+        "continue_review",
+        "RQ1",
+        "RQ2",
+        "RQ3",
+        "SSE",
+        "SER",
+    )
+
+    for cid in ("narrow_normal", "sparse_wide_escalate", "borderline_cap_review", "post_loss_leak", "dirty_id_or_log_error"):
+        next(b for b in at.button if b.key == f"rc_case_btn_{cid}").click().run()
+        assert not at.exception
+        raw_md = _main_page_markdown_outside_popover(at)
+        no_style = re.sub(r"<style.*?</style>", " ", raw_md, flags=re.S | re.I)
+        visible_text = re.sub(r"<[^>]+>", " ", no_style)
+        for tok in strict_tokens:
+            if tok.startswith("["):
+                assert tok not in visible_text, f"Token '{tok}' leaked in reviewer case={cid}"
+            else:
+                assert not re.search(rf"(?<![A-Za-z0-9_]){re.escape(tok)}(?![A-Za-z0-9_])", visible_text), (
+                    f"Token '{tok}' leaked in reviewer case={cid}"
+                )
+
+
+def test_blocked_scenarios_hide_mock_amount_and_dss_action_buttons() -> None:
+    at = AppTest.from_file(str(APP_PATH), default_timeout=20).run()
+    assert not at.exception
+    for cid in ("post_loss_leak", "dirty_id_or_log_error"):
+        next(b for b in at.button if b.key == f"rc_case_btn_{cid}").click().run()
+        assert not at.exception
+        assert "$42,000" not in _all_rendered_markdown(at)
+        assert not any(w.key == "rc_dss_action" for w in at.segmented_control)
+
+
+def test_query_param_deep_link_initialization() -> None:
+    at = AppTest.from_file(str(APP_PATH), default_timeout=20)
+    at.query_params["role"] = "chuyen_vien"
+    at.query_params["case"] = "2"
+    at.query_params["tab"] = "rq3"
+    at.run()
+    assert not at.exception
+    assert at.session_state["rc_role"] == "reviewer"
+    assert at.session_state["rc_scenario_id"] == "sparse_wide_escalate"
+    assert at.session_state["rc_xai_tab"] == "rq3_routing"
