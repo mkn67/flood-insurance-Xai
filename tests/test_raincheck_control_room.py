@@ -158,6 +158,33 @@ def _main_page_markdown_outside_popover(at: AppTest) -> str:
     return "\n".join(m.value for m in at.markdown if id(m) not in popover_ids)
 
 
+def _go_to_page(at: AppTest, target: str) -> None:
+    """Navigate between the 4 pages using footer Next/Prev buttons."""
+    # Order: 1=dss, 2=xai, 3=research, 4=readiness
+    def _current_page() -> str:
+        keys = {b.key for b in at.button}
+        if "rc_nav_next_2" in keys:
+            return "dss"
+        if "rc_nav_prev_1" in keys and "rc_nav_next_3" in keys:
+            return "xai"
+        if "rc_nav_prev_2" in keys and "rc_nav_next_4" in keys:
+            return "research"
+        return "readiness"
+
+    order = ["dss", "xai", "research", "readiness"]
+    next_keys = {"dss": "rc_nav_next_2", "xai": "rc_nav_next_3", "research": "rc_nav_next_4"}
+    prev_keys = {"xai": "rc_nav_prev_1", "research": "rc_nav_prev_2", "readiness": "rc_nav_prev_3"}
+
+    for _ in range(5):
+        cur = _current_page()
+        if cur == target:
+            return
+        btn_key = next_keys[cur] if order.index(cur) < order.index(target) else prev_keys[cur]
+        next(b for b in at.button if b.key == btn_key).click().run()
+        assert not at.exception
+    raise AssertionError(f"Không chuyển được tới trang {target}")
+
+
 def test_apptest_default_state_and_no_forbidden_buttons() -> None:
     at = AppTest.from_file(str(APP_PATH), default_timeout=20).run()
     assert not at.exception
@@ -176,15 +203,20 @@ def test_apptest_default_state_and_no_forbidden_buttons() -> None:
     assert "Nhóm KMN" in md
     assert "Chưa hiển thị con số ước tính" not in md
     assert "— Chưa đo (N/A)" not in md
-    # Verified RQ1 real result appears on default Tầng 3 Tab 1
-    assert "91.87%" in md
+    # Default Page 1 stays focused on Tầng 1 (does not dump Tầng 3–4 on same page)
+    assert 'id="tier-1"' in md
+    assert 'id="tier-3"' not in md
+
+    # Navigate to Page 3 (research) and confirm verified RQ1 result
+    _go_to_page(at, "research")
+    assert "91.87%" in _all_rendered_markdown(at)
 
 
 def test_apptest_scenarios_tabs_timeline_and_role_state_preservation() -> None:
     at = AppTest.from_file(str(APP_PATH), default_timeout=20).run()
     assert not at.exception
 
-    # Switch to scenario 4 (post-loss leak) and verify Security Shield card + step auto-jump to 2
+    # Switch to scenario 4 (post-loss leak) on Page 1 and verify Security Shield card + step auto-jump to 2
     btn_leak = next(b for b in at.button if b.key == "rc_case_btn_post_loss_leak")
     btn_leak.click().run()
     assert not at.exception
@@ -194,7 +226,8 @@ def test_apptest_scenarios_tabs_timeline_and_role_state_preservation() -> None:
     assert "Lá chắn an toàn đã kích hoạt (Cổng 2)" in leak_md
     assert "Chưa hiển thị con số ước tính" not in leak_md
 
-    # Switch to Cloud Smoke in Tier 4 and confirm yellow warning banner + zero N/A tiles
+    # Switch to Page 4 (readiness), click Cloud Smoke and confirm yellow warning banner + zero N/A tiles
+    _go_to_page(at, "readiness")
     btn_cloud = next(b for b in at.button if b.key == "rc_run_btn_cloud_smoke")
     btn_cloud.click().run()
     assert not at.exception
@@ -233,14 +266,16 @@ def test_apptest_scenarios_tabs_timeline_and_role_state_preservation() -> None:
     assert "PENDING OWNER/QA DECISION" in pop_md
     assert "v1.0-pretest-freeze" in pop_md
 
-    # Verify Tier 2 buttons work
+    # Verify Page 3 (research) tab buttons work
+    _go_to_page(at, "research")
     for sec_key in ("rq2_shap", "models_and_features", "human_in_the_loop", "rq1_uncertainty"):
         sec_btn = next(b for b in at.button if b.key == f"rc_xai_btn_{sec_key}")
         sec_btn.click().run()
         assert not at.exception
         assert at.session_state["rc_xai_tab"] == sec_key
 
-    # Verify Reset returns to default scenario & step
+    # Navigate back to Page 1 (dss) and verify Reset returns to default scenario & step
+    _go_to_page(at, "dss")
     reset_btn = next(b for b in at.button if b.key == "rc_reset_btn")
     reset_btn.click().run()
     assert not at.exception
@@ -276,7 +311,8 @@ def test_apptest_ribbon_states_popover_and_hitl_matrix() -> None:
     md_s5 = _all_rendered_markdown(at)
     assert 'class="rc-origin-ribbon stop"' in md_s5
 
-    # HITL tab renders clean HTML permission matrix (no truncated override_ignore)
+    # Navigate to Page 3 (research) and verify HITL permission matrix
+    _go_to_page(at, "research")
     next(b for b in at.button if b.key == "rc_xai_btn_human_in_the_loop").click().run()
     md_hitl = _all_rendered_markdown(at)
     assert "override_ignore_suggestion" in md_hitl
@@ -294,6 +330,7 @@ def test_apptest_step_picker_on_change_no_widget_instantiation_error() -> None:
     snap = load_and_validate_snapshot()
     at = AppTest.from_file(str(APP_PATH), default_timeout=20).run()
     assert not at.exception
+    _go_to_page(at, "xai")
 
     # Click step 2 in default 'leader' role
     leader_step_2 = snap["roles_copy"]["leader"]["step_labels"][1]
@@ -328,14 +365,19 @@ def test_apptest_four_tiers_and_readiness_bento() -> None:
     at = AppTest.from_file(str(APP_PATH), default_timeout=20).run()
     assert not at.exception
 
-    md = _all_rendered_markdown(at)
-    for tier_num in (1, 2, 3, 4):
-        assert f'id="tier-{tier_num}"' in md
-        assert f"Tầng {tier_num}" in md
-    assert "5/9" in md and "4/9" in md
-    assert "PENDING OWNER/QA DECISION" in md
+    # Each page hosts its own dedicated tier
+    assert 'id="tier-1"' in _all_rendered_markdown(at)
+    _go_to_page(at, "xai")
+    assert 'id="tier-2"' in _all_rendered_markdown(at)
+    _go_to_page(at, "readiness")
+    rd_md = _all_rendered_markdown(at)
+    assert 'id="tier-4"' in rd_md
+    assert "5/9" in rd_md and "4/9" in rd_md
+    assert "PENDING OWNER/QA DECISION" in rd_md
 
-    # Verify RQ2 & RQ3 verified metrics appear when switching tabs in Tầng 3
+    # Verify RQ2 & RQ3 verified metrics appear when switching tabs on Page 3 (research)
+    _go_to_page(at, "research")
+    assert 'id="tier-3"' in _all_rendered_markdown(at)
     next(b for b in at.button if b.key == "rc_xai_btn_rq2_shap").click().run()
     assert "-0.0765" in _all_rendered_markdown(at)
     next(b for b in at.button if b.key == "rc_xai_btn_models_and_features").click().run()
@@ -355,7 +397,7 @@ def test_apptest_four_tiers_and_readiness_bento() -> None:
         assert label in s1_md
     assert "91.87%" in s1_md and "-13.38pp" in s1_md and "97.48%" in s1_md
 
-    # Reviewer mode keeps 4 tiers, 6 Sprint 1–4 tabs & readiness strip clean with zero technical jargon
+    # Reviewer mode keeps 6 Sprint 1–4 tabs clean with zero technical jargon
     role_widget = next(w for w in at.segmented_control if w.key == "rc_role_widget")
     role_widget.set_value(snap["roles_copy"]["reviewer"]["label"]).run()
     assert not at.exception
@@ -387,8 +429,11 @@ def test_apptest_four_tiers_and_readiness_bento() -> None:
             "GLM",
         ):
             assert banned_tok not in rev_main_md, f"Thuật ngữ '{banned_tok}' lộ ở Chuyên viên tab {sec_key}"
-    assert "5/9" in rev_main_md and "4/9" in rev_main_md
-    assert "Đang chờ phê duyệt trước khi dùng thử rộng" in rev_main_md
+
+    _go_to_page(at, "readiness")
+    rd_rev_md = _main_page_markdown_outside_popover(at)
+    assert "5/9" in rd_rev_md and "4/9" in rd_rev_md
+    assert "Đang chờ phê duyệt trước khi dùng thử rộng" in rd_rev_md
 
 
 def test_rq1_v4_sparse_is_88_78_and_helene_toggle_works() -> None:
@@ -408,9 +453,10 @@ def test_rq1_v4_sparse_is_88_78_and_helene_toggle_works() -> None:
     fig_helene = mod._render_tier3_chart("rq1_uncertainty", "leader", rq1_view="helene")
     assert len(fig_helene.data) == 2
 
-    # Ensure AppTest toggle renders both views cleanly
+    # Ensure AppTest toggle renders both views cleanly on Page 3 (research)
     at = AppTest.from_file(str(APP_PATH), default_timeout=20).run()
     assert not at.exception
+    _go_to_page(at, "research")
     rq1_toggle = next(w for w in at.segmented_control if w.key == "rc_rq1_view_leader")
     rq1_toggle.set_value("Stress-test bão Helene").run()
     assert not at.exception
@@ -422,13 +468,16 @@ def test_gate6_syncs_with_tier1_dss_action_and_gate1_has_no_future_leak() -> Non
     at = AppTest.from_file(str(APP_PATH), default_timeout=20).run()
     assert not at.exception
 
-    # Gate 1 summary strip must NOT leak width_uncapped (belongs to Gates 4–5)
-    assert "width_uncapped" not in _all_rendered_markdown(at).split("id=\"tier-3\"")[0]
-
-    # Change Tầng 1 DSS action to override and switch to Gate 6
+    # Change DSS action to override on Page 1 (dss), then switch to Page 2 (xai)
     dss_ctrl = next(w for w in at.segmented_control if w.key == "rc_dss_action")
     dss_ctrl.set_value("Bỏ qua gợi ý").run()
     assert not at.exception
+    _go_to_page(at, "xai")
+
+    # Gate 1 summary strip must NOT leak width_uncapped (belongs to Gates 4–5)
+    assert "width_uncapped" not in _all_rendered_markdown(at)
+
+    # Switch to Gate 6 and confirm cross-page sync from Page 1
     picker = next(w for w in at.segmented_control if w.key == "rc_step_picker_leader")
     picker.set_value(snap["roles_copy"]["leader"]["step_labels"][5]).run()
     assert not at.exception
@@ -490,8 +539,10 @@ def test_query_param_deep_link_initialization() -> None:
     at.query_params["role"] = "chuyen_vien"
     at.query_params["case"] = "2"
     at.query_params["tab"] = "rq3"
+    at.query_params["page"] = "research"
     at.run()
     assert not at.exception
     assert at.session_state["rc_role"] == "reviewer"
     assert at.session_state["rc_scenario_id"] == "sparse_wide_escalate"
     assert at.session_state["rc_xai_tab"] == "rq3_routing"
+    assert 'id="tier-3"' in _all_rendered_markdown(at)

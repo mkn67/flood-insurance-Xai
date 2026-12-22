@@ -200,6 +200,18 @@ DEEP_LINK_TAB_MAP = {
     "human_in_the_loop": "human_in_the_loop",
 }
 
+DEEP_LINK_PAGE_MAP = {
+    "1": "dss",
+    "dss": "dss",
+    "2": "xai",
+    "xai": "xai",
+    "xai-trace": "xai",
+    "3": "research",
+    "research": "research",
+    "4": "readiness",
+    "readiness": "readiness",
+}
+
 REVIEWER_RUN_COPY: dict[str, dict[str, str]] = {
     "d048fa57145b4817": {
         "label": "Đợt thử 1",
@@ -541,10 +553,15 @@ def _inject_css() -> None:
             -webkit-font-smoothing: antialiased;
         }}
         header[data-testid="stHeader"] {{
-            background: transparent !important;
-            pointer-events: none !important;
-            height: 0 !important;
-            min-height: 0 !important;
+            background: rgba(255, 255, 255, 0.96) !important;
+            backdrop-filter: blur(8px);
+            border-bottom: 1px solid {LINE} !important;
+            pointer-events: auto !important;
+        }}
+        header[data-testid="stHeader"] a[aria-current="page"],
+        [data-testid="stTopNavLink"][aria-current="page"] {{
+            color: {ACCENT} !important;
+            font-weight: 700 !important;
         }}
         [data-testid="stAppDeployButton"],
         [data-testid="stDeployButton"] {{
@@ -554,11 +571,41 @@ def _inject_css() -> None:
             pointer-events: auto !important;
         }}
         .block-container {{
-            padding-top: 1.5rem !important;
-            padding-bottom: 3.0rem !important;
+            padding-top: 4.1rem !important;
+            padding-bottom: 2.4rem !important;
             padding-left: 1.5rem !important;
             padding-right: 1.5rem !important;
             max-width: 1380px;
+        }}
+        .rc-context-bar {{
+            background: {SURFACE};
+            border: 1px solid {LINE};
+            border-radius: 10px;
+            padding: 9px 14px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            flex-wrap: wrap;
+            box-shadow: 0 1px 2px rgba(15, 23, 42, 0.03);
+        }}
+        .rc-context-meta {{
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            flex-wrap: wrap;
+            font-size: 13px;
+            color: {INK};
+        }}
+        .rc-page-nav-divider {{
+            margin-top: 18px;
+            padding-top: 12px;
+            border-top: 1px solid {LINE};
+        }}
+        .rc-header-right-stack {{
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
         }}
         div[data-testid="stVerticalBlock"] {{
             gap: 0.68rem;
@@ -1743,6 +1790,9 @@ def _init_state(snapshot: Mapping[str, Any]) -> None:
         raw_tab = str(qp.get("tab", "")).strip().lower()
         if raw_tab in DEEP_LINK_TAB_MAP:
             st.session_state["rc_xai_tab"] = DEEP_LINK_TAB_MAP[raw_tab]
+        raw_page = str(qp.get("page", "")).strip().lower()
+        if raw_page in DEEP_LINK_PAGE_MAP:
+            st.session_state["_rc_pending_page"] = DEEP_LINK_PAGE_MAP[raw_page]
 
 
 def _pick_role_text(mapping: Mapping[str, Any], field_base: str, role: str) -> str:
@@ -2526,7 +2576,7 @@ def _render_header(snapshot: Mapping[str, Any], role: str, role_copy: Mapping[st
     )
     banner_cls = "qa" if role == "qa" else ("reviewer" if role == "reviewer" else "")
 
-    h_left, h_right = st.columns([3.7, 2.3], vertical_alignment="center")
+    h_left, h_right = st.columns([3.5, 2.5], vertical_alignment="center")
     with h_left:
         st.markdown(
             f'<div class="rc-navbar">'
@@ -2545,16 +2595,6 @@ def _render_header(snapshot: Mapping[str, Any], role: str, role_copy: Mapping[st
             unsafe_allow_html=True,
         )
     with h_right:
-        pop_col, hint_col = st.columns([1.2, 1.4], vertical_alignment="center")
-        with pop_col:
-            with st.popover("📄 Go/No-Go", use_container_width=True):
-                _render_popover_body(snapshot)
-        with hint_col:
-            hint_txt = f"Snapshot {meta['snapshot_date']} · Chế độ: {role_copy['label']}"
-            st.markdown(f'<div class="rc-role-hint">{esc(hint_txt)}</div>', unsafe_allow_html=True)
-
-    r_ctrl, r_jump = st.columns([2.6, 3.4], vertical_alignment="center")
-    with r_ctrl:
         role_label_map = {k: snapshot["roles_copy"][k]["label"] for k in ROLE_ORDER}
         label_to_role = {v: k for k, v in role_label_map.items()}
 
@@ -2583,27 +2623,13 @@ def _render_header(snapshot: Mapping[str, Any], role: str, role_copy: Mapping[st
             key="rc_role_widget",
             on_change=_sync_role_from_widget,
         )
-    with r_jump:
-        if role == "reviewer":
-            jumps = [
-                ("01", "Hỗ trợ chọn", "#tier-1"),
-                ("02", "6 bước", "#tier-2"),
-                ("03", "Kiểm chứng", "#tier-3"),
-                ("04", "Sẵn sàng", "#tier-4"),
-            ]
-        else:
-            jumps = [
-                ("01", "Hỗ trợ QĐ", "#tier-1"),
-                ("02", "XAI 6 bước", "#tier-2"),
-                ("03", "RQ1–RQ3", "#tier-3"),
-                ("04", "Bằng chứng", "#tier-4"),
-            ]
-        jump_html = "".join(
-            f'<a class="rc-jump-pill" href="{href}">'
-            f'<span class="rc-jump-num">{num}</span><span>{esc(lbl)}</span></a>'
-            for num, lbl, href in jumps
-        )
-        st.markdown(f'<div class="rc-jump-bar">{jump_html}</div>', unsafe_allow_html=True)
+        pop_col, hint_col = st.columns([1.15, 1.35], vertical_alignment="center")
+        with pop_col:
+            with st.popover("📄 Go/No-Go", use_container_width=True):
+                _render_popover_body(snapshot)
+        with hint_col:
+            hint_txt = f"Snapshot {meta['snapshot_date']}"
+            st.markdown(f'<div class="rc-role-hint">{esc(hint_txt)}</div>', unsafe_allow_html=True)
 
 
 def _ribbon_style_and_text(case: Mapping[str, Any], role: str, role_copy: Mapping[str, Any]) -> tuple[str, str]:
@@ -2624,17 +2650,28 @@ def _ribbon_style_and_text(case: Mapping[str, Any], role: str, role_copy: Mappin
     return "stop", txt
 
 
-def _render_tier1_and_tier2(snapshot: Mapping[str, Any], role: str, role_copy: Mapping[str, Any]) -> None:
-    esc = html.escape
+def _compute_active_dss_state(active_case: Mapping[str, Any]) -> tuple[str | None, str | None, str]:
+    """Read cross-page DSS decision & reason from persistent non-widget session_state dicts."""
+    if active_case["data_origin"] != "illustrative_mock":
+        return None, None, ""
+    sid = active_case["scenario_id"]
+    d_key = active_case["decision_key"]
+    recommended_action = "escalate" if d_key == "escalate" else "continue_review"
+    action_store = st.session_state.setdefault("_rc_dss_action_by_case", {})
+    reason_store = st.session_state.setdefault("_rc_dss_reason_by_case", {})
+    chosen_key = action_store.get(sid, recommended_action)
+    if chosen_key not in DSS_ACTIONS:
+        chosen_key = recommended_action
+    reason_note = ""
+    if chosen_key == "escalate":
+        reason_note = reason_store.get(f"{sid}:escalate", DSS_ESCALATE_REASONS[0])
+    elif chosen_key == "override_ignore_suggestion":
+        reason_note = reason_store.get(f"{sid}:override", DSS_OVERRIDE_REASONS[0])
+    return recommended_action, chosen_key, reason_note
+
+
+def _render_scenario_buttons(snapshot: Mapping[str, Any], role_copy: Mapping[str, Any]) -> Mapping[str, Any]:
     cases = snapshot["walkthrough_cases"]
-
-    t1_title = (
-        "Bàn làm việc hỗ trợ ưu tiên hồ sơ"
-        if role == "reviewer"
-        else ("Bàn làm việc Hỗ trợ Quyết định (DSS)" if role == "leader" else "DSS Workbench & Decision Receipt")
-    )
-    _render_tier_header(1, t1_title, right_tag=role_copy["sim_banner"])
-
     btn_cols = st.columns([1, 1, 1, 1, 1, 0.65])
     current_id = st.session_state["rc_scenario_id"]
     for idx, case in enumerate(cases):
@@ -2652,10 +2689,24 @@ def _render_tier1_and_tier2(snapshot: Mapping[str, Any], role: str, role_copy: M
     with btn_cols[5]:
         if st.button("Đặt lại\n(mặc định)", key="rc_reset_btn", use_container_width=True):
             st.session_state["rc_scenario_id"] = DEFAULT_SCENARIO_ID
+            st.session_state["_rc_dss_action_by_case"] = {}
+            st.session_state["_rc_dss_reason_by_case"] = {}
+            st.session_state.pop("_rc_last_dss_scenario", None)
             _set_selected_step(DEFAULT_STEP, snapshot)
             st.rerun()
+    return next(c for c in cases if c["scenario_id"] == st.session_state["rc_scenario_id"])
 
-    active_case = next(c for c in cases if c["scenario_id"] == st.session_state["rc_scenario_id"])
+
+def _render_tier1(snapshot: Mapping[str, Any], role: str, role_copy: Mapping[str, Any]) -> None:
+    esc = html.escape
+    t1_title = (
+        "Bàn làm việc hỗ trợ ưu tiên hồ sơ"
+        if role == "reviewer"
+        else ("Bàn làm việc Hỗ trợ Quyết định (DSS)" if role == "leader" else "DSS Workbench & Decision Receipt")
+    )
+    _render_tier_header(1, t1_title, right_tag=role_copy["sim_banner"])
+
+    active_case = _render_scenario_buttons(snapshot, role_copy)
     ribbon_cls, ribbon_text = _ribbon_style_and_text(active_case, role, role_copy)
     st.markdown(
         f'<div class="rc-origin-ribbon {ribbon_cls}"><span>{esc(ribbon_text)}</span></div>',
@@ -2667,8 +2718,6 @@ def _render_tier1_and_tier2(snapshot: Mapping[str, Any], role: str, role_copy: M
     reason_text = _pick_role_text(active_case, "reason", role)
     trigger_text = _pick_role_text(active_case, "trigger_field", role)
 
-    active_dss_action: str | None = None
-    active_dss_reason = ""
     left_r, right_r = st.columns([2.05, 1.4], vertical_alignment="top")
     with left_r:
         if active_case["data_origin"] == "illustrative_mock" and active_case["receipt"] is not None:
@@ -2747,33 +2796,56 @@ def _render_tier1_and_tier2(snapshot: Mapping[str, Any], role: str, role_copy: M
         )
 
         if active_case["data_origin"] == "illustrative_mock":
+            sid = active_case["scenario_id"]
+            action_store = st.session_state.setdefault("_rc_dss_action_by_case", {})
+            reason_store = st.session_state.setdefault("_rc_dss_reason_by_case", {})
             recommended_action = "escalate" if d_key == "escalate" else "continue_review"
-            if st.session_state.get("_rc_last_dss_scenario") != active_case["scenario_id"]:
-                st.session_state["rc_dss_action"] = DSS_ACTION_LABELS[recommended_action]
-                st.session_state["_rc_last_dss_scenario"] = active_case["scenario_id"]
+            saved_action = action_store.get(sid, recommended_action)
+            if (
+                st.session_state.get("_rc_last_dss_scenario") != sid
+                or "rc_dss_action" not in st.session_state
+            ):
+                st.session_state["rc_dss_action"] = DSS_ACTION_LABELS[saved_action]
+                st.session_state["_rc_last_dss_scenario"] = sid
+
+            def _sync_dss_action() -> None:
+                lbl = st.session_state.get("rc_dss_action")
+                if lbl in DSS_ACTION_BY_LABEL:
+                    action_store[sid] = DSS_ACTION_BY_LABEL[lbl]
 
             picked_lbl = st.segmented_control(
                 "Quyết định của chuyên viên (mô phỏng)",
                 options=[DSS_ACTION_LABELS[k] for k in DSS_ACTIONS],
                 key="rc_dss_action",
+                on_change=_sync_dss_action,
             )
-            chosen_key = DSS_ACTION_BY_LABEL.get(picked_lbl or "", recommended_action)
+            chosen_key = DSS_ACTION_BY_LABEL.get(picked_lbl or "", saved_action)
+            action_store[sid] = chosen_key
+
             reason_note = ""
             if chosen_key == "escalate":
+                saved_esc = reason_store.get(f"{sid}:escalate", DSS_ESCALATE_REASONS[0])
+                if "rc_dss_reason_escalate" not in st.session_state or st.session_state.get("_rc_last_esc_sid") != sid:
+                    st.session_state["rc_dss_reason_escalate"] = saved_esc
+                    st.session_state["_rc_last_esc_sid"] = sid
                 reason_note = st.selectbox(
                     "Lý do chuyển cấp trên",
                     options=list(DSS_ESCALATE_REASONS),
                     key="rc_dss_reason_escalate",
                 )
+                reason_store[f"{sid}:escalate"] = reason_note
             elif chosen_key == "override_ignore_suggestion":
+                saved_ovr = reason_store.get(f"{sid}:override", DSS_OVERRIDE_REASONS[0])
+                if "rc_dss_reason_override" not in st.session_state or st.session_state.get("_rc_last_ovr_sid") != sid:
+                    st.session_state["rc_dss_reason_override"] = saved_ovr
+                    st.session_state["_rc_last_ovr_sid"] = sid
                 reason_note = st.selectbox(
                     "Lý do bỏ qua gợi ý",
                     options=list(DSS_OVERRIDE_REASONS),
                     key="rc_dss_reason_override",
                 )
+                reason_store[f"{sid}:override"] = reason_note
 
-            active_dss_action = chosen_key
-            active_dss_reason = reason_note
             agreed = chosen_key == recommended_action
             rec_cls = "rc-dss-receipt" if agreed else "rc-dss-receipt override"
             status_txt = (
@@ -2792,6 +2864,9 @@ def _render_tier1_and_tier2(snapshot: Mapping[str, Any], role: str, role_copy: M
                 unsafe_allow_html=True,
             )
 
+
+def _render_tier2(snapshot: Mapping[str, Any], role: str, role_copy: Mapping[str, Any]) -> None:
+    esc = html.escape
     t2_title = (
         "Cách hệ thống đi qua 6 bước"
         if role == "reviewer"
@@ -2800,9 +2875,36 @@ def _render_tier1_and_tier2(snapshot: Mapping[str, Any], role: str, role_copy: M
     t2_sub = (
         "Chọn bước bên dưới sơ đồ để xem chi tiết"
         if role == "reviewer"
-        else "Cổng lỗi khóa cứng toàn bộ bước sau · đồng bộ live với Tầng 1"
+        else "Cổng lỗi khóa cứng toàn bộ bước sau · đồng bộ live với Trang 01"
     )
     _render_tier_header(2, t2_title, subtitle=t2_sub)
+
+    active_case = _render_scenario_buttons(snapshot, role_copy)
+    cases = snapshot["walkthrough_cases"]
+    active_idx = next(i for i, c in enumerate(cases) if c["scenario_id"] == active_case["scenario_id"])
+    case_name_short = role_copy["case_labels"][active_idx].replace("\n", " · ")
+    d_key = active_case["decision_key"]
+    d_label = role_copy["decision_labels"][d_key]
+    _, active_dss_action, active_dss_reason = _compute_active_dss_state(active_case)
+    trigger_text = _pick_role_text(active_case, "trigger_field", role)
+
+    action_pill_html = ""
+    if active_case["data_origin"] == "illustrative_mock" and active_dss_action:
+        act_lbl = DSS_ACTION_LABELS.get(active_dss_action, active_dss_action)
+        action_pill_html = (
+            f'<span style="font-size:12px;color:{INK_SOFT};font-weight:600;">'
+            f'Quyết định đang chọn: <strong style="color:{ACCENT_DARK};">{esc(act_lbl)}</strong></span>'
+        )
+    st.markdown(
+        '<div class="rc-context-bar">'
+        '<div class="rc-context-meta">'
+        f'<span><strong>Hồ sơ đang xem:</strong> {esc(case_name_short)}</span>'
+        f'<span class="rc-badge {esc(d_key)}" style="padding:3px 10px;font-size:11.5px;">{esc(d_label)}</span>'
+        "</div>"
+        f"<div>{action_pill_html}</div>"
+        "</div>",
+        unsafe_allow_html=True,
+    )
 
     _render_xai_svg(
         active_case,
@@ -2846,7 +2948,7 @@ def _render_tier1_and_tier2(snapshot: Mapping[str, Any], role: str, role_copy: M
         act_lbl = DSS_ACTION_LABELS.get(active_dss_action, active_dss_action)
         short_headline = f"Đã ghi nhận: {act_lbl}"
         extra = f" · Lý do: {active_dss_reason}" if active_dss_reason else ""
-        what_text = f"Thao tác chuyên viên đang chọn ở Tầng 1: {act_lbl}{extra}. " + what_text
+        what_text = f"Thao tác chuyên viên đang chọn ở Trang 01: {act_lbl}{extra}. " + what_text
 
     # Gate-specific trigger pill (zero future leakage at Gate 1!)
     if active_case["data_origin"] == "illustrative_mock" and active_case["receipt"] is not None:
@@ -3207,6 +3309,26 @@ def _render_tier4(snapshot: Mapping[str, Any], role: str, role_copy: Mapping[str
         )
 
 
+def _render_page_footer_nav(
+    prev_label: str | None = None,
+    prev_key: str | None = None,
+    prev_page: Any = None,
+    next_label: str | None = None,
+    next_key: str | None = None,
+    next_page: Any = None,
+) -> None:
+    st.markdown('<div class="rc-page-nav-divider"></div>', unsafe_allow_html=True)
+    left_col, _, right_col = st.columns([1.4, 2.2, 1.4])
+    with left_col:
+        if prev_label and prev_page is not None:
+            if st.button(prev_label, key=prev_key, use_container_width=True):
+                st.switch_page(prev_page)
+    with right_col:
+        if next_label and next_page is not None:
+            if st.button(next_label, key=next_key, type="primary", use_container_width=True):
+                st.switch_page(next_page)
+
+
 def main() -> None:
     st.set_page_config(
         page_title="Blue Umbrella · Nhóm KMN",
@@ -3232,10 +3354,91 @@ def main() -> None:
     role = st.session_state["rc_role"]
     role_copy = snapshot["roles_copy"][role]
 
-    _render_header(snapshot, role, role_copy)
-    _render_tier1_and_tier2(snapshot, role, role_copy)
-    _render_tier3(snapshot, role, role_copy)
-    _render_tier4(snapshot, role, role_copy)
+    if role == "reviewer":
+        t_p1, t_p2, t_p3, t_p4 = (
+            "01 · Hỗ trợ ưu tiên",
+            "02 · 6 bước giải thích",
+            "03 · Kết quả kiểm chứng",
+            "04 · Sẵn sàng vận hành",
+        )
+    else:
+        t_p1, t_p2, t_p3, t_p4 = (
+            "01 · Hỗ trợ quyết định",
+            "02 · Đường đi XAI 6 bước",
+            "03 · Nghiên cứu RQ1–RQ3",
+            "04 · Bằng chứng & Go/No-Go",
+        )
+
+    def _page_dss() -> None:
+        r = st.session_state["rc_role"]
+        rc = snapshot["roles_copy"][r]
+        _render_header(snapshot, r, rc)
+        _render_tier1(snapshot, r, rc)
+        _render_page_footer_nav(
+            next_label="Tiếp: Xem 6 bước giải thích →" if r == "reviewer" else "Tiếp: Xem đường đi 6 bước →",
+            next_key="rc_nav_next_2",
+            next_page=page_xai,
+        )
+
+    def _page_xai() -> None:
+        r = st.session_state["rc_role"]
+        rc = snapshot["roles_copy"][r]
+        _render_header(snapshot, r, rc)
+        _render_tier2(snapshot, r, rc)
+        _render_page_footer_nav(
+            prev_label="← Quay lại Hỗ trợ ưu tiên" if r == "reviewer" else "← Quay lại Hỗ trợ QĐ",
+            prev_key="rc_nav_prev_1",
+            prev_page=page_dss,
+            next_label="Tiếp: Kết quả kiểm chứng →" if r == "reviewer" else "Tiếp: Bằng chứng nghiên cứu →",
+            next_key="rc_nav_next_3",
+            next_page=page_research,
+        )
+
+    def _page_research() -> None:
+        r = st.session_state["rc_role"]
+        rc = snapshot["roles_copy"][r]
+        _render_header(snapshot, r, rc)
+        _render_tier3(snapshot, r, rc)
+        _render_page_footer_nav(
+            prev_label="← 6 bước giải thích" if r == "reviewer" else "← Đường đi 6 bước",
+            prev_key="rc_nav_prev_2",
+            prev_page=page_xai,
+            next_label="Tiếp: Sẵn sàng vận hành →" if r == "reviewer" else "Tiếp: Bằng chứng & Go/No-Go →",
+            next_key="rc_nav_next_4",
+            next_page=page_readiness,
+        )
+
+    def _page_readiness() -> None:
+        r = st.session_state["rc_role"]
+        rc = snapshot["roles_copy"][r]
+        _render_header(snapshot, r, rc)
+        _render_tier4(snapshot, r, rc)
+        _render_page_footer_nav(
+            prev_label="← Kết quả kiểm chứng" if r == "reviewer" else "← Nghiên cứu RQ1–RQ3",
+            prev_key="rc_nav_prev_3",
+            prev_page=page_research,
+        )
+
+    page_dss = st.Page(_page_dss, title=t_p1, url_path="dss", default=True)
+    page_xai = st.Page(_page_xai, title=t_p2, url_path="xai-trace")
+    page_research = st.Page(_page_research, title=t_p3, url_path="research")
+    page_readiness = st.Page(_page_readiness, title=t_p4, url_path="readiness")
+
+    pg = st.navigation([page_dss, page_xai, page_research, page_readiness], position="top")
+
+    pending_page = st.session_state.pop("_rc_pending_page", None)
+    if pending_page:
+        page_lookup = {
+            "dss": page_dss,
+            "xai": page_xai,
+            "research": page_research,
+            "readiness": page_readiness,
+        }
+        target = page_lookup.get(pending_page)
+        if target is not None and target != pg:
+            st.switch_page(target)
+
+    pg.run()
 
 
 if __name__ == "__main__":
