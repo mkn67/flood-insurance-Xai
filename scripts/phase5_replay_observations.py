@@ -20,6 +20,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any, Callable
 
+from scripts.phase5_file_perms import is_private_dir, is_private_file
 from scripts.phase5_pilot_contract import SCHEMA_VERSION
 from scripts.phase5_pilot_review import SAFE_CASE_ID, SAFE_REVIEWER_ID, SAFE_RUN_ID
 from scripts.phase5_pilot_review_log import ReviewerActionEventLogger, ReviewerActionLogError
@@ -254,7 +255,7 @@ class ReplayObservationRecorder:
             info = os.lstat(self.run_dir)
         except OSError:
             raise ObservationError("observation_run_directory_unavailable") from None
-        if not stat.S_ISDIR(info.st_mode) or stat.S_ISLNK(info.st_mode) or stat.S_IMODE(info.st_mode) != 0o700:
+        if not stat.S_ISDIR(info.st_mode) or stat.S_ISLNK(info.st_mode) or not is_private_dir(self.run_dir, info.st_mode):
             raise ObservationError("observation_run_directory_rejected")
         self._validate_manifest()
 
@@ -538,7 +539,7 @@ class ReplayObservationRecorder:
             raise ObservationError("observation_path_unavailable") from None
         if stat.S_ISLNK(info.st_mode) or not stat.S_ISREG(info.st_mode) or info.st_nlink != 1:
             raise ObservationError("observation_file_rejected")
-        if stat.S_IMODE(info.st_mode) != 0o600:
+        if not is_private_file(path, info.st_mode):
             raise ObservationError("observation_file_permissions_invalid")
 
     def _read_regular_file(self, path: Path, *, missing_ok: bool) -> bytes:
@@ -553,7 +554,7 @@ class ReplayObservationRecorder:
             raise ObservationError("observation_file_unavailable") from None
         try:
             info = os.fstat(fd)
-            if not stat.S_ISREG(info.st_mode) or info.st_nlink != 1 or stat.S_IMODE(info.st_mode) != 0o600:
+            if not stat.S_ISREG(info.st_mode) or info.st_nlink != 1 or not is_private_file(path, info.st_mode):
                 raise ObservationError("observation_file_rejected")
             with os.fdopen(fd, "rb", closefd=False) as stream:
                 return stream.read()

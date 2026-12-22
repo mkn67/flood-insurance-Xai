@@ -49,9 +49,9 @@
 ## Sprint 5 (Pilot Underwriting-Assist)
 
 - **Status:** S5.1–S5.4 technical implementation & synthetic-preview evaluation complete (`PreviewOnly`, inference **disabled**, `approval_status: pending`). Official pilot, independent QA sign-off, owner/security approvals, and acceptance thresholds remain **PENDING**.
-- **Test evidence:** Latest full S5 suite on macOS/Python 3.12.16: **277 passed, 1 skipped, 0 failed** (S5.2 86, S5.3 81, S5.4 108, QA preview 2 passed + 1 skipped). Native Windows is **unsupported** for POSIX `os.fchmod` event/report writers (retained by team security decision; fails closed).
+- **Test evidence:** Latest full S5 suite on macOS/Python 3.12.16: **277 passed, 1 skipped, 0 failed** (S5.2 86, S5.3 81, S5.4 108, QA preview 2 passed + 1 skipped). Native Windows runtime now works via owner-only NTFS ACLs (`scripts/phase5_file_perms.py`, preserving POSIX `os.fchmod` unchanged); end-to-end Windows smoke test for S5.2/S5.3 log + S5.4 replay + `go_no_go_report.md` passed.
 - **Cloud smoke URLs (synthetic-only):** S5.3 `https://flood-insurance-audit.streamlit.app`, S5.4 `https://flood-insurance-replay.streamlit.app` (minimal startup/smoke evidence only).
-- **2026-12-22 audit fixes:** Fixed case-sensitive `forbidden_target_field` check in `scripts/phase5_pilot_contract.py` (+ regression test), removed 5 duplicate entries in `KNOWN_ERROR_CODES` in `scripts/phase5_pilot_service.py`, and cleaned up Sprint 5 log structure/stale references.
+- **2026-12-22 audit fixes:** Fixed case-sensitive `forbidden_target_field` check in `scripts/phase5_pilot_contract.py` (+ regression test), removed 5 duplicate entries in `KNOWN_ERROR_CODES` in `scripts/phase5_pilot_service.py`, added cross-platform POSIX/Windows-ACL permission helper `scripts/phase5_file_perms.py`, and cleaned up Sprint 5 log structure/stale references.
 
 ## Next step
 

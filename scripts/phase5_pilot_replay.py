@@ -18,6 +18,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any, Mapping, Sequence
 
+from scripts.phase5_file_perms import restrict_private_dir, restrict_private_file
 from scripts.phase5_pilot_contract import SCHEMA_VERSION, validate_case
 from scripts.phase5_pilot_service import (
     KNOWN_ERROR_CODES,
@@ -485,7 +486,7 @@ class OfflineReplayRunner:
                     os.mkdir(current, 0o700)
                 except OSError:
                     raise ReplaySafetyError("replay_path_create_failed") from None
-                os.chmod(current, 0o700)
+                restrict_private_dir(current)
         run_dir = root / run_id
         try:
             os.mkdir(run_dir, 0o700)
@@ -496,7 +497,7 @@ class OfflineReplayRunner:
         info = os.lstat(run_dir)
         if stat.S_ISLNK(info.st_mode) or not stat.S_ISDIR(info.st_mode):
             raise ReplaySafetyError("replay_path_rejected")
-        os.chmod(run_dir, 0o700)
+        restrict_private_dir(run_dir)
         return run_dir
 
     @classmethod
@@ -511,7 +512,7 @@ class OfflineReplayRunner:
             info = os.fstat(fd)
             if not stat.S_ISREG(info.st_mode) or info.st_nlink != 1:
                 raise ReplaySafetyError("replay_file_rejected")
-            os.fchmod(fd, 0o600)
+            restrict_private_file(fd, path)
             os.fsync(fd)
         finally:
             os.close(fd)
@@ -540,7 +541,7 @@ class OfflineReplayRunner:
             info = os.fstat(fd)
             if not stat.S_ISREG(info.st_mode) or info.st_nlink != 1:
                 raise ReplaySafetyError("replay_file_rejected")
-            os.fchmod(fd, 0o600)
+            restrict_private_file(fd, path)
             offset = 0
             while offset < len(encoded):
                 written = os.write(fd, encoded[offset:])

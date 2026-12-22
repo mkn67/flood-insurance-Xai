@@ -16,6 +16,7 @@ from collections import Counter
 from pathlib import Path
 from typing import Any
 
+from scripts.phase5_file_perms import is_private_dir, is_private_file
 from scripts.phase5_pilot_contract import SCHEMA_VERSION
 from scripts.phase5_pilot_review import SAFE_CASE_ID, SAFE_REVIEWER_ID, SAFE_RUN_ID
 from scripts.phase5_pilot_review_log import ReviewerActionEventLogger, ReviewerActionLogError
@@ -142,7 +143,7 @@ def _validate_run_directory(directory: Path, run_id: str) -> None:
         info = os.lstat(directory)
     except OSError:
         raise MetricsInputError("metrics_path_unavailable") from None
-    if not stat.S_ISDIR(info.st_mode) or stat.S_IMODE(info.st_mode) != 0o700:
+    if not stat.S_ISDIR(info.st_mode) or not is_private_dir(directory, info.st_mode):
         raise MetricsInputError("metrics_run_directory_rejected")
 
 
@@ -168,7 +169,7 @@ def _read_bytes(path: Path, *, missing_ok: bool = False) -> bytes:
         raise MetricsInputError("metrics_path_unavailable") from None
     if stat.S_ISLNK(info.st_mode) or not stat.S_ISREG(info.st_mode) or info.st_nlink != 1:
         raise MetricsInputError("metrics_file_rejected")
-    if stat.S_IMODE(info.st_mode) != 0o600:
+    if not is_private_file(path, info.st_mode):
         raise MetricsInputError("metrics_file_permissions_invalid")
     try:
         fd = os.open(path, os.O_RDONLY | getattr(os, "O_NOFOLLOW", 0) | getattr(os, "O_NONBLOCK", 0))
@@ -176,7 +177,7 @@ def _read_bytes(path: Path, *, missing_ok: bool = False) -> bytes:
         raise MetricsInputError("metrics_file_unreadable") from None
     try:
         opened = os.fstat(fd)
-        if not stat.S_ISREG(opened.st_mode) or opened.st_nlink != 1 or stat.S_IMODE(opened.st_mode) != 0o600:
+        if not stat.S_ISREG(opened.st_mode) or opened.st_nlink != 1 or not is_private_file(path, opened.st_mode):
             raise MetricsInputError("metrics_file_rejected")
         with os.fdopen(fd, "rb", closefd=False) as stream:
             return stream.read()

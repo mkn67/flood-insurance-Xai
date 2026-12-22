@@ -14,6 +14,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any, Mapping, Protocol
 
+from scripts.phase5_file_perms import restrict_private_file
 from scripts.phase5_pilot_contract import FEATURE_SCHEMA, SCHEMA_VERSION, ValidationResult, validate_case
 from scripts.phase5_pilot_wrapper import (
     FROZEN_CONFIG_VERSION,
@@ -109,7 +110,7 @@ class JsonlEventLog:
                     raise OSError("event_log_not_regular_file")
                 if info.st_nlink != 1:
                     raise OSError("event_log_hardlink_not_allowed")
-                os.fchmod(fd, 0o600)
+                restrict_private_file(fd, destination)
                 offset = 0
                 while offset < len(encoded):
                     offset += os.write(fd, encoded[offset:])

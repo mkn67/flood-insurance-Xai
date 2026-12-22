@@ -294,12 +294,17 @@ Run `synthetic-run-98a19f5761584abd`: 3/3 cases completed, tracking completeness
 - Latest targeted local suite: **277 passed, 1 skipped, 0 failed** (S5.2 86; S5.3 81; S5.4 108; QA preview 2 passed, 1 skipped). This is local macOS/Python 3.12.16 regression evidence, not cloud test results.
 - Cloud evidence is a minimal smoke test, not full independent QA or official pilot. It does not establish report contents, raw JSONL contents, filesystem permissions, retention, reviewer metrics, access control or multi-session concurrency. Owner/QA approval and official pilot acceptance remain pending. Future upstream changes must be synced into the deployment fork before redeployment; review the diff and rerun targeted tests. Inference remains disabled.
 
-### 2.22 Audit Sprint 5 (2026-12-22)
+### 2.22 Audit Sprint 5 & hỗ trợ Windows ACL (2026-12-22)
 
 - **Phát hiện code & đã sửa:**
   1. `scripts/phase5_pilot_contract.py` (`_field_category`): so khớp target fields dùng `name` (phân biệt hoa/thường) thay vì `lowered`, khiến biến như `Y_LOG_CORE_REAL` hoặc `Core_Net_Loss_Real_2020` rơi về `forbidden_field` thay vì `forbidden_target_field`. Đã sửa thành `if lowered in {` và thêm test hồi quy trong `tests/test_s5_2_contract.py`.
   2. `scripts/phase5_pilot_service.py` (`KNOWN_ERROR_CODES`): loại bỏ 5 mục trùng lặp (`inference_input_incomplete`, `inference_not_approved`, `artifact_verification_failed`, `artifact_schema_incompatible`, `preprocessor_input_incompatible`).
-- **Quyết định nền tảng được giữ nguyên (không phải bug code):** Bộ ghi event/report giữ nguyên POSIX `os.fchmod` và kiểm tra symlink/hardlink theo quyết định bảo mật ở mục 2.14. Trên native Windows, `162` test liên quan tới POSIX `os.fchmod` / `os.symlink` sẽ fail hoặc yêu cầu quyền đặc biệt; nhánh Windows `test_preview_native_logger_failure_stops_processing` pass và xác nhận UI fail-closed an toàn.
+- **Hỗ trợ Windows thuần (theo yêu cầu người dùng, không làm yếu bảo mật POSIX):**
+  - Thêm `scripts/phase5_file_perms.py` giữ nguyên `os.fchmod(fd, 0o600)` / `os.chmod(path, 0o700)` / `stat.S_IMODE` trên POSIX (macOS, Linux, Colab, Cloud, WSL2), đồng thời trên native Windows (`os.name == "nt"`) khóa và xác minh **NTFS ACL owner-only** qua `whoami.exe` + `icacls.exe` (`/inheritance:r /grant:r *SID:(F)` hoặc `(OI)(CI)(F)` kèm `/remove:g` các SID mặc định `SYSTEM`, `Administrators`, `OWNER RIGHTS`, `Authenticated Users`, `Users`, `Everyone`).
+  - Nối vào `phase5_pilot_service.py`, `phase5_pilot_replay.py`, `phase5_gonogo_report.py`, `phase5_operational_metrics.py`, `phase5_replay_observations.py`; vẫn *fail-closed* nếu khóa/xác minh ACL lỗi.
+  - Smoke test end-to-end trên Windows thuần pass cả `S5.2/S5.3` service log, `S5.4` replay và `go_no_go_report.md` (ACL xác minh chỉ còn đúng 1 ACE của user hiện tại).
+  - Cập nhật `tests/test_s5_qa_preview.py::test_preview_native_logger_failure_stops_processing` dùng `monkeypatch` lỗi `restrict_private_file` để kiểm chứng fail-closed trên mọi nền tảng.
+  - Lưu ý: một số unit test cũ vẫn gọi trực tiếp `os.symlink` (`WinError 1314`), `os.mkfifo` hoặc assert `stat.S_IMODE == 0o600` (chỉ có nghĩa trên POSIX) nên vẫn cần chạy full regression trên macOS/Linux/WSL2 khi sign-off.
 - **Phát hiện & sửa tài liệu:**
   1. Dọn mục trùng lặp `### 2.4 Phân công chi tiết (2 thành viên: Kim Ngân & Ái Mỹ)` (xung đột với phân công thực tế ở mục 2.1).
   2. Di chuyển `### 2.15–2.21` từ sau `## 5` về đúng vị trí trong Mục 2 và đồng bộ số test trong bảng tổng hợp (`S5.3: 81`, `S5.4: 108`, tổng `277 passed, 1 skipped` trên macOS/Linux).

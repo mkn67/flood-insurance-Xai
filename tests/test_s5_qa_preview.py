@@ -108,8 +108,11 @@ def _assert_provenance(event: dict) -> None:
     assert event["verified_artifact_hashes"] == {}
 
 
-@pytest.mark.skipif(hasattr(os, "fchmod"), reason="Only tests the platform without os.fchmod")
-def test_preview_native_logger_failure_stops_processing(tmp_path):
+def test_preview_native_logger_failure_stops_processing(tmp_path, monkeypatch):
+    def _fail_permissions(_fd, _path):
+        raise OSError("permission_lock_failed")
+
+    monkeypatch.setattr("scripts.phase5_pilot_service.restrict_private_file", _fail_permissions)
     log = JsonlEventLog(tmp_path / "events.jsonl", trusted_root=tmp_path)
     app = _app(log)
     app.button[0].click().run()

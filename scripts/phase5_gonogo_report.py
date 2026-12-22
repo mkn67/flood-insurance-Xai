@@ -8,6 +8,7 @@ import stat
 from pathlib import Path
 from typing import Any
 
+from scripts.phase5_file_perms import restrict_private_file
 from scripts.phase5_operational_metrics import MetricsInputError, aggregate_operational_metrics
 
 
@@ -231,7 +232,7 @@ def _write_exclusive(path: Path, trusted_root: Path, data: bytes) -> None:
         info = os.fstat(fd)
         if not stat.S_ISREG(info.st_mode) or info.st_nlink != 1:
             raise ReportGenerationError("report_file_rejected")
-        os.fchmod(fd, 0o600)
+        restrict_private_file(fd, path)
         offset = 0
         while offset < len(data):
             written = os.write(fd, data[offset:])
