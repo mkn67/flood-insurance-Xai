@@ -666,7 +666,7 @@ def render_gonogo_markdown(snapshot: Mapping[str, Any]) -> str:
     colab = suites["colab_linux"]
 
     lines: list[str] = [
-        f"# RainCheck Control Room — Hồ sơ Go/No-Go Sprint 5",
+        f"# Blue Umbrella — Nhóm KMN · Hồ sơ Go/No-Go Sprint 5",
         "",
         f"- **Trạng thái quyết định:** `{meta['decision_status']}`",
         f"- **Release:** `{meta['release']}` | **Snapshot:** `{meta['snapshot_version']}` ({meta['snapshot_date']})",
@@ -788,7 +788,7 @@ def render_gonogo_html(snapshot: Mapping[str, Any]) -> str:
 <html lang="vi">
 <head>
 <meta charset="utf-8">
-<title>RainCheck Go/No-Go Packet — {esc(meta['release'])}</title>
+<title>Blue Umbrella — Nhóm KMN · Go/No-Go Packet — {esc(meta['release'])}</title>
 <style>
   @page {{ size: A4; margin: 14mm; }}
   * {{ box-sizing: border-box; }}
@@ -885,7 +885,7 @@ def render_gonogo_html(snapshot: Mapping[str, Any]) -> str:
 <div class="page">
   <div class="header">
     <div>
-      <h1>{esc(meta['app_name'])} — Hồ sơ Go/No-Go (In chuẩn A4)</h1>
+      <h1>{esc(meta['app_name'])} — Nhóm KMN · Hồ sơ Go/No-Go (In chuẩn A4)</h1>
       <div class="mono">Release: {esc(meta['release'])} · Snapshot: {esc(meta['snapshot_version'])} · Ngày: {esc(meta['snapshot_date'])}</div>
     </div>
     <div class="status-badge">{esc(meta['decision_status'])}</div>

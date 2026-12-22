@@ -82,7 +82,7 @@ def test_mock_requires_receipt_and_contract_forbids_receipt() -> None:
     assert exc_info.value.code == "missing_mock_receipt"
 
     raw_real = _load_raw_snapshot()
-    raw_real["walkthrough_cases"][2]["receipt"] = copy.deepcopy(
+    raw_real["walkthrough_cases"][3]["receipt"] = copy.deepcopy(
         raw_real["walkthrough_cases"][0]["receipt"]
     )
     with pytest.raises(ControlRoomDataError) as exc_info:
@@ -172,26 +172,35 @@ def test_apptest_default_state_and_no_forbidden_buttons() -> None:
 
     md = _all_rendered_markdown(at)
     assert "Ví dụ minh họa" in md
-    assert "RainCheck Control Room" in md
+    assert "Blue Umbrella" in md
+    assert "Nhóm KMN" in md
+    assert "Chưa hiển thị con số ước tính" not in md
+    assert "— Chưa đo (N/A)" not in md
+    # Verified RQ1 real result appears on default Tầng 3 Tab 1
+    assert "91.87%" in md
 
 
 def test_apptest_scenarios_tabs_timeline_and_role_state_preservation() -> None:
     at = AppTest.from_file(str(APP_PATH), default_timeout=20).run()
     assert not at.exception
 
-    # Switch to scenario 4 (post-loss leak) and verify locked receipt + step auto-jump to 2
+    # Switch to scenario 4 (post-loss leak) and verify Security Shield card + step auto-jump to 2
     btn_leak = next(b for b in at.button if b.key == "rc_case_btn_post_loss_leak")
     btn_leak.click().run()
     assert not at.exception
     assert at.session_state["rc_scenario_id"] == "post_loss_leak"
     assert at.session_state["rc_selected_step"] == 2
-    assert "Không sinh dự báo ở trạng thái này" in _all_rendered_markdown(at)
+    leak_md = _all_rendered_markdown(at)
+    assert "Lá chắn an toàn đã kích hoạt (Cổng 2)" in leak_md
+    assert "Chưa hiển thị con số ước tính" not in leak_md
 
-    # Switch to Cloud Smoke in Tier 3 and confirm yellow warning banner appears
+    # Switch to Cloud Smoke in Tier 4 and confirm yellow warning banner + zero N/A tiles
     btn_cloud = next(b for b in at.button if b.key == "rc_run_btn_cloud_smoke")
     btn_cloud.click().run()
     assert not at.exception
-    assert "Chỉ kiểm chứng khởi động cơ bản" in _all_rendered_markdown(at)
+    cloud_md = _all_rendered_markdown(at)
+    assert "Chỉ kiểm chứng khởi động cơ bản" in cloud_md
+    assert "— Chưa đo (N/A)" not in cloud_md
 
     # Switch back to E6 run and confirm Cloud warning disappears
     btn_e6 = next(b for b in at.button if b.key == "rc_run_btn_a1b2c3d4e5f6")
@@ -237,3 +246,146 @@ def test_apptest_scenarios_tabs_timeline_and_role_state_preservation() -> None:
     assert not at.exception
     assert at.session_state["rc_scenario_id"] == "narrow_normal"
     assert at.session_state["rc_selected_step"] == 1
+
+
+def test_apptest_ribbon_states_popover_and_hitl_matrix() -> None:
+    at = AppTest.from_file(str(APP_PATH), default_timeout=20).run()
+    assert not at.exception
+
+    # Scenario 3 (unlocked borderline low-limit DSS case) shows mock ribbon & full receipt
+    next(b for b in at.button if b.key == "rc_case_btn_borderline_cap_review").click().run()
+    md_s3 = _all_rendered_markdown(at)
+    assert 'class="rc-origin-ribbon mock"' in md_s3
+    assert "$162,000" in md_s3
+    assert "Biên nhận quyết định:" in md_s3
+
+    # Test interactive DSS action simulator (in-memory human override)
+    dss_ctrl = next(w for w in at.segmented_control if w.key == "rc_dss_action")
+    dss_ctrl.set_value("Bỏ qua gợi ý").run()
+    assert not at.exception
+    assert "Chuyên viên điều chỉnh ưu tiên" in _all_rendered_markdown(at)
+
+    # Scenario 4 (post-loss leak) shows crimson 'stop' ribbon
+    next(b for b in at.button if b.key == "rc_case_btn_post_loss_leak").click().run()
+    md_s4 = _all_rendered_markdown(at)
+    assert 'class="rc-origin-ribbon stop"' in md_s4
+    assert "dừng cứng ngay tại cổng lỗi" in md_s4
+
+    # Scenario 5 (dirty id) also shows crimson 'stop' ribbon
+    next(b for b in at.button if b.key == "rc_case_btn_dirty_id_or_log_error").click().run()
+    md_s5 = _all_rendered_markdown(at)
+    assert 'class="rc-origin-ribbon stop"' in md_s5
+
+    # HITL tab renders clean HTML permission matrix (no truncated override_ignore)
+    next(b for b in at.button if b.key == "rc_xai_btn_human_in_the_loop").click().run()
+    md_hitl = _all_rendered_markdown(at)
+    assert "override_ignore_suggestion" in md_hitl
+    assert "Approve / Duyệt chi bồi thường" in md_hitl
+
+    # Popover renders compact HTML table & single checkbox boxes (no double bullet '- ☐')
+    pop_md = "\n".join(m.value for pop in at.get("popover") for m in pop.markdown)
+    assert "rc-pop-table" in pop_md
+    assert "rc-sig-box" in pop_md
+    assert "- ☐" not in pop_md
+    assert "PENDING OWNER/QA DECISION" in pop_md
+
+
+def test_apptest_step_picker_on_change_no_widget_instantiation_error() -> None:
+    snap = load_and_validate_snapshot()
+    at = AppTest.from_file(str(APP_PATH), default_timeout=20).run()
+    assert not at.exception
+
+    # Click step 2 in default 'leader' role
+    leader_step_2 = snap["roles_copy"]["leader"]["step_labels"][1]
+    leader_picker = next(w for w in at.segmented_control if w.key == "rc_step_picker_leader")
+    leader_picker.set_value(leader_step_2).run()
+    assert not at.exception
+    assert at.session_state["rc_selected_step"] == 2
+
+    # Switch to 'qa' via role widget, then select step 4 on rc_step_picker_qa
+    role_widget = next(w for w in at.segmented_control if w.key == "rc_role_widget")
+    role_widget.set_value(snap["roles_copy"]["qa"]["label"]).run()
+    assert not at.exception
+    assert at.session_state["rc_role"] == "qa"
+    assert at.session_state["rc_selected_step"] == 2
+
+    qa_step_4 = snap["roles_copy"]["qa"]["step_labels"][3]
+    qa_picker = next(w for w in at.segmented_control if w.key == "rc_step_picker_qa")
+    qa_picker.set_value(qa_step_4).run()
+    assert not at.exception
+    assert at.session_state["rc_selected_step"] == 4
+
+    # Switch to 'reviewer' and confirm step 4 stays selected without error
+    role_widget = next(w for w in at.segmented_control if w.key == "rc_role_widget")
+    role_widget.set_value(snap["roles_copy"]["reviewer"]["label"]).run()
+    assert not at.exception
+    assert at.session_state["rc_role"] == "reviewer"
+    assert at.session_state["rc_selected_step"] == 4
+
+
+def test_apptest_four_tiers_and_readiness_bento() -> None:
+    snap = load_and_validate_snapshot()
+    at = AppTest.from_file(str(APP_PATH), default_timeout=20).run()
+    assert not at.exception
+
+    md = _all_rendered_markdown(at)
+    for tier_num in (1, 2, 3, 4):
+        assert f'id="tier-{tier_num}"' in md
+        assert f"Tầng {tier_num}" in md
+    assert "5/9" in md and "4/9" in md
+    assert "PENDING OWNER/QA DECISION" in md
+
+    # Verify RQ2 & RQ3 verified metrics appear when switching tabs in Tầng 3
+    next(b for b in at.button if b.key == "rc_xai_btn_rq2_shap").click().run()
+    assert "-0.0765" in _all_rendered_markdown(at)
+    next(b for b in at.button if b.key == "rc_xai_btn_models_and_features").click().run()
+    assert "0.8107" in _all_rendered_markdown(at)
+    next(b for b in at.button if b.key == "rc_xai_btn_rq3_routing").click().run()
+    rq3_md = _all_rendered_markdown(at)
+    assert "-13.38pp" in rq3_md
+    assert "97.48%" in rq3_md
+    assert "89.62%–93.97%" in rq3_md
+    next(b for b in at.button if b.key == "rc_xai_btn_sprint1_data").click().run()
+    s1_md = _all_rendered_markdown(at)
+    assert "477,632" in s1_md
+    assert "377,438" in s1_md
+
+    # Verify 4-Sprint Executive Milestone Strip renders cleanly
+    for label in ("SPRINT 1", "SPRINT 2", "SPRINT 3", "SPRINT 4"):
+        assert label in s1_md
+    assert "91.87%" in s1_md and "-13.38pp" in s1_md and "97.48%" in s1_md
+
+    # Reviewer mode keeps 4 tiers, 6 Sprint 1–4 tabs & readiness strip clean with zero technical jargon
+    role_widget = next(w for w in at.segmented_control if w.key == "rc_role_widget")
+    role_widget.set_value(snap["roles_copy"]["reviewer"]["label"]).run()
+    assert not at.exception
+    for sec_key in (
+        "sprint1_data",
+        "models_and_features",
+        "rq1_uncertainty",
+        "rq2_shap",
+        "rq3_routing",
+        "human_in_the_loop",
+    ):
+        next(b for b in at.button if b.key == f"rc_xai_btn_{sec_key}").click().run()
+        assert not at.exception
+        rev_main_md = _main_page_markdown_outside_popover(at)
+        assert "Nhóm KMN" in rev_main_md
+        assert "— Chưa đo được" not in rev_main_md
+        assert "Chưa hiển thị con số ước tính" not in rev_main_md
+        for banned_tok in (
+            "os.fchmod",
+            "v1.0-pretest-freeze",
+            "provenance",
+            "waterDepth",
+            "tau_width_80",
+            "fail-closed",
+            "PENDING OWNER/QA DECISION",
+            "SHAP",
+            "Mondrian",
+            "LightGBM",
+            "GLM",
+        ):
+            assert banned_tok not in rev_main_md, f"Thuật ngữ '{banned_tok}' lộ ở Chuyên viên tab {sec_key}"
+    assert "5/9" in rev_main_md and "4/9" in rev_main_md
+    assert "Đang chờ phê duyệt trước khi dùng thử rộng" in rev_main_md

@@ -1,4 +1,4 @@
-"""RainCheck Control Room — Projector-ready XAI & Governance Streamlit app."""
+"""Blue Umbrella (Nhóm KMN) — Luminous Slate & Ocean Blue 4-Tier DSS."""
 
 from __future__ import annotations
 
@@ -23,67 +23,380 @@ from scripts.phase5_control_room_data import (
     render_gonogo_markdown,
 )
 
-# RainCheck palette (strictly no rainbow colors, no green GO badge)
-BG = "#F5F6F2"
-INK = "#12263A"
-ACCENT = "#145A75"
-WARN = "#E9A93B"
-WARN_BG = "#FFF6E0"
-STOP = "#B83A3A"
-STOP_BG = "#FBEAEA"
-LOCKED = "#94A3B8"
+# === Luminous Slate + Ocean Blue SaaS Palette (no muddy beige, no rainbow, no green GO badge) ===
+BG = "#F8FAFC"
 SURFACE = "#FFFFFF"
-ACCENT_BG = "#E6F0F4"
+INSET_BG = "#F1F5F9"
+LINE = "#E2E8F0"
+LINE_STRONG = "#CBD5E1"
+LINE_SOFT = "#EEF2F6"
+INK = "#0F172A"
+INK_SOFT = "#334155"
+MUTED = "#64748B"
+
+ACCENT = "#0369A1"
+ACCENT_BRIGHT = "#0284C7"
+ACCENT_DARK = "#075985"
+ACCENT_BG = "#F0F9FF"
+ACCENT_BORDER = "#BAE6FD"
+
+WARN = "#D97706"
+WARN_BORDER = "#F59E0B"
+WARN_BG = "#FFFBEB"
+WARN_LINE = "#FDE68A"
+
+STOP = "#DC2626"
+STOP_BG = "#FEF2F2"
+STOP_LINE = "#FECACA"
+
+LOCKED = "#94A3B8"
 
 ROLE_ORDER = ("leader", "reviewer", "qa")
 XAI_SECTION_ORDER = (
+    "sprint1_data",
+    "models_and_features",
     "rq1_uncertainty",
     "rq2_shap",
-    "models_and_features",
+    "rq3_routing",
     "human_in_the_loop",
 )
 
-# Reviewer-mode translations for Sprint 5 timeline runs (keeps layout identical, 0 jargon)
-REVIEWER_RUN_COPY: dict[str, dict[str, str]] = {
+SPRINT_TAB_LABELS: dict[str, dict[str, str]] = {
+    "sprint1_data": {"tech": "S1 · Dữ liệu\n& Lockbox", "plain": "B1 · Dữ liệu\n& Phân chia"},
+    "models_and_features": {"tech": "S2 · Mô hình\nM0–M3", "plain": "B2 · Mô hình\ndự báo"},
+    "rq1_uncertainty": {"tech": "S3 · RQ1\nConformal", "plain": "B3 · Độ phủ\ntheo vùng"},
+    "rq2_shap": {"tech": "S3 · RQ2\nSHAP (w=0) ★", "plain": "B3 · Bỏ điểm\nkhông ổn ★"},
+    "rq3_routing": {"tech": "S4 · RQ3\n& SVI", "plain": "B4 · Chọn lọc\n& Công bằng"},
+    "human_in_the_loop": {"tech": "S4–S5 · HITL\n& Giới hạn", "plain": "B4–5 · Con người\n& Giới hạn"},
+}
+
+SPRINT_MILESTONES: dict[str, list[tuple[str, str, str, str]]] = {
+    "tech": [
+        ("SPRINT 1", "Chương 1 · Dữ liệu & cú sốc bão", "477,632 hồ sơ", "Tách cứng 377,438 Pre-Test / 100,194 Lockbox (67% Helene & Milton)"),
+        ("SPRINT 2", "Chương 2 · Giới hạn dự báo điểm", "WAPE 0.8107", "M3 Hybrid dẫn đầu, nhưng SER ~99% → không đủ nếu chỉ đoán 1 số"),
+        ("SPRINT 3", "Chương 3 · Cú twist SHAP = 0 & CQR", "91.87% độ phủ", "V2 CQR trụ vững dưới bão · loại SHAP (-0.0765, 5/5 fold w=0)"),
+        ("SPRINT 4", "Chương 4 · Tác động nghiệp vụ", "SSE -13.38pp", "Cắt giảm sai sót lớn · fixed-tau bắt 97.48% · SVI 89.6–94.0%"),
+    ],
+    "plain": [
+        ("BƯỚC 1", "Chương 1 · Quy mô thực tế", "477,632 hồ sơ", "10 năm dữ liệu 3 nguồn · giữ riêng 2023–2024 để chấm khách quan"),
+        ("BƯỚC 2", "Chương 2 · Vì sao không đoán 1 số", "Chính xác nhất", "Bản kết hợp tốt nhất, nhưng vụ thiệt hại lớn vẫn cần biên an toàn"),
+        ("BƯỚC 3", "Chương 3 · Lựa chọn tín hiệu thật", "91.87% độ phủ", "Mạnh dạn bỏ chỉ số kém ổn định để hệ thống gọn và trung thực"),
+        ("BƯỚC 4", "Chương 4 · Hiệu quả thực tế", "Giảm 13.38% lỗi", "Bắt được 97.48% vụ thiệt hại lớn · công bằng trên cả 4 nhóm"),
+    ],
+}
+
+# Operational maturity story takeaway for each Sprint 5 run (Tầng 4)
+RUN_STORY_TAKEAWAY: dict[str, dict[str, str]] = {
     "d048fa57145b4817": {
-        "label": "Đợt thử 1 (bản đầu)",
-        "short_meta": "3/3 hồ sơ mẫu",
-        "env": "Máy tính thử nghiệm nội bộ",
-        "proven_left": "3/3 hồ sơ mẫu chạy xong, kiểm tra 2 lượt thao tác của người xem.",
-        "unproven_right": "Chưa ghi tách riêng trường hợp nhờ bộ phận hỗ trợ sửa hồ sơ lỗi.",
-        "forbidden_accepted": "Chưa nằm trong đợt thử nhỏ này",
+        "tech": "Chặng 1/5 (Khởi động): Chứng minh luồng xử lý cơ bản chạy đúng (audit 8/8), đồng thời lộ ra điểm cần vá là tracking can thiệp riêng cho ca lỗi → xử lý ngay ở Chặng 2.",
+        "plain": "Chặng 1/5: Xác nhận quy trình cơ bản chạy trơn tru trên 3 hồ sơ mẫu và ghi nhận cần theo dõi riêng khi gặp hồ sơ lỗi.",
     },
     "98a19f5761584abd": {
-        "label": "Đợt thử 2 (đã chỉnh)",
-        "short_meta": "3/3 theo dõi riêng",
-        "env": "Máy tính thử nghiệm nội bộ",
-        "proven_left": "3/3 hồ sơ mẫu chạy xong và ghi tách riêng lượt sửa hồ sơ lỗi.",
-        "unproven_right": "Chưa thu thập phiếu góp ý của chuyên viên ở đợt này.",
-        "forbidden_accepted": "Chưa nằm trong đợt thử nhỏ này",
+        "tech": "Chặng 2/5 (Vá lỗi): Khắc phục hoàn toàn điểm mù Chặng 1 bằng tracking can thiệp độc lập 3/3 — tạo nền tảng sạch để mở rộng test tích hợp.",
+        "plain": "Chặng 2/5: Đã bổ sung theo dõi riêng cho từng hồ sơ lỗi (3/3), sẵn sàng chuyển sang đợt kiểm tra nhiều tình huống hơn.",
     },
     "a1b2c3d4e5f6": {
-        "label": "Đợt thử 3 (tổng hợp)",
-        "short_meta": "17 hồ sơ mẫu",
-        "env": "Môi trường thử nghiệm tạm thời",
-        "proven_left": "Chặn sạch 6/6 hồ sơ chứa thông tin sau trận ngập; mọi lượt đều có dấu vết.",
-        "unproven_right": "Chưa thử tay toàn bộ 20 tình huống trên màn hình.",
-        "forbidden_accepted": "0/6 hồ sơ lỗi bị lọt qua",
+        "tech": "Chặng 3/5 (Bằng chứng cốt lõi): Trên 17 hồ sơ tích hợp, lá chắn chặn sạch 0/6 trường hậu sự cố trong ~0.15ms và ghi 36/36 sự kiện đầy đủ không lỗi.",
+        "plain": "Chặng 3/5: Chặn sạch 6/6 hồ sơ chứa thông tin sai quy định với tốc độ tức thì (~0.15 ms) và lưu vết đầy đủ 36/36 thao tác.",
     },
     "0c39259": {
-        "label": "Đợt kiểm tra chéo",
-        "short_meta": "Chạy máy chủ Linux",
-        "env": "Môi trường kiểm tra chéo độc lập",
-        "proven_left": "Xác nhận lại 17 hồ sơ mẫu và 6/6 hồ sơ lỗi đều bị chặn đúng quy định.",
-        "unproven_right": "Chưa có đợt luyện tập với chuyên viên bảo hiểm thực tế.",
-        "forbidden_accepted": "0/6 hồ sơ lỗi bị lọt qua",
+        "tech": "Chặng 4/5 (Độc lập chéo nền tảng): Kết quả tái lập trên Colab/Linux (273/1/0, backend 17/17 mode 0600), đối chiếu minh bạch với macOS (277/1/0) — loại rủi ro chỉ chạy được trên 1 máy.",
+        "plain": "Chặng 4/5: Chạy kiểm tra độc lập trên máy chủ khác vẫn đạt 273/273 tình huống an toàn, chứng minh hệ thống ổn định ở nhiều môi trường.",
     },
     "cloud_smoke": {
-        "label": "Mở thử trên web",
-        "short_meta": "3/3 hoàn tất cơ bản",
-        "env": "Trang web thử nghiệm trực tuyến",
-        "proven_left": "Trang web mở lên bình thường và luôn giữ thông báo chưa bật ước tính thật.",
-        "unproven_right": "Lưu trữ lâu dài, phân quyền và nhiều người dùng cùng lúc: Chưa xác minh.",
-        "forbidden_accepted": "— Chưa đo được",
+        "tech": "Chặng 5/5 (Kiểm chứng triển khai web): Cả 2 ứng dụng Cloud khởi động sạch (3/3 completed) và giữ nguyên banner tắt suy luận — bước cuối trước khi xin chữ ký Owner mở pilot rộng.",
+        "plain": "Chặng 5/5: Hai trang web xem thử mở ổn định và luôn giữ rõ cảnh báo an toàn — sẵn sàng trình duyệt trước khi mở rộng sử dụng.",
+    },
+}
+
+DSS_ACTIONS = ("continue_review", "escalate", "override_ignore_suggestion")
+DSS_ACTION_LABELS = {
+    "continue_review": "Tiếp tục xem",
+    "escalate": "Chuyển cấp trên",
+    "override_ignore_suggestion": "Bỏ qua gợi ý",
+}
+DSS_ACTION_BY_LABEL = {v: k for k, v in DSS_ACTION_LABELS.items()}
+
+DSS_ESCALATE_REASONS = (
+    "Biên dao động rộng cần chuyên gia đánh giá thêm",
+    "Hồ sơ ở khu vực ít dữ liệu lịch sử",
+    "Hạn mức bảo hiểm cần đối chiếu thủ công",
+)
+DSS_OVERRIDE_REASONS = (
+    "Đã xác minh thêm thông tin nhà / vùng ngoài hệ thống",
+    "Kinh nghiệm thẩm định cho thấy mức độ rõ ràng hơn",
+    "Cần giữ thứ tự ưu tiên theo lịch xử lý hiện tại",
+)
+
+REVIEWER_RUN_COPY: dict[str, dict[str, str]] = {
+    "d048fa57145b4817": {
+        "label": "Đợt thử 1",
+        "short_meta": "3/3 hồ sơ mẫu",
+        "env": "Máy tính nội bộ",
+        "proven_left": "3/3 hồ sơ mẫu chạy xong, kiểm tra 2 lượt thao tác của người xem.",
+        "unproven_right": "Bước mở rộng tiếp theo: bổ sung theo dõi riêng cho hồ sơ lỗi.",
+    },
+    "98a19f5761584abd": {
+        "label": "Đợt thử 2",
+        "short_meta": "3/3 theo dõi riêng",
+        "env": "Máy tính nội bộ",
+        "proven_left": "3/3 hồ sơ mẫu chạy xong và ghi tách riêng lượt sửa hồ sơ lỗi.",
+        "unproven_right": "Bước mở rộng tiếp theo: thu thập phiếu góp ý của chuyên viên.",
+    },
+    "a1b2c3d4e5f6": {
+        "label": "Đợt thử 3",
+        "short_meta": "17 hồ sơ mẫu",
+        "env": "Môi trường tạm thời",
+        "proven_left": "Chặn sạch 6/6 hồ sơ chứa thông tin sau trận ngập; mọi lượt đều có dấu vết.",
+        "unproven_right": "Bước mở rộng tiếp theo: kiểm tra tay đủ 20 tình huống trên màn hình.",
+    },
+    "0c39259": {
+        "label": "Kiểm tra chéo",
+        "short_meta": "Máy chủ Linux",
+        "env": "Kiểm tra độc lập",
+        "proven_left": "Xác nhận lại 17 hồ sơ mẫu và 6/6 hồ sơ lỗi đều bị chặn đúng quy định.",
+        "unproven_right": "Bước mở rộng tiếp theo: tổ chức đợt luyện tập với chuyên viên thực tế.",
+    },
+    "cloud_smoke": {
+        "label": "Mở thử web",
+        "short_meta": "3/3 cơ bản",
+        "env": "Trang web thử nghiệm",
+        "proven_left": "Trang web mở lên bình thường và luôn giữ thông báo an toàn cho người xem.",
+        "unproven_right": "Bước mở rộng tiếp theo: kiểm chứng lưu trữ lâu dài, phân quyền và nhiều người dùng cùng lúc.",
+    },
+}
+
+RUN_MEASURED_TILES: dict[str, dict[str, list[tuple[str, str]]]] = {
+    "d048fa57145b4817": {
+        "tech": [
+            ("Tỷ lệ hoàn tất", "100% (3/3)"),
+            ("Kiểm toán nội bộ", "Audit 8/8 PASS"),
+            ("Latency p50 / p95", "0.189 / 1.974 ms"),
+            ("Review p50 · Feedback", "193.6s · 50%"),
+        ],
+        "plain": [
+            ("Tỷ lệ hoàn tất", "100% (3/3 hồ sơ)"),
+            ("Kết quả kiểm tra", "8/8 đạt yêu cầu"),
+            ("Tốc độ xử lý điển hình", "0.189 ms"),
+            ("Thời gian xem · Góp ý", "193.6 giây · 50%"),
+        ],
+    },
+    "98a19f5761584abd": {
+        "tech": [
+            ("Tỷ lệ hoàn tất", "100% (3/3)"),
+            ("Theo dõi can thiệp", "Tracking độc lập 3/3"),
+            ("Latency p50 / p95", "0.993 / 2.793 ms"),
+            ("Can thiệp mô phỏng", "1/3 events/case"),
+        ],
+        "plain": [
+            ("Tỷ lệ hoàn tất", "100% (3/3 hồ sơ)"),
+            ("Theo dõi riêng", "3/3 hồ sơ đầy đủ"),
+            ("Tốc độ xử lý điển hình", "0.993 ms"),
+            ("Lượt hỗ trợ sửa lỗi", "1/3 hồ sơ mẫu"),
+        ],
+    },
+    "a1b2c3d4e5f6": {
+        "tech": [
+            ("Tỷ lệ hoàn tất", "100% (17/17)"),
+            ("Trường cấm được nhận", "0/6 (QA-12..17)"),
+            ("Latency p50 / p95", "0.145 / 0.224 ms"),
+            ("Nhật ký sự kiện", "36/36 events (0 lỗi)"),
+        ],
+        "plain": [
+            ("Tỷ lệ hoàn tất", "100% (17/17 hồ sơ)"),
+            ("Hồ sơ lỗi bị lọt qua", "0/6 bị lọt qua"),
+            ("Tốc độ xử lý điển hình", "0.145 ms"),
+            ("Ghi nhận thao tác", "36/36 đầy đủ (0 lỗi)"),
+        ],
+    },
+    "0c39259": {
+        "tech": [
+            ("Kiểm thử Colab/Linux", "273 passed · 0 failed"),
+            ("Backend bảo mật", "17/17 (mode 0600)"),
+            ("Trường cấm được nhận", "0/6 (QA-12..17)"),
+            ("Đối chiếu macOS", "277/1/0 (tách riêng)"),
+        ],
+        "plain": [
+            ("Kiểm tra máy chủ Linux", "273 đạt · 0 lỗi"),
+            ("Luồng xử lý mẫu", "17/17 an toàn"),
+            ("Hồ sơ lỗi bị lọt qua", "0/6 bị lọt qua"),
+            ("Đối chiếu máy thử nghiệm", "277 đạt · 0 lỗi"),
+        ],
+    },
+    "cloud_smoke": {
+        "tech": [
+            ("Replay App smoke", "3/3 hoàn tất"),
+            ("Ứng dụng trực tuyến", "2/2 App Cloud live"),
+            ("Cảnh báo an toàn", "Giữ nguyên banner tắt"),
+            ("Phạm vi đợt này", "Smoke khởi động cơ bản"),
+        ],
+        "plain": [
+            ("Kiểm tra luồng xem thử", "3/3 hoàn tất"),
+            ("Trang web trực tuyến", "2/2 mở bình thường"),
+            ("Thông báo an toàn", "Luôn hiển thị rõ ràng"),
+            ("Phạm vi kiểm tra", "Khởi động cơ bản"),
+        ],
+    },
+}
+
+REVIEWER_PENDING_APPROVALS: tuple[tuple[str, str], ...] = (
+    ("Người phụ trách nghiệp vụ", "Chốt số lượng hồ sơ, lịch chạy thử và tiêu chí đánh giá"),
+    ("Bộ phận bảo mật dữ liệu", "Duyệt quyền dùng dữ liệu, thời gian lưu trữ và kiểm soát web"),
+    ("Nhóm kiểm tra độc lập", "Chạy kiểm tra tay đủ 20 tình huống trên màn hình luyện tập"),
+    ("Nhóm kỹ thuật mô hình", "Quyết định có bật phần ước tính tự động hay tiếp tục tạm tắt"),
+)
+
+TECH_PENDING_APPROVALS: tuple[tuple[str, str], ...] = (
+    ("Product / Underwriting", "Ký cohort, volume cap, lịch chạy & tiêu chí Go/No-Go"),
+    ("Security / Privacy", "Duyệt quyền dữ liệu, retention/xóa & kiểm soát Cloud"),
+    ("Independent QA (Kim Ngân)", "Nghiệm thu Full 20-case Manual UI matrix & audit log"),
+    ("ML Owner", "Quyết định mở khóa inference trên v1.0-pretest-freeze hay giữ tắt"),
+)
+
+TIER3_DIGEST: dict[str, dict[str, dict[str, Any]]] = {
+    "sprint1_data": {
+        "tech": {
+            "question": "Câu hỏi: Làm sao chấm điểm công bằng khi siêu bão 2024 khác hẳn dữ liệu quá khứ?",
+            "takeaway": "Tách cứng 377,438 Pre-Test và 100,194 Test Lockbox (477,632 hồ sơ dương, 2015–2024-12-05).",
+            "bullets": [
+                "Gộp 3 nguồn sạch trước tổn thất: OpenFEMA (33) + CDC SVI (7) + NOAA 5 năm trước (10).",
+                "Q90_train = $189,467 (USD 2020); chờ 180 ngày để tránh nhãn bồi thường chưa chín.",
+                "Lockbox 2023–24 chứa 51,502 đơn Helene + 16,026 đơn Milton — mở đúng một lần.",
+            ],
+            "so_what": "Loại bỏ hoàn toàn rò rỉ tương lai, buộc hệ thống chứng minh sức bền trước siêu bão thật.",
+            "chart_title": "2 siêu bão Helene & Milton chiếm 67% tập Test Lockbox (100,194 đơn)",
+        },
+        "plain": {
+            "question": "Câu hỏi: Làm sao chắc chắn kết quả không bị 'học tủ' từ quá khứ?",
+            "takeaway": "Từ 477,632 hồ sơ (2015–2024), nhóm khóa riêng hơn 100,000 hồ sơ mới nhất để chấm độc lập.",
+            "bullets": [
+                "Chỉ dùng 50 thông tin biết trước trận ngập từ 3 nguồn dữ liệu công khai.",
+                "Chờ đủ 180 ngày sau sự cố để số tiền bồi thường thực tế được chốt đầy đủ.",
+                "Tập kiểm tra cuối chứa hai trận bão rất lớn để thử thách độ bền thực tế.",
+            ],
+            "so_what": "Mọi con số hiệu quả bên dưới đều là kiểm tra thật trên hồ sơ chưa từng nhìn thấy.",
+            "chart_title": "Phân bổ 477,632 hồ sơ theo trình tự thời gian (không trộn tương lai)",
+        },
+    },
+    "rq1_uncertainty": {
+        "tech": {
+            "question": "Câu hỏi: Nên dùng 1 biên an toàn chung hay tách theo mật độ dữ liệu từng vùng?",
+            "takeaway": "Final Test (100,194 đơn): V2 Mondrian CQR đạt 91.87% — cân bằng nhất dưới drift bão.",
+            "bullets": [
+                "V0 Pooled (86.44%) hụt tầng đông/vừa; V2 CQR đạt 91.87% (Sparse 88.25%).",
+                "V1 Mondrian Split có sai lệch ô (year, tier) thấp nhất toàn bảng (2.06pp).",
+                "V4 Delayed ACI tụt xuống 81.72% vì trễ 180 ngày trước Helene (bỏ Helene bật 90.84%).",
+            ],
+            "so_what": "Chọn V2 Mondrian CQR làm bộ tạo khoảng chuẩn; không chạy ACI thuần khi có độ trễ 180 ngày.",
+            "chart_title": "V2 CQR vượt mục tiêu 90% (91.87%), còn ACI trễ hụt còn 81.72% dưới bão Helene",
+        },
+        "plain": {
+            "question": "Câu hỏi: Dùng chung một mức dự phòng hay chỉnh riêng cho từng nhóm khu vực?",
+            "takeaway": "Đo riêng theo từng nhóm khu vực đạt độ phủ 91.87%, cao hơn hẳn dùng chung (86.44%).",
+            "bullets": [
+                "Vùng đông hồ sơ không bị mở biên quá rộng gây tốn công xem xét thừa.",
+                "Vùng ít hồ sơ vẫn giữ độ bao phủ ổn định quanh mốc 88%–91%.",
+                "Cách tự chỉnh chậm 180 ngày bị hụt mạnh khi xuất hiện bão cực lớn đột ngột.",
+            ],
+            "so_what": "Blue Umbrella chọn biên an toàn theo từng nhóm vùng để vừa chính xác vừa gọn việc.",
+            "chart_title": "Phương pháp theo vùng vượt mốc mục tiêu 90% dù gặp năm bão cực lớn",
+        },
+    },
+    "rq2_shap": {
+        "tech": {
+            "question": "Câu hỏi: Liệu độ bất ổn SHAP có giúp dự báo tốt hơn khi mô hình sắp đoán sai?",
+            "takeaway": "Validation 2020 (24,406 đơn, 20 seed): kết quả âm tính → đặt thẳng SHAP weight = 0.0.",
+            "bullets": [
+                "Tương quan Spearman với sai số: SHAP_model -0.0765 · SHAP_bg -0.1643 (đi ngược kỳ vọng).",
+                "Đối chứng đơn giản ensemble variance đạt +0.1409 — thắng tuyệt đối.",
+                "GroupKFold 5-fold theo hạt đồng loạt chọn w = 0.0 (5/5 fold, pAURC_SSE giữ 0.1884).",
+            ],
+            "so_what": "Chủ động loại SHAP khỏi luật điều tuyến thay vì giữ lại cho đẹp slide — giữ trung thực khoa học.",
+            "chart_title": "SHAP (-0.0765) kém xa đối chứng (+0.1409) → Cắt bỏ khỏi điều tuyến (w = 0)",
+        },
+        "plain": {
+            "question": "Câu hỏi: Có nên dùng chỉ số giải thích tự động để ưu tiên chuyển hồ sơ không?",
+            "takeaway": "Thử trên hơn 24,000 hồ sơ: chỉ số này đi ngược kỳ vọng (-0.0765) nên nhóm loại bỏ.",
+            "bullets": [
+                "Thua xa cách đo độ dao động đơn giản (+0.1409) khi nhận diện hồ sơ khó đoán.",
+                "Cả 5/5 lượt kiểm tra độc lập đều cho cùng kết luận: đặt trọng số bằng 0.",
+                "Không giữ một thước đo kém tin cậy chỉ vì nó nghe có vẻ phức tạp.",
+            ],
+            "so_what": "Blue Umbrella chỉ giữ tín hiệu đã được chứng minh là thực sự giúp ích cho chuyên viên.",
+            "chart_title": "Chỉ số dao động bị loại (0/5 lượt chọn) — chỉ giữ tín hiệu ổn định",
+        },
+    },
+    "models_and_features": {
+        "tech": {
+            "question": "Câu hỏi: Mô hình dự báo điểm càng tốt hơn thì đã đủ để tự duyệt hồ sơ chưa?",
+            "takeaway": "M3 Hybrid dẫn đầu cả Val (0.7865) lẫn Final Test (WAPE 0.8107, MAE $59,906) — nhưng chưa đủ một mình.",
+            "bullets": [
+                "Tiến bộ đều: M0 GLM (0.8275) → M1 FEMA (0.8155) → M2 (+NOAA+SVI) → M3 Hybrid (0.8107).",
+                "Hợp đồng nhiều căn hộ (RCBAP) khó hơn hẳn đơn lẻ: WAPE 0.8744 vs 0.7829.",
+                "Mọi mô hình hồi quy vẫn đoán thấp ở vụ cực lớn (SER ~99%) — điểm ước lượng che giấu rủi ro đuôi.",
+            ],
+            "so_what": "Tuyệt đối không dùng dự báo điểm đơn lẻ để tự duyệt; bắt buộc ghép thêm khoảng bất định CQR.",
+            "chart_title": "M3 Hybrid đạt sai số thấp nhất (0.8107) — giảm rõ so với M0 (0.8275)",
+        },
+        "plain": {
+            "question": "Câu hỏi: Nếu ước tính số tiền tốt hơn thì có cần nhìn khoảng dao động nữa không?",
+            "takeaway": "Vẫn cần! Bản kết hợp đạt độ chính xác cao nhất, nhưng các vụ thiệt hại lớn luôn dễ đoán thiếu.",
+            "bullets": [
+                "Sai số giảm đều qua từng bước nâng cấp từ thống kê cơ bản đến mô hình kết hợp.",
+                "Hợp đồng nhiều căn hộ có mức chênh lớn hơn hẳn nhà ở đơn lẻ.",
+                "Nhìn một con số duy nhất dễ bỏ sót những hồ sơ thiệt hại vượt xa dự kiến.",
+            ],
+            "so_what": "Luôn hiển thị kèm khoảng dao động để chuyên viên nhìn thấy độ chắc chắn trước khi xem.",
+            "chart_title": "Mô hình kết hợp giảm sai số rõ rệt qua cả hai giai đoạn kiểm tra",
+        },
+    },
+    "rq3_routing": {
+        "tech": {
+            "question": "Câu hỏi: Độ rộng CQR giúp doanh nghiệp giảm được bao nhiêu sai sót nghiêm trọng?",
+            "takeaway": "Final Test (1,303 hạt): CQR USD-width cắt giảm Serious Share Error -13.38pp (48.60% → 35.22%).",
+            "bullets": [
+                "95% CI [-19.15, -6.48]pp; bền vững khi bỏ Helene/Milton (-12.15pp đến -15.16pp).",
+                "Phanh an toàn fixed-tau ($149,729) tự chuyển 73.13% ca mùa bão, bắt 97.48% ca nghiêm trọng.",
+                "Kiểm toán công bằng SVI Q1–Q4 đạt độ phủ 89.62%–93.97% (tỷ lệ chạm trần 1.55% → 4.14%).",
+            ],
+            "so_what": "Đưa độ rộng CQR chưa cắt trần làm trục xếp hạng chính của DSS, giữ SVI chỉ để kiểm toán công bằng.",
+            "chart_title": "Xếp hạng theo độ rộng CQR cắt giảm 13.38 điểm % sai sót lớn tại mốc tự duyệt 80%",
+        },
+        "plain": {
+            "question": "Câu hỏi: Ưu tiên hồ sơ theo khoảng dao động mang lại lợi ích cụ thể gì?",
+            "takeaway": "Giảm ngay 13.38 điểm % sai sót nghiêm trọng so với cách xếp hạng theo số tiền dự báo.",
+            "bullets": [
+                "Hiệu quả giữ vững ngay cả khi thử loại bỏ hai trận bão cực lớn.",
+                "Ngưỡng cảnh báo tự động giữ lại 97.48% các vụ thiệt hại rất lớn cho người xem kỹ.",
+                "Độ phủ cân bằng từ 89.62% đến 93.97% trên cả 4 nhóm cộng đồng khác nhau.",
+            ],
+            "so_what": "Giúp đội ngũ thẩm định dồn thời gian vào đúng những hồ sơ khó đoán nhất.",
+            "chart_title": "Đường xanh càng thấp càng ít bỏ lọt vụ lớn: tốt hơn rõ rệt ở mọi mức tự duyệt",
+        },
+    },
+    "human_in_the_loop": {
+        "tech": {
+            "question": "Câu hỏi: Khi hệ thống đã chính xác hơn, ai giữ quyền quyết định cuối cùng?",
+            "takeaway": "Con người nắm 100% quyền quyết định; 120/120 test Sprint 1–4 & 0/6 trường cấm lọt qua.",
+            "bullets": [
+                "Chỉ mở đúng 3 thao tác: continue_review, escalate, override_ignore_suggestion.",
+                "Cấm cứng Duyệt chi / Từ chối / Báo giá; lỗi os.fchmod / ACL tự dừng toàn phiên.",
+                "Giới hạn trung thực: nghiên cứu chỉ xét L_core > 0 — triển khai thật cần thêm hurdle P(L > 0).",
+            ],
+            "so_what": "Định vị Blue Umbrella là DSS trợ lý xếp hạng an toàn, không phải công cụ ra quyết định tự động.",
+            "chart_title": "Ranh giới vận hành: 3 thao tác chuyên viên được mở, 3 quyền tài chính bị khóa cứng",
+        },
+        "plain": {
+            "question": "Câu hỏi: Phần mềm có tự ý duyệt hoặc từ chối hồ sơ của khách hàng không?",
+            "takeaway": "Không bao giờ. Chuyên viên luôn giữ 100% quyền quyết định trên mọi hồ sơ.",
+            "bullets": [
+                "Trên màn hình chỉ mở đúng 3 lựa chọn: Tiếp tục xem, Chuyển cấp trên, Bỏ qua gợi ý.",
+                "Khóa hoàn toàn mọi thao tác tự duyệt trả tiền, từ chối bảo hiểm hoặc báo phí.",
+                "Vượt qua toàn bộ kiểm tra nội bộ và chặn sạch 6/6 tình huống sai quy định.",
+            ],
+            "so_what": "Blue Umbrella hỗ trợ bạn nhìn rõ rủi ro nhanh hơn — quyết định cuối vẫn thuộc về bạn.",
+            "chart_title": "Ranh giới rõ ràng: 3 nút hỗ trợ công việc và 3 quyền bị khóa an toàn",
+        },
     },
 }
 
@@ -92,10 +405,38 @@ DEFAULT_STEP = 1
 DEFAULT_XAI_TAB = "rq1_uncertainty"
 DEFAULT_RUN_ID = "a1b2c3d4e5f6"
 
+# Refined gradient Blue Umbrella emblem (Linear / Stripe app-icon feel)
+_BRAND_SVG = (
+    '<svg width="42" height="42" viewBox="0 0 42 42" xmlns="http://www.w3.org/2000/svg" '
+    'style="flex-shrink:0;display:block;border-radius:10px;box-shadow:0 4px 12px rgba(3,105,161,0.22);">'
+    "<defs>"
+    '<linearGradient id="bu-bg" x1="0" y1="0" x2="1" y2="1">'
+    '<stop offset="0%" stop-color="#0F172A"/><stop offset="100%" stop-color="#1E293B"/>'
+    "</linearGradient>"
+    '<linearGradient id="bu-canopy" x1="0" y1="0" x2="0" y2="1">'
+    '<stop offset="0%" stop-color="#38BDF8"/><stop offset="100%" stop-color="#0369A1"/>'
+    "</linearGradient>"
+    "</defs>"
+    '<rect width="42" height="42" rx="10" fill="url(#bu-bg)"/>'
+    '<path d="M9.5 21 C9.5 13.6 14.7 9.5 21 9.5 C27.3 9.5 32.5 13.6 32.5 21 Z" fill="url(#bu-canopy)"/>'
+    '<path d="M15.2 21 C15.2 15.2 17.8 11 21 9.5 C24.2 11 26.8 15.2 26.8 21 Z" fill="#7DD3FC" fill-opacity="0.35"/>'
+    '<line x1="21" y1="7.5" x2="21" y2="28.5" stroke="#FFFFFF" stroke-width="2" stroke-linecap="round"/>'
+    '<path d="M21 28.5 A2.9 2.9 0 0 1 15.2 28.5" fill="none" stroke="#FBBF24" stroke-width="2.2" stroke-linecap="round"/>'
+    "</svg>"
+)
+
+_SHIELD_ICON_SVG = (
+    '<svg width="28" height="28" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">'
+    f'<path d="M12 2.5L4.5 5.8V11.8C4.5 16.6 7.7 20.6 12 22C16.3 20.6 19.5 16.6 19.5 11.8V5.8L12 2.5Z" '
+    f'fill="{STOP_BG}" stroke="{STOP}" stroke-width="1.9" stroke-linejoin="round"/>'
+    f'<path d="M12 8.2V12.6" stroke="{STOP}" stroke-width="2" stroke-linecap="round"/>'
+    f'<circle cx="12" cy="15.8" r="1.2" fill="{STOP}"/>'
+    "</svg>"
+)
+
 
 @st.cache_data(show_spinner=False)
 def _load_snapshot_cached(snapshot_path_str: str, mtime_ns: int) -> dict[str, Any]:
-    # mtime_ns ensures cache invalidates automatically when the static snapshot changes.
     _ = mtime_ns
     return load_and_validate_snapshot(Path(snapshot_path_str))
 
@@ -104,7 +445,7 @@ def _get_snapshot() -> dict[str, Any]:
     path = DEFAULT_SNAPSHOT_PATH
     if not path.is_file():
         raise ControlRoomDataError(
-            "snapshot_missing", "Không tìm thấy file snapshot Control Room tĩnh."
+            "snapshot_missing", "Không tìm thấy file snapshot Blue Umbrella tĩnh."
         )
     return _load_snapshot_cached(str(path), path.stat().st_mtime_ns)
 
@@ -113,373 +454,1110 @@ def _inject_css() -> None:
     st.markdown(
         f"""
         <style>
-        /* Base RainCheck canvas & projector-grade defaults */
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap');
+
+        /* === Luminous Slate + Ocean Blue SaaS Canvas === */
         html, body, [class*="stApp"] {{
-            background-color: {BG};
+            background-color: {BG} !important;
+            background-image: radial-gradient(ellipse 85% 36% at 50% -10%, rgba(2, 132, 199, 0.09), transparent 72%) !important;
+            background-repeat: no-repeat !important;
             color: {INK};
-            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+            font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
             font-variant-numeric: tabular-nums;
             font-size: 14px;
-        }}
-        .block-container {{
-            padding-top: 0.9rem !important;
-            padding-bottom: 1.5rem !important;
-            padding-left: 1.4rem !important;
-            padding-right: 1.4rem !important;
-            max-width: 1440px;
+            scroll-behavior: smooth;
+            -webkit-font-smoothing: antialiased;
         }}
         header[data-testid="stHeader"] {{
-            background-color: {BG};
-            height: 2.2rem;
+            background: transparent !important;
+            pointer-events: none !important;
         }}
         div[data-testid="stToolbar"] {{
-            top: 0.2rem;
+            pointer-events: auto !important;
         }}
-        /* Sharp 0–2px corners & 1px borders across Streamlit controls */
-        button, [data-testid="stBaseButton-secondary"], [data-testid="stBaseButton-primary"],
-        [data-testid="stPopover"] > button, [data-testid="stDownloadButton"] > button {{
-            border-radius: 2px !important;
-            border: 1px solid {INK} !important;
-            font-size: 13px !important;
-            font-weight: 600 !important;
-            line-height: 1.25 !important;
-            min-height: 2.35rem !important;
-            font-variant-numeric: tabular-nums;
+        .block-container {{
+            padding-top: 3.1rem !important;
+            padding-bottom: 3.2rem !important;
+            padding-left: 1.6rem !important;
+            padding-right: 1.6rem !important;
+            max-width: 1380px;
         }}
-        [data-testid="stBaseButton-primary"] {{
-            background-color: {ACCENT} !important;
-            color: #FFFFFF !important;
-            border-color: {INK} !important;
+        div[data-testid="stVerticalBlock"] {{
+            gap: 0.72rem;
         }}
-        [data-testid="stBaseButton-secondary"] {{
-            background-color: {SURFACE} !important;
-            color: {INK} !important;
+
+        /* === Floating Navbar Card === */
+        .rc-navbar {{
+            background: rgba(255, 255, 255, 0.96);
+            backdrop-filter: blur(8px);
+            border: 1px solid {LINE};
+            border-radius: 12px;
+            box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04), 0 8px 24px -6px rgba(15, 23, 42, 0.07);
+            padding: 12px 18px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 14px;
+            flex-wrap: nowrap;
         }}
-        div[data-baseweb="button-group"] button {{
-            border-radius: 2px !important;
-            font-size: 13px !important;
-            font-weight: 600 !important;
-            font-variant-numeric: tabular-nums;
+        .rc-brand-group {{
+            display: flex;
+            align-items: center;
+            gap: 13px;
+            min-width: 0;
         }}
-        /* Header strip */
-        .rc-header-wrap {{
-            border: 1px solid {INK};
-            background: {SURFACE};
-            padding: 10px 14px;
-            margin-bottom: 8px;
+        .rc-brand-wrap {{ min-width: 0; }}
+        .rc-brand-row {{
+            display: flex;
+            align-items: center;
+            gap: 9px;
+            flex-wrap: nowrap;
         }}
         .rc-brand {{
+            font-family: "Plus Jakarta Sans", "Inter", sans-serif;
             font-size: 20px;
             font-weight: 800;
-            letter-spacing: -0.02em;
+            letter-spacing: -0.03em;
             color: {INK};
-            line-height: 1.15;
+            line-height: 1.1;
+            white-space: nowrap;
+        }}
+        .rc-team-pill {{
+            display: inline-flex;
+            align-items: center;
+            padding: 2px 9px;
+            border-radius: 99px;
+            background: {ACCENT_BG};
+            color: {ACCENT};
+            border: 1px solid {ACCENT_BORDER};
+            font-size: 11px;
+            font-weight: 700;
+            letter-spacing: 0.02em;
+            white-space: nowrap;
         }}
         .rc-role-banner {{
-            display: inline-block;
-            margin-top: 4px;
-            padding: 3px 8px;
-            font-size: 12px;
-            font-weight: 700;
-            border: 1px solid {INK};
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            margin-top: 5px;
+            padding: 2.5px 9px;
+            font-size: 11.5px;
+            font-weight: 600;
+            border-radius: 6px;
             background: {WARN_BG};
-            color: {INK};
+            color: {WARN};
+            border: 1px solid {WARN_LINE};
         }}
         .rc-role-banner.qa {{
-            font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+            font-family: "JetBrains Mono", ui-monospace, monospace;
             background: {INK};
-            color: {BG};
+            color: #F8FAFC;
+            border-color: {INK};
+            font-size: 11px;
         }}
         .rc-role-banner.reviewer {{
-            background: {ACCENT_BG};
-            color: {INK};
+            background: {INSET_BG};
+            color: {INK_SOFT};
+            border-color: {LINE};
         }}
         .rc-ext-links {{
             display: flex;
             gap: 8px;
-            justify-content: flex-end;
             align-items: center;
-            flex-wrap: wrap;
-            margin-top: 2px;
+            justify-content: flex-end;
+            flex-wrap: nowrap;
+            white-space: nowrap;
         }}
         .rc-ext-link {{
-            display: inline-block;
-            padding: 6px 10px;
-            border: 1px solid {INK};
-            background: {BG};
-            color: {INK} !important;
+            display: inline-flex;
+            align-items: center;
+            padding: 7px 13px;
+            border: 1px solid {LINE};
+            background: {SURFACE};
+            color: {INK_SOFT} !important;
             text-decoration: none !important;
-            font-size: 13px;
-            font-weight: 700;
-            border-radius: 2px;
+            font-size: 12.5px;
+            font-weight: 600;
+            border-radius: 8px;
+            box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+            transition: all 0.16s cubic-bezier(0.16, 1, 0.3, 1);
         }}
         .rc-ext-link:hover {{
             background: {ACCENT_BG};
-            border-color: {ACCENT};
+            border-color: {ACCENT_BORDER};
+            color: {ACCENT} !important;
+            transform: translateY(-1px);
+            box-shadow: 0 4px 10px -2px rgba(3, 105, 161, 0.14);
         }}
-        /* Banners */
-        .rc-sim-banner {{
-            border: 1.5px dashed #B87A14;
-            background: {WARN_BG};
-            color: {INK};
-            padding: 6px 10px;
+        .rc-role-hint {{
             font-size: 12px;
-            font-weight: 700;
-            letter-spacing: 0.02em;
-            margin: 6px 0 8px 0;
-            text-align: center;
+            color: {MUTED};
+            font-weight: 500;
+            text-align: right;
+            line-height: 1.35;
         }}
-        .rc-origin-ribbon {{
-            border: 1px solid {INK};
-            padding: 5px 10px;
-            font-size: 12.5px;
+
+        /* === 4-Tier Quick-Jump Stepper Pills === */
+        .rc-jump-bar {{
+            display: flex;
+            align-items: center;
+            justify-content: flex-end;
+            gap: 6px;
+            flex-wrap: wrap;
+        }}
+        .rc-jump-pill {{
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            padding: 6px 11px;
+            background: {SURFACE};
+            border: 1px solid {LINE};
+            border-radius: 99px;
+            color: {INK_SOFT} !important;
+            text-decoration: none !important;
+            font-size: 12px;
+            font-weight: 600;
+            box-shadow: 0 1px 2px rgba(15, 23, 42, 0.03);
+            transition: all 0.16s cubic-bezier(0.16, 1, 0.3, 1);
+            white-space: nowrap;
+        }}
+        .rc-jump-pill:hover {{
+            border-color: {ACCENT_BORDER};
+            background: {ACCENT_BG};
+            color: {ACCENT_DARK} !important;
+            transform: translateY(-1px);
+        }}
+        .rc-jump-num {{
+            font-family: "JetBrains Mono", ui-monospace, monospace;
+            font-size: 10px;
             font-weight: 700;
-            margin: 6px 0 8px 0;
+            color: {ACCENT};
+            background: {ACCENT_BG};
+            padding: 1px 5px;
+            border-radius: 99px;
+        }}
+
+        /* === Modern SaaS Buttons & Segmented Controls === */
+        button, [data-testid="stBaseButton-secondary"], [data-testid="stBaseButton-primary"],
+        [data-testid="stPopover"] > button, [data-testid="stPopoverButton"],
+        [data-testid="stDownloadButton"] > button {{
+            border-radius: 8px !important;
+            border: 1px solid {LINE} !important;
+            font-family: "Inter", -apple-system, BlinkMacSystemFont, sans-serif !important;
+            font-size: 12.5px !important;
+            font-weight: 600 !important;
+            line-height: 1.28 !important;
+            min-height: 2.55rem !important;
+            white-space: normal !important;
+            word-break: break-word !important;
+            padding: 7px 10px !important;
+            box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04) !important;
+            font-variant-numeric: tabular-nums;
+            transition: all 0.16s cubic-bezier(0.16, 1, 0.3, 1) !important;
+        }}
+        button p, [data-testid="stBaseButton-secondary"] p, [data-testid="stBaseButton-primary"] p {{
+            font-size: 12.5px !important;
+            line-height: 1.28 !important;
+            margin: 0 !important;
+            white-space: pre-line !important;
+            text-align: center !important;
+        }}
+        [data-testid="stBaseButton-secondary"] {{
+            background-color: {SURFACE} !important;
+            color: {INK_SOFT} !important;
+        }}
+        [data-testid="stBaseButton-secondary"]:hover {{
+            border-color: {ACCENT_BORDER} !important;
+            background-color: {ACCENT_BG} !important;
+            color: {ACCENT_DARK} !important;
+            transform: translateY(-1px);
+            box-shadow: 0 4px 12px -2px rgba(15, 23, 42, 0.08) !important;
+        }}
+        [data-testid="stBaseButton-primary"] {{
+            background: linear-gradient(180deg, {ACCENT_BRIGHT} 0%, {ACCENT} 100%) !important;
+            color: #FFFFFF !important;
+            border: 1px solid {ACCENT_DARK} !important;
+            box-shadow: 0 1px 2px rgba(15, 23, 42, 0.1), 0 6px 16px -4px rgba(3, 105, 161, 0.38) !important;
+        }}
+        [data-testid="stBaseButton-primary"] p,
+        [data-testid="stBaseButton-primary"] span {{
+            color: #FFFFFF !important;
+            opacity: 1 !important;
+        }}
+        [data-testid="stPopover"] > button,
+        [data-testid="stPopoverButton"] {{
+            background-color: {INK} !important;
+            color: #FFFFFF !important;
+            border: 1px solid {INK} !important;
+            white-space: nowrap !important;
+            opacity: 1 !important;
+            box-shadow: 0 2px 6px rgba(15, 23, 42, 0.18) !important;
+        }}
+        [data-testid="stPopover"] > button p,
+        [data-testid="stPopover"] > button span,
+        [data-testid="stPopover"] > button div,
+        [data-testid="stPopover"] > button svg,
+        [data-testid="stPopoverButton"] p,
+        [data-testid="stPopoverButton"] span,
+        [data-testid="stPopoverButton"] div,
+        [data-testid="stPopoverButton"] svg {{
+            color: #FFFFFF !important;
+            fill: #FFFFFF !important;
+            white-space: nowrap !important;
+            opacity: 1 !important;
+        }}
+        [data-testid="stPopover"] > button:hover,
+        [data-testid="stPopoverButton"]:hover {{
+            background-color: {ACCENT} !important;
+            border-color: {ACCENT} !important;
+        }}
+        [data-testid="stDownloadButton"] button,
+        [data-testid="stDownloadButton"] a {{
+            background-color: {ACCENT} !important;
+            color: #FFFFFF !important;
+            border: 1px solid {ACCENT_DARK} !important;
+            opacity: 1 !important;
+            min-height: 2.45rem !important;
+            padding: 6px 12px !important;
+        }}
+        [data-testid="stDownloadButton"] button p,
+        [data-testid="stDownloadButton"] button span,
+        [data-testid="stDownloadButton"] button div,
+        [data-testid="stDownloadButton"] a p,
+        [data-testid="stDownloadButton"] a span {{
+            color: #FFFFFF !important;
+            opacity: 1 !important;
+            font-weight: 700 !important;
+        }}
+        [data-testid="stDownloadButton"] button:hover,
+        [data-testid="stDownloadButton"] a:hover {{
+            background-color: {INK} !important;
+            border-color: {INK} !important;
+        }}
+        div[data-testid="stHorizontalBlock"] [data-testid="stBaseButton-secondary"],
+        div[data-testid="stHorizontalBlock"] [data-testid="stBaseButton-primary"] {{
+            min-height: 3.15rem !important;
+        }}
+        div[data-baseweb="button-group"] button {{
+            border-radius: 8px !important;
+            font-size: 12.5px !important;
+            font-weight: 600 !important;
+            white-space: nowrap !important;
+            min-height: 2.3rem !important;
+            box-shadow: none !important;
+        }}
+
+        /* === Section Headers (clean airy SaaS hierarchy) === */
+        .rc-tier-anchor {{
+            scroll-margin-top: 64px;
+            margin-top: 28px;
+            margin-bottom: 4px;
+        }}
+        .rc-tier-head-bar {{
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            padding: 4px 0 10px 0;
+            border-bottom: 1px solid {LINE};
+            flex-wrap: wrap;
+        }}
+        .rc-tier-left {{
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            min-width: 0;
+            flex-wrap: wrap;
+        }}
+        .rc-tier-pill {{
+            display: inline-flex;
+            align-items: center;
+            background: {ACCENT_BG};
+            color: {ACCENT};
+            border: 1px solid {ACCENT_BORDER};
+            font-family: "JetBrains Mono", ui-monospace, monospace;
+            font-size: 10.5px;
+            font-weight: 700;
+            letter-spacing: 0.05em;
+            padding: 3px 9px;
+            border-radius: 99px;
+            text-transform: uppercase;
+            white-space: nowrap;
+        }}
+        .rc-tier-title-txt {{
+            font-family: "Plus Jakarta Sans", "Inter", sans-serif;
+            font-size: 18px;
+            font-weight: 800;
+            color: {INK};
+            letter-spacing: -0.025em;
+        }}
+        .rc-tier-sub {{
+            font-size: 12.5px;
+            font-weight: 500;
+            color: {MUTED};
+        }}
+        .rc-tier-sim-tag {{
+            font-size: 11px;
+            font-weight: 600;
+            color: {WARN};
+            background: {WARN_BG};
+            border: 1px solid {WARN_LINE};
+            padding: 3px 10px;
+            border-radius: 99px;
+        }}
+
+        /* === Origin Ribbon (sleek subtle notice bar) === */
+        .rc-origin-ribbon {{
+            border-radius: 8px;
+            padding: 8px 14px;
+            font-size: 12.5px;
+            font-weight: 600;
+            display: flex;
+            align-items: center;
+            gap: 8px;
         }}
         .rc-origin-ribbon.mock {{
             background: {WARN_BG};
-            border-left: 5px solid {WARN};
+            border: 1px solid {WARN_LINE};
+            color: #92400E;
         }}
-        .rc-origin-ribbon.real {{
+        .rc-origin-ribbon.unavailable {{
+            background: {ACCENT_BG};
+            border: 1px solid {ACCENT_BORDER};
+            color: {ACCENT_DARK};
+        }}
+        .rc-origin-ribbon.stop {{
+            background: {STOP_BG};
+            border: 1px solid {STOP_LINE};
+            color: {STOP};
+        }}
+
+        /* === Hero DSS Workbench Cards === */
+        .rc-hero-top {{
             background: {SURFACE};
-            border-left: 5px solid {ACCENT};
+            border: 1px solid {LINE};
+            border-bottom: none;
+            border-radius: 12px 12px 0 0;
+            box-shadow: 0 1px 2px rgba(15, 23, 42, 0.03);
+            padding: 18px 20px 10px 20px;
+            display: flex;
+            align-items: flex-end;
+            justify-content: space-between;
+            gap: 16px;
+            flex-wrap: wrap;
         }}
-        .rc-cloud-warn {{
-            border: 1.5px dashed #B87A14;
-            background: {WARN_BG};
-            color: {INK};
-            padding: 7px 12px;
-            font-size: 13px;
+        .rc-hero-kicker {{
+            font-size: 11px;
             font-weight: 700;
-            margin: 8px 0;
+            text-transform: uppercase;
+            letter-spacing: 0.06em;
+            color: {MUTED};
         }}
-        /* Section titles */
-        .rc-tier-title {{
-            font-size: 15px;
+        .rc-hero-value {{
+            font-family: "Plus Jakarta Sans", "Inter", sans-serif;
+            font-size: 32px;
             font-weight: 800;
             color: {INK};
-            border-bottom: 2px solid {INK};
-            padding-bottom: 4px;
-            margin: 10px 0 8px 0;
-            letter-spacing: -0.01em;
+            letter-spacing: -0.035em;
+            line-height: 1.1;
+            margin-top: 2px;
         }}
-        /* Cards & fixed heights to prevent layout jump */
-        .rc-card {{
-            border: 1px solid {INK};
-            background: {SURFACE};
-            padding: 12px 14px;
-            border-radius: 2px;
-        }}
-        .rc-receipt-box {{
-            border: 1px solid {INK};
-            background: {SURFACE};
-            padding: 10px 14px;
-            min-height: 118px;
+        .rc-hero-pills {{
             display: flex;
-            flex-direction: column;
-            justify-content: center;
+            gap: 10px;
+            flex-wrap: wrap;
         }}
-        .rc-receipt-locked {{
-            border: 1px dashed {LOCKED};
-            min-height: 92px;
+        .rc-stat-pill {{
+            background: {INSET_BG};
+            border: 1px solid {LINE_SOFT};
+            border-radius: 8px;
+            padding: 7px 12px;
+        }}
+        .rc-stat-pill-k {{
+            font-size: 10.5px;
+            font-weight: 700;
+            text-transform: uppercase;
+            color: {MUTED};
+            letter-spacing: 0.04em;
+        }}
+        .rc-stat-pill-v {{
+            font-size: 13.5px;
+            font-weight: 700;
+            color: {INK};
+            margin-top: 1px;
+        }}
+
+        /* Security Shield Card (Stripe Radar aesthetic) */
+        .rc-shield-card {{
+            background: {SURFACE};
+            border: 1px solid {STOP_LINE};
+            border-radius: 12px;
+            box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04), 0 10px 28px -8px rgba(220, 38, 38, 0.12);
+            padding: 24px 24px;
+            min-height: 204px;
+            display: flex;
+            align-items: center;
+            gap: 20px;
+        }}
+        .rc-shield-halo {{
+            width: 58px;
+            height: 58px;
+            min-width: 58px;
+            border-radius: 99px;
+            background: {STOP_BG};
+            border: 1px solid {STOP_LINE};
             display: flex;
             align-items: center;
             justify-content: center;
-            padding: 12px;
-            text-align: center;
-            font-weight: 700;
-            font-size: 13.5px;
-            color: {INK};
-            background: repeating-linear-gradient(
-                -45deg,
-                #EEF0EB,
-                #EEF0EB 8px,
-                #E3E6DF 8px,
-                #E3E6DF 16px
-            );
         }}
-        .rc-badge {{
+        .rc-shield-title {{
+            font-family: "Plus Jakarta Sans", "Inter", sans-serif;
+            font-size: 17px;
+            font-weight: 800;
+            color: {STOP};
+            letter-spacing: -0.02em;
+        }}
+        .rc-shield-desc {{
+            font-size: 13.5px;
+            line-height: 1.55;
+            color: {INK_SOFT};
+            margin-top: 5px;
+        }}
+        .rc-shield-next {{
             display: inline-block;
-            border: 1px solid {INK};
-            padding: 4px 10px;
-            font-size: 13px;
-            font-weight: 800;
-            border-radius: 2px;
-            white-space: nowrap;
-        }}
-        .rc-badge.review_normally {{ background: {ACCENT_BG}; color: {ACCENT}; border-color: {ACCENT}; }}
-        .rc-badge.escalate {{ background: {WARN_BG}; color: {INK}; border-color: #B87A14; }}
-        .rc-badge.unavailable {{ background: #ECEFF1; color: {INK}; border-style: dashed; }}
-        .rc-badge.stop {{ background: {STOP_BG}; color: {STOP}; border-color: {STOP}; }}
-        .rc-inspector-box {{
-            border: 1px solid {INK};
-            background: {SURFACE};
-            padding: 12px 14px;
-            min-height: 138px;
-            font-size: 13.5px;
-            line-height: 1.5;
-        }}
-        .rc-inspector-box.fail {{
-            border-left: 5px solid {STOP};
-            background: {STOP_BG};
-        }}
-        .rc-inspector-box.warn {{
-            border-left: 5px solid {WARN};
-            background: {WARN_BG};
-        }}
-        .rc-inspector-box.locked {{
-            border-style: dashed;
-            border-color: {LOCKED};
-            background: #F0F2F4;
-        }}
-        .rc-col-head {{
-            font-size: 12px;
-            font-weight: 800;
-            text-transform: uppercase;
-            letter-spacing: 0.03em;
-            color: {ACCENT};
-            margin-bottom: 5px;
-        }}
-        .rc-trigger-line {{
-            margin-top: 7px;
-            padding: 5px 8px;
-            border: 1px solid {INK};
-            background: {BG};
+            margin-top: 12px;
+            padding: 6px 12px;
+            border-radius: 8px;
+            background: {INSET_BG};
+            border: 1px solid {LINE};
             font-size: 12.5px;
             font-weight: 600;
+            color: {INK_SOFT};
         }}
-        .rc-trigger-line.fail {{
-            border-color: {STOP};
-            color: {STOP};
-            background: #FFFFFF;
-        }}
-        .rc-refusal-line {{
-            margin-top: 6px;
-            font-size: 13px;
-            color: {INK};
-        }}
-        .rc-tier2-panel {{
-            border: 1px solid {INK};
+
+        /* Verdict & DSS Action Card */
+        .rc-receipt-verdict {{
             background: {SURFACE};
-            padding: 14px 16px;
-            min-height: 140px;
-        }}
-        .rc-tier2-head {{
-            font-size: 15px;
-            font-weight: 800;
-            color: {INK};
-            margin-bottom: 6px;
-        }}
-        .rc-chart-badge {{
-            display: inline-block;
-            margin-top: 8px;
-            padding: 3px 8px;
-            font-size: 12px;
-            font-weight: 700;
-            border: 1px dashed #B87A14;
-            background: {WARN_BG};
-            color: {INK};
-        }}
-        /* Dual KPI Card */
-        .rc-dual-kpi {{
-            display: grid;
-            grid-template-columns: 1fr 1fr;
-            border: 1px solid {INK};
-            background: {SURFACE};
-            margin: 8px 0 10px 0;
-        }}
-        .rc-dual-left {{
-            padding: 10px 14px;
-            border-right: 1px solid {INK};
-            border-left: 6px solid {ACCENT};
-            background: {SURFACE};
-            font-size: 13.5px;
-        }}
-        .rc-dual-right {{
-            padding: 10px 14px;
-            background: {WARN_BG};
-            border-left: 4px dashed #B87A14;
-            font-size: 13.5px;
-        }}
-        .rc-dual-label {{
-            font-size: 12px;
-            font-weight: 800;
-            text-transform: uppercase;
-            letter-spacing: 0.03em;
-            margin-bottom: 4px;
-        }}
-        .rc-dual-left .rc-dual-label {{ color: {ACCENT}; }}
-        .rc-dual-right .rc-dual-label {{ color: {INK}; }}
-        /* Metric tiles & hatched N/A tile */
-        .rc-metric-tile {{
-            border: 1px solid {INK};
-            background: {SURFACE};
-            padding: 8px 10px;
-            min-height: 70px;
+            border: 1px solid {LINE};
+            border-radius: 12px;
+            box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04), 0 8px 24px -4px rgba(15, 23, 42, 0.06);
+            padding: 18px 20px;
             display: flex;
             flex-direction: column;
             justify-content: space-between;
+            gap: 10px;
+        }}
+        .rc-badge {{
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            padding: 5px 12px;
+            font-size: 12.5px;
+            font-weight: 700;
+            border-radius: 99px;
+            white-space: nowrap;
+            border: 1px solid transparent;
+        }}
+        .rc-badge.review_normally {{ background: {ACCENT_BG}; color: {ACCENT_DARK}; border-color: {ACCENT_BORDER}; }}
+        .rc-badge.escalate {{ background: {WARN_BG}; color: #92400E; border-color: {WARN_LINE}; }}
+        .rc-badge.unavailable {{ background: {INSET_BG}; color: {INK_SOFT}; border-color: {LINE_STRONG}; }}
+        .rc-badge.stop {{ background: {STOP_BG}; color: {STOP}; border-color: {STOP_LINE}; }}
+        .rc-dss-receipt {{
+            background: {ACCENT_BG};
+            border: 1px solid {ACCENT_BORDER};
+            border-radius: 8px;
+            padding: 10px 13px;
+            font-size: 12.5px;
+            line-height: 1.45;
+            color: {INK};
+        }}
+        .rc-dss-receipt.override {{
+            border-color: {WARN_LINE};
+            background: {WARN_BG};
+            color: #78350F;
+        }}
+        .rc-verdict-foot {{
+            font-size: 11.5px;
+            font-weight: 500;
+            color: {MUTED};
+            padding-top: 8px;
+            border-top: 1px solid {LINE_SOFT};
+        }}
+
+        /* === Chart Card Wrapper (Economist/McKinsey Action Title) === */
+        .rc-chart-card-head {{
+            background: {SURFACE};
+            border: 1px solid {LINE};
+            border-bottom: none;
+            border-radius: 12px 12px 0 0;
+            padding: 14px 18px 6px 18px;
+            font-family: "Plus Jakarta Sans", "Inter", sans-serif;
+            font-size: 13px;
+            font-weight: 700;
+            color: {INK};
+            letter-spacing: -0.01em;
+            line-height: 1.35;
+        }}
+        .rc-story-question {{
+            display: inline-block;
+            font-size: 12px;
+            font-weight: 600;
+            color: {MUTED};
+            background: {INSET_BG};
+            border: 1px solid {LINE_SOFT};
+            border-radius: 6px;
+            padding: 4px 10px;
+            margin-bottom: 10px;
+            line-height: 1.35;
+        }}
+        .rc-so-what-box {{
+            background: {ACCENT_BG};
+            border: 1px solid {ACCENT_BORDER};
+            border-left: 3px solid {ACCENT};
+            border-radius: 8px;
+            padding: 10px 13px;
+            font-size: 12.5px;
+            line-height: 1.45;
+            color: {INK};
+        }}
+        .rc-so-what-k {{
+            display: block;
+            font-size: 10.5px;
+            font-weight: 800;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            color: {ACCENT};
+            margin-bottom: 2px;
+        }}
+        .rc-story-arc {{
+            background: {SURFACE};
+            border: 1px solid {LINE};
+            border-radius: 10px;
+            padding: 9px 14px;
+            font-size: 12.5px;
+            font-weight: 500;
+            color: {INK_SOFT};
+            line-height: 1.45;
+        }}
+        .rc-run-story {{
+            background: {ACCENT_BG};
+            border: 1px solid {ACCENT_BORDER};
+            border-radius: 9px;
+            padding: 10px 14px;
+            font-size: 13px;
+            font-weight: 600;
+            color: {INK};
+            line-height: 1.45;
+        }}
+        .rc-readiness-summary {{
+            font-size: 12.5px;
+            color: {INK_SOFT};
+            line-height: 1.48;
+            margin-bottom: 12px;
+        }}
+
+        /* === Tầng 2 Step Summary Strip === */
+        .rc-step-summary {{
+            background: {SURFACE};
+            border: 1px solid {LINE};
+            border-radius: 10px;
+            box-shadow: 0 1px 2px rgba(15, 23, 42, 0.03), 0 6px 18px -6px rgba(15, 23, 42, 0.05);
+            padding: 13px 18px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 16px;
+            flex-wrap: wrap;
+        }}
+        .rc-step-summary.fail {{ border-color: {STOP_LINE}; background: #FFFBFB; }}
+        .rc-step-summary.warn {{ border-color: {WARN_LINE}; background: #FFFDFA; }}
+        .rc-step-summary.locked {{ border-color: {LINE}; background: {INSET_BG}; }}
+        .rc-step-summary-main {{
+            flex: 1 1 420px;
+            font-size: 13.5px;
+            line-height: 1.5;
+            color: {INK};
+        }}
+        .rc-trigger-pill {{
+            flex: 0 1 auto;
+            background: {INSET_BG};
+            border: 1px solid {LINE};
+            padding: 6px 11px;
+            font-size: 11.5px;
+            font-weight: 600;
+            color: {INK_SOFT};
+            border-radius: 6px;
+            font-family: "JetBrains Mono", ui-monospace, monospace;
+        }}
+        .rc-trigger-pill.plain {{
+            font-family: "Inter", -apple-system, BlinkMacSystemFont, sans-serif;
+            font-size: 12px;
+        }}
+        .rc-trigger-pill.fail {{
+            background: {STOP_BG};
+            border-color: {STOP_LINE};
+            color: {STOP};
+        }}
+
+        /* === Equal-Height Inspector Grid === */
+        .rc-inspector-grid {{
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 14px;
+            align-items: stretch;
+        }}
+        .rc-inspector-cell {{
+            background: {BG};
+            border: 1px solid {LINE};
+            border-radius: 10px;
+            padding: 15px 17px;
+            font-size: 13.5px;
+            line-height: 1.55;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            gap: 10px;
+        }}
+        .rc-inspector-cell.fail {{ border-color: {STOP_LINE}; background: #FFFBFB; }}
+        .rc-inspector-cell.warn {{ border-color: {WARN_LINE}; background: #FFFDFA; }}
+        .rc-col-head {{
+            font-size: 11px;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            color: {ACCENT};
+            margin-bottom: 6px;
+        }}
+        .rc-inset-note {{
+            background: {SURFACE};
+            border: 1px solid {LINE};
+            padding: 8px 11px;
+            font-size: 12.5px;
+            color: {INK_SOFT};
+            border-radius: 8px;
+        }}
+
+        /* === Tầng 3 Sprint Milestone Strip (Stripe Analytics cards) === */
+        .rc-sprint-strip {{
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 12px;
+            margin-bottom: 6px;
+            align-items: stretch;
+        }}
+        .rc-sprint-card {{
+            background: {SURFACE};
+            border: 1px solid {LINE};
+            border-radius: 12px;
+            box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04), 0 8px 24px -6px rgba(15, 23, 42, 0.05);
+            padding: 15px 17px;
+            display: flex;
+            flex-direction: column;
+            gap: 3px;
+            transition: transform 0.16s ease, box-shadow 0.16s ease;
+        }}
+        .rc-sprint-card:hover {{
+            transform: translateY(-2px);
+            box-shadow: 0 4px 10px rgba(15, 23, 42, 0.05), 0 14px 28px -8px rgba(3, 105, 161, 0.12);
+        }}
+        .rc-sprint-tag {{
+            font-family: "JetBrains Mono", ui-monospace, monospace;
+            font-size: 10.5px;
+            font-weight: 700;
+            color: {ACCENT};
+            letter-spacing: 0.05em;
+            text-transform: uppercase;
+        }}
+        .rc-sprint-name {{
+            font-size: 12.5px;
+            font-weight: 600;
+            color: {MUTED};
+        }}
+        .rc-sprint-val {{
+            font-family: "Plus Jakarta Sans", "Inter", sans-serif;
+            font-size: 22px;
+            font-weight: 800;
+            color: {INK};
+            letter-spacing: -0.03em;
+            margin-top: 4px;
+            line-height: 1.15;
+        }}
+        .rc-sprint-sub {{
+            font-size: 12px;
+            color: {MUTED};
+            line-height: 1.4;
+            margin-top: 3px;
+        }}
+
+        /* === Tầng 3 Panel & HITL Matrix === */
+        .rc-tier3-panel {{
+            background: {SURFACE};
+            border: 1px solid {LINE};
+            border-radius: 12px;
+            box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04), 0 8px 24px -4px rgba(15, 23, 42, 0.06);
+            padding: 20px 22px;
+            min-height: 308px;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            gap: 14px;
+        }}
+        .rc-tier3-takeaway {{
+            font-family: "Plus Jakarta Sans", "Inter", sans-serif;
+            font-size: 16.5px;
+            font-weight: 700;
+            color: {INK};
+            line-height: 1.4;
+            letter-spacing: -0.018em;
+        }}
+        .rc-tier3-list {{
+            margin: 12px 0 0 0;
+            padding: 0;
+            list-style: none;
+            font-size: 13.5px;
+            line-height: 1.55;
+            color: {INK_SOFT};
+        }}
+        .rc-tier3-list li {{
+            display: flex;
+            align-items: flex-start;
+            gap: 9px;
             margin-bottom: 8px;
         }}
-        .rc-metric-tile.na {{
-            border: 1px dashed {LOCKED};
-            background: repeating-linear-gradient(
-                -45deg,
-                #EEF0EB,
-                #EEF0EB 6px,
-                #E3E6DF 6px,
-                #E3E6DF 12px
-            );
+        .rc-dot {{
+            width: 7px;
+            height: 7px;
+            min-width: 7px;
+            border-radius: 50%;
+            background: {ACCENT_BRIGHT};
+            margin-top: 7px;
+            box-shadow: 0 0 0 3px {ACCENT_BG};
+        }}
+        .rc-chart-badge {{
+            display: inline-block;
+            padding: 5px 11px;
+            font-size: 11.5px;
+            font-weight: 600;
+            border: 1px solid {ACCENT_BORDER};
+            background: {ACCENT_BG};
+            color: {ACCENT_DARK};
+            border-radius: 99px;
+            align-self: flex-start;
+        }}
+        .rc-hitl-card {{
+            background: {SURFACE};
+            border: 1px solid {LINE};
+            border-radius: 12px;
+            box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04), 0 8px 24px -4px rgba(15, 23, 42, 0.06);
+            padding: 20px 20px;
+            min-height: 308px;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+        }}
+        .rc-hitl-grid {{
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 16px;
+        }}
+        .rc-hitl-col-title {{
+            font-size: 11px;
+            font-weight: 800;
+            text-transform: uppercase;
+            letter-spacing: 0.06em;
+            margin-bottom: 10px;
+        }}
+        .rc-hitl-item {{
+            padding: 11px 13px;
+            margin-bottom: 9px;
+            border-radius: 9px;
+            font-size: 13px;
+            font-weight: 600;
+            border: 1px solid transparent;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }}
+        .rc-hitl-item.allow {{ background: {ACCENT_BG}; border-color: {ACCENT_BORDER}; color: {INK}; }}
+        .rc-hitl-item.allow-warn {{ background: {WARN_BG}; border-color: {WARN_LINE}; color: {INK}; }}
+        .rc-hitl-item.deny {{ background: {STOP_BG}; border-color: {STOP_LINE}; color: {STOP}; }}
+
+        /* === Tầng 4 Dual KPI, Verified KPI Cards & Readiness Gate === */
+        .rc-cloud-warn {{
+            border: 1px solid {WARN_LINE};
+            background: {WARN_BG};
+            color: #92400E;
+            padding: 9px 14px;
+            font-size: 13px;
+            font-weight: 600;
+            border-radius: 8px;
+        }}
+        .rc-dual-kpi {{
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            background: {SURFACE};
+            border: 1px solid {LINE};
+            border-radius: 12px;
+            box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04), 0 8px 24px -4px rgba(15, 23, 42, 0.06);
+            overflow: hidden;
+            margin-bottom: 6px;
+        }}
+        .rc-dual-left {{
+            padding: 16px 20px;
+            border-right: 1px solid {LINE};
+            background: linear-gradient(135deg, {ACCENT_BG} 0%, {SURFACE} 60%);
+            font-size: 13.5px;
+            line-height: 1.5;
+            color: {INK};
+        }}
+        .rc-dual-right {{
+            padding: 16px 20px;
+            background: linear-gradient(135deg, {WARN_BG} 0%, {SURFACE} 70%);
+            font-size: 13.5px;
+            line-height: 1.5;
+            color: {INK_SOFT};
+        }}
+        .rc-dual-label {{
+            font-size: 11px;
+            font-weight: 800;
+            text-transform: uppercase;
+            letter-spacing: 0.06em;
+            margin-bottom: 5px;
+        }}
+        .rc-dual-left .rc-dual-label {{ color: {ACCENT}; }}
+        .rc-dual-right .rc-dual-label {{ color: {WARN}; }}
+        .rc-kpi-grid {{
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 12px;
+            align-items: stretch;
+        }}
+        .rc-metric-tile {{
+            box-sizing: border-box;
+            height: 100%;
+            margin: 0;
+            background: {SURFACE};
+            border: 1px solid {LINE};
+            border-radius: 12px;
+            box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04), 0 8px 20px -6px rgba(15, 23, 42, 0.05);
+            padding: 14px 16px;
+            min-height: 88px;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
         }}
         .rc-metric-k {{
             font-size: 12px;
-            font-weight: 700;
-            color: {INK};
-            opacity: 0.85;
+            font-weight: 600;
+            color: {MUTED};
         }}
         .rc-metric-v {{
-            font-size: 15px;
+            font-family: "Plus Jakarta Sans", "Inter", sans-serif;
+            font-size: 19px;
             font-weight: 800;
             color: {INK};
             font-variant-numeric: tabular-nums;
-            margin-top: 3px;
-        }}
-        /* QA-only monospace footer strip */
-        .rc-qa-footer {{
             margin-top: 6px;
-            padding: 5px 10px;
-            border: 1px solid {INK};
-            border-top: none;
-            background: {INK};
-            color: {BG};
-            font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+            line-height: 1.2;
+            letter-spacing: -0.025em;
+        }}
+
+        /* Readiness Card */
+        .rc-readiness-card {{
+            background: {SURFACE};
+            border: 1px solid {LINE};
+            border-radius: 12px;
+            box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04), 0 8px 24px -4px rgba(15, 23, 42, 0.06);
+            padding: 18px 20px;
+            margin-top: 8px;
+        }}
+        .rc-readiness-top {{
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            flex-wrap: wrap;
+            margin-bottom: 12px;
+        }}
+        .rc-readiness-title {{
+            font-family: "Plus Jakarta Sans", "Inter", sans-serif;
+            font-size: 15px;
+            font-weight: 800;
+            color: {INK};
+            letter-spacing: -0.015em;
+        }}
+        .rc-pending-pill {{
+            display: inline-flex;
+            align-items: center;
+            padding: 4px 11px;
+            border-radius: 99px;
+            background: {WARN_BG};
+            border: 1px solid {WARN_LINE};
+            color: #92400E;
+            font-family: "JetBrains Mono", ui-monospace, monospace;
+            font-size: 11px;
+            font-weight: 700;
+        }}
+        .rc-pending-pill.plain {{
+            font-family: "Inter", -apple-system, BlinkMacSystemFont, sans-serif;
+            font-size: 11.5px;
+        }}
+        .rc-seg-bar {{
+            display: flex;
+            height: 10px;
+            width: 100%;
+            border-radius: 99px;
+            overflow: hidden;
+            background: {INSET_BG};
+            margin-bottom: 10px;
+            gap: 2px;
+        }}
+        .rc-seg-ready {{ background: linear-gradient(90deg, {ACCENT}, {ACCENT_BRIGHT}); height: 100%; border-radius: 99px 0 0 99px; }}
+        .rc-seg-pending {{ background: {WARN_BORDER}; height: 100%; border-radius: 0 99px 99px 0; }}
+        .rc-seg-legend {{
+            display: flex;
+            align-items: center;
+            gap: 18px;
+            font-size: 12px;
+            font-weight: 600;
+            color: {MUTED};
+            margin-bottom: 14px;
+            flex-wrap: wrap;
+        }}
+        .rc-legend-swatch {{
+            display: inline-block;
+            width: 10px;
+            height: 10px;
+            border-radius: 3px;
+            margin-right: 6px;
+            vertical-align: -1px;
+        }}
+        .rc-owner-grid {{
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 10px;
+        }}
+        .rc-owner-tile {{
+            background: {BG};
+            border: 1px solid {LINE};
+            border-radius: 9px;
+            padding: 10px 12px;
             font-size: 12px;
             line-height: 1.4;
-            word-break: break-word;
         }}
-        .rc-qa-footer-standalone {{
-            margin-top: 8px;
-            padding: 7px 10px;
-            border: 1px solid {INK};
+        .rc-owner-name {{
+            font-weight: 700;
+            color: {INK};
+            margin-bottom: 2px;
+        }}
+        .rc-owner-desc {{ color: {MUTED}; }}
+
+        /* === Popover Go/No-Go compact HTML table & signatures === */
+        .rc-pop-table {{
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 11px;
+            margin: 4px 0 8px 0;
+        }}
+        .rc-pop-table th, .rc-pop-table td {{
+            border: 1px solid {LINE};
+            padding: 3px 7px;
+            text-align: left;
+            vertical-align: middle;
+        }}
+        .rc-pop-table th {{
             background: {INK};
-            color: {BG};
-            font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-            font-size: 12px;
-            line-height: 1.45;
+            color: #F8FAFC;
+            font-weight: 600;
         }}
-        /* Error card (fail-closed snapshot loader) */
+        .rc-pop-tag {{
+            display: inline-block;
+            padding: 1px 7px;
+            border-radius: 99px;
+            font-size: 10px;
+            font-weight: 700;
+            white-space: nowrap;
+        }}
+        .rc-pop-tag.tech {{ background: {ACCENT_BG}; color: {ACCENT}; border: 1px solid {ACCENT_BORDER}; }}
+        .rc-pop-tag.pending {{ background: {WARN_BG}; color: #92400E; border: 1px solid {WARN_LINE}; }}
+        .rc-sig-list {{
+            border: 1px solid {LINE};
+            border-radius: 8px;
+            background: {BG};
+            padding: 5px 10px;
+            margin-bottom: 8px;
+        }}
+        .rc-sig-row {{
+            display: flex;
+            align-items: flex-start;
+            gap: 8px;
+            padding: 3px 0;
+            font-size: 11.5px;
+            line-height: 1.35;
+            border-bottom: 1px solid {LINE_SOFT};
+        }}
+        .rc-sig-row:last-child {{ border-bottom: none; }}
+        .rc-sig-box {{
+            display: inline-block;
+            width: 13px;
+            height: 13px;
+            min-width: 13px;
+            border: 1.5px solid {MUTED};
+            background: {SURFACE};
+            margin-top: 2px;
+            border-radius: 3px;
+        }}
+
+        /* === QA-only dark telemetry footer === */
+        .rc-qa-footer {{
+            padding: 9px 14px;
+            border-radius: 8px;
+            background: {INK};
+            color: #E2E8F0;
+            font-family: "JetBrains Mono", ui-monospace, monospace;
+            font-size: 11.5px;
+            line-height: 1.55;
+            word-break: break-word;
+            box-shadow: 0 4px 12px rgba(15, 23, 42, 0.14);
+        }}
+
+        /* === Expander === */
+        div[data-testid="stExpander"] {{
+            background: {SURFACE};
+            border: 1px solid {LINE};
+            border-radius: 10px;
+            box-shadow: 0 1px 2px rgba(15, 23, 42, 0.03);
+        }}
+        div[data-testid="stExpander"] summary p {{
+            font-size: 13px !important;
+            font-weight: 600 !important;
+            color: {INK_SOFT} !important;
+        }}
+
+        /* === Fail-closed Error Card === */
         .rc-error-card {{
-            border: 2px solid {STOP};
+            border: 1px solid {STOP_LINE};
             background: {STOP_BG};
             color: {INK};
-            padding: 18px 20px;
+            padding: 20px 22px;
             margin-top: 20px;
             max-width: 760px;
+            border-radius: 12px;
+            box-shadow: 0 10px 28px -8px rgba(220, 38, 38, 0.16);
         }}
-        /* Responsive adjustments for laptop/projector */
+
+        /* === Responsive breakpoints === */
         @media (max-width: 980px) {{
+            .rc-navbar {{ flex-wrap: wrap; }}
+            .rc-inspector-grid {{ grid-template-columns: 1fr; }}
             .rc-dual-kpi {{ grid-template-columns: 1fr; }}
-            .rc-dual-left {{ border-right: none; border-bottom: 1px solid {INK}; }}
+            .rc-dual-left {{ border-right: none; border-bottom: 1px solid {LINE}; }}
+            .rc-kpi-grid {{ grid-template-columns: repeat(2, 1fr); }}
+            .rc-sprint-strip {{ grid-template-columns: repeat(2, 1fr); }}
+            .rc-owner-grid {{ grid-template-columns: repeat(2, 1fr); }}
+            .rc-hitl-grid {{ grid-template-columns: 1fr; }}
+            .rc-jump-bar {{ justify-content: flex-start; }}
+            .rc-shield-card {{ flex-direction: column; align-items: flex-start; }}
         }}
         </style>
         """,
@@ -506,93 +1584,152 @@ def _pick_role_text(mapping: Mapping[str, Any], field_base: str, role: str) -> s
     return str(mapping[f"{field_base}_plain" if role == "reviewer" else f"{field_base}_tech"])
 
 
+def _set_selected_step(
+    step_num: int,
+    snapshot: Mapping[str, Any],
+    skip_key: str | None = None,
+) -> None:
+    st.session_state["rc_selected_step"] = step_num
+    for role_key in ROLE_ORDER:
+        widget_key = f"rc_step_picker_{role_key}"
+        if widget_key == skip_key:
+            continue
+        st.session_state[widget_key] = snapshot["roles_copy"][role_key]["step_labels"][step_num - 1]
+
+
+def _render_tier_header(
+    tier_num: int,
+    title: str,
+    subtitle: str | None = None,
+    right_tag: str | None = None,
+) -> None:
+    esc = html.escape
+    sub_html = f'<span class="rc-tier-sub">{esc(subtitle)}</span>' if subtitle else ""
+    right_html = f'<span class="rc-tier-sim-tag">{esc(right_tag)}</span>' if right_tag else ""
+    st.markdown(
+        f'<div id="tier-{tier_num}" class="rc-tier-anchor">'
+        '<div class="rc-tier-head-bar">'
+        '<div class="rc-tier-left">'
+        f'<span class="rc-tier-pill">Tầng {tier_num}</span>'
+        f'<span class="rc-tier-title-txt">{esc(title)}</span>'
+        f"{sub_html}"
+        "</div>"
+        f"{right_html}"
+        "</div></div>",
+        unsafe_allow_html=True,
+    )
+
+
 def _render_xai_svg(
     case: Mapping[str, Any],
     step_labels: list[str],
     role: str,
     selected_step: int,
 ) -> None:
-    """Display-only 6-step XAI flow SVG (pointer-events: none, seamless #F5F6F2)."""
+    """Linear/Vercel-style 6-step SVG pipeline (pointer-events: none)."""
     esc = html.escape
-    box_w = 182
+    box_w = 186
     gap = 18
-    total_w = 6 * box_w + 5 * gap + 20
-    box_h = 92
+    total_w = 6 * box_w + 5 * gap + 24
+    box_h = 108
     y_top = 12
 
     parts: list[str] = [
-        f'<!doctype html><html><head><meta charset="utf-8"><style>'
-        f'html,body{{margin:0;padding:0;background:{BG};overflow:hidden;'
-        f'font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;}}'
-        f'</style></head><body>',
-        f'<svg viewBox="0 0 {total_w} 118" width="100%" height="118" '
+        '<!doctype html><html><head><meta charset="utf-8"><style>'
+        'html,body{margin:0;padding:0;background:transparent;overflow:hidden;'
+        'font-family:"Inter",-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;}'
+        '</style></head><body>',
+        f'<svg viewBox="0 0 {total_w} 138" width="100%" height="138" '
         f'xmlns="http://www.w3.org/2000/svg" style="display:block;pointer-events:none;background:{BG};">',
-        '<defs>'
+        "<defs>"
+        '<filter id="node-shadow" x="-6%" y="-10%" width="114%" height="136%">'
+        '<feDropShadow dx="0" dy="6" stdDeviation="6" flood-color="#0F172A" flood-opacity="0.06"/>'
+        '<feDropShadow dx="0" dy="1" stdDeviation="1.5" flood-color="#0F172A" flood-opacity="0.04"/>'
+        "</filter>"
         f'<marker id="arrow-ink" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto">'
-        f'<path d="M0,0 L8,4 L0,8 Z" fill="{INK}"/></marker>'
+        f'<path d="M0,0 L8,4 L0,8 Z" fill="{MUTED}"/></marker>'
         f'<marker id="arrow-lock" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto">'
         f'<path d="M0,0 L8,4 L0,8 Z" fill="{LOCKED}"/></marker>'
-        '</defs>',
+        "</defs>",
     ]
 
     for idx, step in enumerate(case["steps"]):
-        x = 10 + idx * (box_w + gap)
+        x = 12 + idx * (box_w + gap)
         status = step["status"]
         is_selected = step["step"] == selected_step
 
         if status == "fail":
-            fill, stroke, dash, title_color, badge_text = STOP_BG, STOP, "", STOP, "CHẶN"
+            fill, stroke, dash, accent_col, pill_bg, pill_fg, badge_text = (
+                STOP_BG, STOP, "", STOP, "#FFFFFF", STOP, "CHẶN",
+            )
+            filt = 'filter="url(#node-shadow)"'
         elif status == "warn":
-            fill, stroke, dash, title_color, badge_text = WARN_BG, "#B87A14", "", INK, "CẢNH BÁO"
+            fill, stroke, dash, accent_col, pill_bg, pill_fg, badge_text = (
+                WARN_BG, WARN_BORDER, "", WARN, "#FFFFFF", "#92400E", "CẢNH BÁO",
+            )
+            filt = 'filter="url(#node-shadow)"'
         elif status == "locked":
-            fill, stroke, dash, title_color, badge_text = "#EFF1F3", LOCKED, 'stroke-dasharray="5,4"', "#52606D", "KHÓA"
+            fill, stroke, dash, accent_col, pill_bg, pill_fg, badge_text = (
+                INSET_BG, "#CBD5E1", 'stroke-dasharray="5,4"', LOCKED, "#E2E8F0", MUTED, "KHÓA",
+            )
+            filt = ""
         else:
-            fill, stroke, dash, title_color, badge_text = SURFACE, ACCENT, "", ACCENT, "ĐẠT"
+            fill, stroke, dash, accent_col, pill_bg, pill_fg, badge_text = (
+                SURFACE, ACCENT_BRIGHT if is_selected else LINE, "", ACCENT, ACCENT_BG, ACCENT_DARK, "ĐẠT",
+            )
+            filt = 'filter="url(#node-shadow)"'
 
-        stroke_w = "2.6" if is_selected else "1.4"
+        stroke_w = "2.2" if is_selected else "1.1"
         label_txt = step_labels[idx]
         short_txt = _pick_role_text(step, "short", role)
 
         parts.append(
-            f'<rect x="{x}" y="{y_top}" width="{box_w}" height="{box_h}" rx="2" '
-            f'fill="{fill}" stroke="{stroke}" stroke-width="{stroke_w}" {dash}/>'
+            f'<rect x="{x}" y="{y_top}" width="{box_w}" height="{box_h}" rx="10" '
+            f'fill="{fill}" stroke="{stroke}" stroke-width="{stroke_w}" {dash} {filt}/>'
         )
-        # Top indicator bar
-        if status != "locked":
-            bar_color = STOP if status == "fail" else (WARN if status == "warn" else ACCENT)
-            parts.append(f'<rect x="{x}" y="{y_top}" width="{box_w}" height="6" fill="{bar_color}"/>')
-        else:
-            # Padlock vector icon inside top-right corner
-            lx, ly = x + box_w - 22, y_top + 12
+        cx, cy = x + 24, y_top + 26
+        circle_fill = accent_col if status != "locked" else "#CBD5E1"
+        circle_txt = "#FFFFFF" if status != "locked" else "#475569"
+        parts.append(
+            f'<circle cx="{cx}" cy="{cy}" r="11" fill="{circle_fill}"/>'
+            f'<text x="{cx}" y="{cy+4}" text-anchor="middle" font-family="JetBrains Mono,monospace" '
+            f'font-size="10" font-weight="700" fill="{circle_txt}">0{idx+1}</text>'
+        )
+        if status == "locked":
+            lx, ly = x + box_w - 24, y_top + 17
             parts.append(
                 f'<path d="M{lx+3},{ly+6} V{ly+3.5} a3.5,3.5 0 0 1 7,0 V{ly+6}" '
-                f'fill="none" stroke="#52606D" stroke-width="1.5"/>'
-                f'<rect x="{lx+1}" y="{ly+6}" width="11" height="8" rx="1" fill="#52606D"/>'
+                f'fill="none" stroke="{MUTED}" stroke-width="1.5"/>'
+                f'<rect x="{lx+1}" y="{ly+6}" width="11" height="8" rx="2" fill="{MUTED}"/>'
             )
 
+        clean_lbl = label_txt.lstrip("①②③④⑤⑥ ").strip()
         parts.append(
-            f'<text x="{x+10}" y="{y_top+26}" font-size="12.5" font-weight="700" fill="{title_color}">'
-            f'{esc(label_txt)}</text>'
+            f'<text x="{x+41}" y="{y_top+30}" font-size="12" font-weight="700" '
+            f'fill="{INK if status != "locked" else MUTED}">{esc(clean_lbl)}</text>'
         )
         parts.append(
-            f'<text x="{x+10}" y="{y_top+53}" font-size="13.5" font-weight="800" fill="{INK if status != "locked" else "#52606D"}" '
-            f'style="font-variant-numeric:tabular-nums;">{esc(short_txt)}</text>'
+            f'<text x="{x+14}" y="{y_top+63}" font-size="13.5" font-weight="700" '
+            f'fill="{INK if status != "locked" else MUTED}" style="font-variant-numeric:tabular-nums;">'
+            f"{esc(short_txt)}</text>"
         )
+        pill_w = 72 if badge_text == "CẢNH BÁO" else 56
         parts.append(
-            f'<text x="{x+10}" y="{y_top+76}" font-size="11.5" font-weight="700" fill="{title_color}">'
-            f'[{esc(badge_text)}]</text>'
+            f'<rect x="{x+14}" y="{y_top+77}" width="{pill_w}" height="19" rx="9.5" fill="{pill_bg}" '
+            f'stroke="{accent_col}" stroke-opacity="0.45" stroke-width="1"/>'
+            f'<text x="{x+14+pill_w/2}" y="{y_top+90}" text-anchor="middle" font-size="10" '
+            f'font-weight="700" fill="{pill_fg}" letter-spacing="0.03em">{esc(badge_text)}</text>'
         )
         if is_selected:
             parts.append(
-                f'<polygon points="{x + box_w/2 - 7},{y_top + box_h + 1} '
-                f'{x + box_w/2 + 7},{y_top + box_h + 1} '
-                f'{x + box_w/2},{y_top + box_h + 11}" fill="{INK}"/>'
+                f'<polygon points="{x + box_w/2 - 6},{y_top + box_h + 2} '
+                f'{x + box_w/2 + 6},{y_top + box_h + 2} '
+                f'{x + box_w/2},{y_top + box_h + 10}" fill="{ACCENT_BRIGHT}"/>'
             )
 
-        # Connector arrow to next box
         if idx < 5:
             next_status = case["steps"][idx + 1]["status"]
-            ax1 = x + box_w + 1
+            ax1 = x + box_w + 2
             ax2 = x + box_w + gap - 2
             ay = y_top + box_h / 2
             if status in {"fail", "locked"} or next_status == "locked":
@@ -603,31 +1740,31 @@ def _render_xai_svg(
             else:
                 parts.append(
                     f'<line x1="{ax1}" y1="{ay}" x2="{ax2}" y2="{ay}" '
-                    f'stroke="{INK}" stroke-width="1.8" marker-end="url(#arrow-ink)"/>'
+                    f'stroke="{MUTED}" stroke-width="1.6" marker-end="url(#arrow-ink)"/>'
                 )
 
     parts.append("</svg></body></html>")
-    components.html("".join(parts), height=122, scrolling=False)
+    components.html("".join(parts), height=140, scrolling=False)
 
 
 def _render_receipt_chart(receipt: Mapping[str, Any], role: str) -> go.Figure:
-    """Horizontal CQR 90% interval vs tau_width_80 reference line (mock/approved only)."""
+    """Ultra-clean minimalist horizontal CQR 90% range chart."""
     low = receipt["lower_usd"]
     pt = receipt["point_usd"]
     high = receipt["upper_usd"]
     tau = receipt["tau_width_80_usd"]
     width = receipt["uncapped_width_usd"]
     is_wide = width > tau
-    bar_color = WARN if is_wide else ACCENT
-    max_x = max(high, tau) * 1.16
+    bar_color = WARN_BORDER if is_wide else ACCENT_BRIGHT
+    max_x = max(high, tau) * 1.24
 
-    fig = go.Figure()
-    # Reference band for tau width (anchored at lower_usd for direct visual comparison)
     tau_label = (
-        f"Mức ưu tiên kiểm tra (≈${tau:,.0f})"
+        f"Ngưỡng ưu tiên ≈ ${tau:,.0f}"
         if role == "reviewer"
         else f"tau_width_80 ≈ ${tau:,.0f}"
     )
+
+    fig = go.Figure()
     fig.add_trace(
         go.Scatter(
             x=[low, high],
@@ -647,10 +1784,10 @@ def _render_receipt_chart(receipt: Mapping[str, Any], role: str) -> go.Figure:
             x=[pt],
             y=[0],
             mode="markers+text",
-            marker=dict(color=INK, size=12, symbol="diamond"),
+            marker=dict(color=INK, size=12, symbol="circle", line=dict(color="#FFFFFF", width=2)),
             text=[f"${pt:,.0f}"],
-            textposition="top center",
-            textfont=dict(size=12, color=INK),
+            textposition="bottom center",
+            textfont=dict(size=12, color=INK, family="Inter, sans-serif"),
             hoverinfo="text",
             hovertext=f"Ước lượng điểm: ${pt:,.0f} · Độ rộng: ${width:,.0f}",
             showlegend=False,
@@ -659,164 +1796,389 @@ def _render_receipt_chart(receipt: Mapping[str, Any], role: str) -> go.Figure:
     fig.add_vline(
         x=tau,
         line_dash="dash",
-        line_color=STOP if is_wide else INK,
-        line_width=2,
-        annotation_text=tau_label,
-        annotation_position="top right",
-        annotation_font=dict(size=12, color=INK),
+        line_color=STOP if is_wide else MUTED,
+        line_width=1.8,
+    )
+    fig.add_annotation(
+        x=tau,
+        y=0.72,
+        text=tau_label,
+        showarrow=False,
+        xanchor="right" if tau > max_x * 0.62 else "center",
+        font=dict(size=11.5, color=STOP if is_wide else INK, family="Inter, sans-serif"),
+        bgcolor=WARN_BG if is_wide else INSET_BG,
+        bordercolor=STOP_LINE if is_wide else LINE_STRONG,
+        borderwidth=1,
+        borderpad=4,
     )
     fig.update_layout(
-        margin=dict(l=12, r=12, t=28, b=24),
+        margin=dict(l=18, r=28, t=20, b=26),
         height=112,
         paper_bgcolor=SURFACE,
-        plot_bgcolor=BG,
-        font=dict(color=INK, size=12),
+        plot_bgcolor=SURFACE,
+        font=dict(color=MUTED, size=11.5, family="Inter, sans-serif"),
         xaxis=dict(
             range=[0, max_x],
             tickprefix="$",
             tickformat=",.0f",
             showgrid=True,
-            gridcolor="#DDE2DA",
+            gridcolor="#F1F5F9",
+            zeroline=False,
             fixedrange=True,
         ),
-        yaxis=dict(visible=False, range=[-0.6, 0.75], fixedrange=True),
+        yaxis=dict(visible=False, range=[-0.88, 0.96], fixedrange=True),
     )
     return fig
 
 
-def _render_tier2_chart(section_key: str, role: str) -> go.Figure:
-    """Conceptual illustrative charts only (no fabricated validation measurements)."""
+def _render_tier3_chart(section_key: str, role: str) -> go.Figure:
+    """Minimalist Stripe-style charts displaying verified Sprint 1–4 results."""
     fig = go.Figure()
-    if section_key == "rq1_uncertainty":
-        cats = (
-            ["Vùng đông hồ sơ", "Vùng trung bình", "Vùng ít hồ sơ"]
+    margin = dict(l=16, r=18, t=38, b=36)
+
+    if section_key == "sprint1_data":
+        splits = (
+            ["Kiểm tra độc lập (2023–24)", "Hiệu chỉnh (2021–22)", "Tinh chỉnh (2020)", "Huấn luyện (2015–19)"]
             if role == "reviewer"
-            else ["Dense (đủ mẫu)", "Medium", "Sparse (<200 → fallback)"]
+            else ["Test Lockbox (2023–24)", "Calibration (2021–22)", "Validation (2020)", "Train (2015–19)"]
         )
+        counts = [100194, 82094, 24406, 270938]
         fig.add_trace(
             go.Bar(
-                name="Mức chung" if role == "reviewer" else "Pooled (1 độ rộng chung)",
-                x=cats,
-                y=[1.0, 1.0, 1.0],
-                marker_color=LOCKED,
-                hovertemplate="%{x}: minh họa cơ chế<extra></extra>",
+                y=splits,
+                x=counts,
+                orientation="h",
+                marker_color=[WARN_BORDER, "#38BDF8", "#CBD5E1", ACCENT],
+                text=[f"{v:,} đơn" for v in counts],
+                textposition="outside",
+                textfont=dict(size=11.5, color=INK),
+            )
+        )
+        fig.update_layout(
+            margin=dict(l=16, r=78, t=24, b=34),
+            height=272,
+            paper_bgcolor=SURFACE,
+            plot_bgcolor=SURFACE,
+            font=dict(color=INK_SOFT, size=11.5, family="Inter, sans-serif"),
+            xaxis=dict(title="Số lượng hồ sơ tổn thất dương", range=[0, 345000], gridcolor="#F1F5F9", fixedrange=True),
+            yaxis=dict(fixedrange=True),
+        )
+        return fig
+
+    if section_key == "models_and_features":
+        models = (
+            ["M0 Cơ bản", "M1 Hồ sơ", "M2 +Thời tiết", "M3 Kết hợp ★"]
+            if role == "reviewer"
+            else ["M0 GLM", "M1 FEMA", "M2 +NOAA+SVI", "M3 Hybrid ★"]
+        )
+        val_wape = [1.3624, 0.7880, 0.7873, 0.7865]
+        test_wape = [0.8275, 0.8155, 0.8165, 0.8107]
+        fig.add_trace(
+            go.Bar(
+                name="Tinh chỉnh 2020" if role == "reviewer" else "Val 2020 WAPE",
+                x=models,
+                y=val_wape,
+                marker_color="#BAE6FD",
+                text=[f"{v:.4f}" for v in val_wape],
+                textposition="outside",
+                textfont=dict(size=10.5, color=MUTED),
             )
         )
         fig.add_trace(
             go.Bar(
-                name="Theo từng vùng" if role == "reviewer" else "Mondrian CQR (tách vùng)",
-                x=cats,
-                y=[0.72, 1.05, 1.38],
-                marker_color=ACCENT,
-                hovertemplate="%{x}: minh họa cơ chế<extra></extra>",
+                name="Kiểm tra 2023–24" if role == "reviewer" else "Test 2023–24 WAPE",
+                x=models,
+                y=test_wape,
+                marker_color=["#94A3B8", "#0284C7", "#0284C7", ACCENT_DARK],
+                text=[f"{v:.4f}" for v in test_wape],
+                textposition="outside",
+                textfont=dict(size=11, color=INK),
             )
         )
-        y_title = "Độ rộng minh họa (tương đối)"
+        y_title = "Sai số WAPE (thấp hơn tốt hơn)"
+        y_range = [0.0, 1.58]
+    elif section_key == "rq1_uncertainty":
+        methods = (
+            ["V0 Chung", "V1 Vùng", "V2 Vùng ★", "V3 Trọng số", "V4 Trễ 180d"]
+            if role == "reviewer"
+            else ["V0 Pooled", "V1 Split", "V2 CQR ★", "V3 Time-W", "V4 ACI"]
+        )
+        overall_cov = [86.44, 86.88, 91.87, 92.22, 81.72]
+        sparse_cov = [92.63, 91.09, 88.25, 88.22, 90.84]
+        fig.add_trace(
+            go.Bar(
+                name="Tổng thể (%)" if role == "reviewer" else "Overall (%)",
+                x=methods,
+                y=overall_cov,
+                marker_color=["#CBD5E1", "#38BDF8", ACCENT, ACCENT_DARK, WARN_BORDER],
+                text=[f"{v:.2f}%" for v in overall_cov],
+                textposition="outside",
+                textfont=dict(size=10.5, color=INK),
+            )
+        )
+        fig.add_trace(
+            go.Bar(
+                name="Nhóm ít mẫu (%)" if role == "reviewer" else "Sparse (%)",
+                x=methods,
+                y=sparse_cov,
+                marker_color="#E2E8F0",
+                text=[f"{v:.2f}%" for v in sparse_cov],
+                textposition="outside",
+                textfont=dict(size=10, color=MUTED),
+            )
+        )
+        fig.add_hline(y=90.0, line_dash="dash", line_color=MUTED, line_width=1.3, layer="below")
+        fig.add_annotation(
+            xref="paper",
+            x=1.01,
+            y=90.0,
+            text="Mục tiêu 90%",
+            showarrow=False,
+            xanchor="left",
+            font=dict(size=11, color=INK),
+            bgcolor=INSET_BG,
+            bordercolor=LINE_STRONG,
+            borderwidth=1,
+            borderpad=3,
+        )
+        margin = dict(l=16, r=92, t=38, b=36)
+        y_title = "Độ phủ thực tế (%)"
+        y_range = [72, 102]
     elif section_key == "rq2_shap":
-        seeds = [f"Lần {i}" for i in range(1, 7)] if role == "reviewer" else [f"Seed {i}" for i in range(1, 7)]
-        fig.add_trace(
-            go.Scatter(
-                name="Thứ hạng giải thích (dao động)" if role == "reviewer" else "TreeSHAP rank (khái niệm)",
-                x=seeds,
-                y=[1, 4, 2, 5, 1, 3],
-                mode="lines+markers",
-                line=dict(color=STOP, width=2.5, dash="dot"),
-                marker=dict(size=9),
-            )
-        )
-        fig.add_trace(
-            go.Scatter(
-                name="Độ rộng khoảng dự báo (ổn định)" if role == "reviewer" else "CQR width signal (ổn định)",
-                x=seeds,
-                y=[2.1, 2.2, 2.0, 2.1, 2.2, 2.1],
-                mode="lines+markers",
-                line=dict(color=ACCENT, width=2.5),
-                marker=dict(size=9),
-            )
-        )
-        y_title = "Mức ổn định minh họa (khái niệm)"
-    elif section_key == "models_and_features":
         labels = (
-            ["Thống kê cơ bản", "+ Dữ liệu hồ sơ", "+ Thời tiết & vùng", "Mô hình kết hợp"]
+            ["Mẫu nền phụ", "Chỉ số giải thích", "Biến thiên ổn định\n(đối chứng)"]
             if role == "reviewer"
-            else ["M0 Gamma GLM", "M1 OpenFEMA", "M2 +NOAA+SVI", "M3 Hybrid"]
+            else ["SHAP_bg\n(chẩn đoán)", "SHAP_model\n(Spearman)", "Ensemble var\n(đối chứng)"]
         )
-        vals = [1, 2, 3, 4]
+        vals = [-0.1643, -0.0765, 0.1409]
         fig.add_trace(
             go.Bar(
                 x=labels,
                 y=vals,
-                marker_color=[LOCKED, ACCENT, ACCENT, "#0E4257"],
-                text=["Nền tảng", "Đầu vào FNOL", "Thêm ngữ cảnh", "Đóng băng"],
+                marker_color=["#CBD5E1", STOP, ACCENT],
+                text=[f"{v:+.4f}" for v in vals],
                 textposition="outside",
-                hovertemplate="%{x}<extra></extra>",
+                textfont=dict(size=11.5, color=INK),
+                width=0.46,
             )
         )
-        y_title = "Cấp độ tích hợp dữ liệu"
+        fig.add_hline(y=0.0, line_color=INK, line_width=1.2)
+        fig.add_annotation(
+            xref="paper",
+            x=0.02,
+            y=0.168,
+            text="5/5 lần chọn w = 0.0" if role == "reviewer" else "GroupKFold 5/5: w = 0.0",
+            showarrow=False,
+            xanchor="left",
+            font=dict(size=11, color=STOP),
+            bgcolor=STOP_BG,
+            bordercolor=STOP_LINE,
+            borderwidth=1,
+            borderpad=4,
+        )
+        y_title = "Tương quan riêng phần"
+        y_range = [-0.22, 0.22]
     else:
-        labels = (
-            ["Tiếp tục xem", "Chuyển cấp trên", "Bỏ qua gợi ý", "Tự duyệt / Báo giá"]
-            if role == "reviewer"
-            else ["continue_review", "escalate", "override_ignore", "Approve/Deny/Quote"]
+        cov_levels = [60, 70, 80, 85]
+        cqr_sse = [11.97, 21.19, 35.22, 43.67]
+        pred_sse = [35.46, 41.20, 48.60, 54.31]
+        rand_sse = [59.28, 69.45, 79.44, 84.57]
+        fig.add_trace(
+            go.Scatter(
+                name="Độ rộng CQR ★" if role == "reviewer" else "CQR USD-width ★",
+                x=cov_levels,
+                y=cqr_sse,
+                mode="lines+markers+text",
+                line=dict(color=ACCENT, width=3),
+                marker=dict(size=9, line=dict(color="#FFFFFF", width=1.5)),
+                text=[f"{v:.1f}%" for v in cqr_sse],
+                textposition="bottom center",
+                textfont=dict(size=10.5, color=ACCENT_DARK),
+            )
         )
         fig.add_trace(
-            go.Bar(
-                x=labels,
-                y=[1, 1, 1, 1],
-                marker_color=[ACCENT, WARN, ACCENT, STOP],
-                text=["CHO PHÉP", "CHO PHÉP", "CHO PHÉP", "CẤM"],
-                textposition="inside",
-                textfont=dict(color="#FFFFFF", size=12),
-                hovertemplate="%{x}<extra></extra>",
+            go.Scatter(
+                name="Theo dự báo" if role == "reviewer" else "Predicted-Loss",
+                x=cov_levels,
+                y=pred_sse,
+                mode="lines+markers",
+                line=dict(color=WARN_BORDER, width=2.4, dash="dash"),
+                marker=dict(size=8),
             )
         )
-        y_title = "Trạng thái quyền trên UI"
+        fig.add_trace(
+            go.Scatter(
+                name="Ngẫu nhiên" if role == "reviewer" else "Random",
+                x=cov_levels,
+                y=rand_sse,
+                mode="lines+markers",
+                line=dict(color="#CBD5E1", width=2, dash="dot"),
+                marker=dict(size=7),
+            )
+        )
+        fig.add_shape(
+            type="line",
+            x0=80,
+            x1=80,
+            y0=35.22,
+            y1=48.60,
+            line=dict(color=ACCENT_DARK, width=2.2),
+        )
+        fig.add_annotation(
+            x=80,
+            y=41.91,
+            ax=-48,
+            ay=-14,
+            text="Giảm 13.38pp" if role == "reviewer" else "-13.38pp @ 80%",
+            showarrow=True,
+            arrowhead=2,
+            arrowsize=0.9,
+            arrowwidth=1.4,
+            arrowcolor=ACCENT_DARK,
+            font=dict(size=11, color=ACCENT_DARK),
+            bgcolor=ACCENT_BG,
+            bordercolor=ACCENT_BORDER,
+            borderwidth=1,
+            borderpad=4,
+        )
+        fig.update_layout(
+            margin=dict(l=16, r=18, t=38, b=36),
+            height=272,
+            paper_bgcolor=SURFACE,
+            plot_bgcolor=SURFACE,
+            font=dict(color=INK_SOFT, size=11.5, family="Inter, sans-serif"),
+            legend=dict(orientation="h", yanchor="bottom", y=1.02, xanchor="left", x=0, font=dict(size=11)),
+            yaxis=dict(title="Sai số lớn lọt qua (% · thấp hơn tốt hơn)", range=[0, 96], gridcolor="#F1F5F9", fixedrange=True),
+            xaxis=dict(
+                tickvals=cov_levels,
+                ticktext=["60%", "70%", "80%", "85%"],
+                range=[57, 88],
+                title="Tỷ lệ tự duyệt",
+                gridcolor="#F1F5F9",
+                fixedrange=True,
+            ),
+        )
+        return fig
 
     fig.update_layout(
-        margin=dict(l=16, r=16, t=24, b=36),
-        height=230,
+        margin=margin,
+        height=272,
         barmode="group",
         paper_bgcolor=SURFACE,
-        plot_bgcolor=BG,
-        font=dict(color=INK, size=12),
-        legend=dict(orientation="h", yanchor="bottom", y=1.02, xanchor="left", x=0),
-        yaxis=dict(
-            title=y_title,
-            showticklabels=False if section_key in {"models_and_features", "human_in_the_loop"} else True,
-            gridcolor="#DDE2DA",
-            fixedrange=True,
-        ),
+        plot_bgcolor=SURFACE,
+        font=dict(color=INK_SOFT, size=11.5, family="Inter, sans-serif"),
+        legend=dict(orientation="h", yanchor="bottom", y=1.02, xanchor="left", x=0, font=dict(size=11)),
+        yaxis=dict(title=y_title, range=y_range, gridcolor="#F1F5F9", fixedrange=True),
         xaxis=dict(fixedrange=True),
     )
     return fig
 
 
-def _render_metric_tile(label: str, value: Any, not_measured_label: str, suffix: str = "") -> str:
-    esc = html.escape
-    if value is None:
-        return (
-            '<div class="rc-metric-tile na">'
-            f'<div class="rc-metric-k">{esc(label)}</div>'
-            f'<div class="rc-metric-v">{esc(not_measured_label)}</div>'
-            "</div>"
-        )
-    if isinstance(value, float):
-        txt = f"{value:,.3f}{suffix}" if value < 100 else f"{value:,.1f}{suffix}"
+def _render_hitl_matrix(role: str) -> str:
+    """Clean rounded-12 HITL Permission Matrix."""
+    if role == "reviewer":
+        allow = [
+            ("Tiếp tục xem", "allow", "✓"),
+            ("Chuyển cấp trên", "allow-warn", "↗"),
+            ("Bỏ qua gợi ý", "allow", "↺"),
+        ]
+        deny = [
+            "Tự động duyệt chi trả",
+            "Tự động từ chối hồ sơ",
+            "Tự động báo phí bảo hiểm",
+        ]
+        a_head, d_head = "3 thao tác được mở", "3 quyền bị khóa cứng"
     else:
-        txt = f"{value}{suffix}"
+        allow = [
+            ("continue_review (Tiếp tục xem)", "allow", "✓"),
+            ("escalate (Chuyển chuyên viên)", "allow-warn", "↗"),
+            ("override_ignore_suggestion", "allow", "↺"),
+        ]
+        deny = [
+            "Approve / Duyệt chi bồi thường",
+            "Deny / Từ chối bảo hiểm",
+            "Premium / Định giá báo phí",
+        ]
+        a_head, d_head = "3 thao tác hợp lệ (HITL)", "Bị cấm tuyệt đối trên UI"
+
+    allow_html = "".join(
+        f'<div class="rc-hitl-item {cls}"><span>{icon}</span><span>{html.escape(lbl)}</span></div>'
+        for lbl, cls, icon in allow
+    )
+    deny_html = "".join(
+        f'<div class="rc-hitl-item deny"><span>✕</span><span>{html.escape(lbl)}</span></div>'
+        for lbl in deny
+    )
     return (
-        '<div class="rc-metric-tile">'
-        f'<div class="rc-metric-k">{esc(label)}</div>'
-        f'<div class="rc-metric-v">{esc(txt)}</div>'
+        '<div class="rc-hitl-card">'
+        '<div class="rc-hitl-grid">'
+        f'<div><div class="rc-hitl-col-title" style="color:{ACCENT};">{a_head}</div>{allow_html}</div>'
+        f'<div><div class="rc-hitl-col-title" style="color:{STOP};">{d_head}</div>{deny_html}</div>'
+        "</div>"
         "</div>"
     )
 
 
-def _set_selected_step(step_num: int, snapshot: Mapping[str, Any]) -> None:
-    st.session_state["rc_selected_step"] = step_num
-    for role_key in ROLE_ORDER:
-        widget_key = f"rc_step_picker_{role_key}"
-        st.session_state[widget_key] = snapshot["roles_copy"][role_key]["step_labels"][step_num - 1]
+def _render_metric_tile(label: str, value: str) -> str:
+    esc = html.escape
+    return (
+        '<div class="rc-metric-tile">'
+        f'<div class="rc-metric-k">{esc(label)}</div>'
+        f'<div class="rc-metric-v">{esc(value)}</div>'
+        "</div>"
+    )
+
+
+def _render_popover_body(snapshot: Mapping[str, Any]) -> None:
+    esc = html.escape
+    meta = snapshot["meta"]
+    gov = snapshot["governance"]
+    st.markdown(
+        f"**Trạng thái:** `{meta['decision_status']}` · **Release:** `{meta['release']}` · `inference=disabled` · **Nhóm KMN**"
+    )
+    rows_html = []
+    for idx, dod in enumerate(gov["dod_items"], start=1):
+        is_tech = dod["status"] == "technical_ready"
+        tag_cls = "tech" if is_tech else "pending"
+        tag_lbl = "Sẵn sàng KT" if is_tech else "PENDING"
+        rows_html.append(
+            f"<tr><td>{idx}</td><td>{esc(dod['item'])}</td>"
+            f'<td><span class="rc-pop-tag {tag_cls}">{tag_lbl}</span></td></tr>'
+        )
+    st.markdown(
+        '<table class="rc-pop-table">'
+        "<thead><tr><th>#</th><th>Hạng mục DoD (9 mục)</th><th>Trạng thái</th></tr></thead>"
+        f"<tbody>{''.join(rows_html)}</tbody></table>",
+        unsafe_allow_html=True,
+    )
+    st.markdown("**Danh sách ô chờ ký (chưa ký):**")
+    sig_rows = "".join(
+        f'<div class="rc-sig-row"><span class="rc-sig-box"></span><span>{esc(item)}</span></div>'
+        for item in gov["pending_approvals"]
+    )
+    st.markdown(f'<div class="rc-sig-list">{sig_rows}</div>', unsafe_allow_html=True)
+
+    html_bytes = render_gonogo_html(snapshot).encode("utf-8")
+    md_bytes = render_gonogo_markdown(snapshot).encode("utf-8")
+    d1, d2 = st.columns(2)
+    with d1:
+        st.download_button(
+            "Tải .html (in A4)",
+            data=html_bytes,
+            file_name="blue_umbrella_gonogo_packet.html",
+            mime="text/html",
+            use_container_width=True,
+            key="rc_dl_html",
+        )
+    with d2:
+        st.download_button(
+            "Tải .md",
+            data=md_bytes,
+            file_name="blue_umbrella_gonogo_packet.md",
+            mime="text/markdown",
+            use_container_width=True,
+            key="rc_dl_md",
+        )
 
 
 def _render_header(snapshot: Mapping[str, Any], role: str, role_copy: Mapping[str, Any]) -> None:
@@ -829,14 +2191,40 @@ def _render_header(snapshot: Mapping[str, Any], role: str, role_copy: Mapping[st
         for link in gov["cloud_links"]
     )
     banner_cls = "qa" if role == "qa" else ("reviewer" if role == "reviewer" else "")
-    title_col, role_col, actions_col = st.columns([3.4, 2.8, 3.6], vertical_alignment="center")
-    with title_col:
+
+    h_left, h_right = st.columns([3.7, 2.3], vertical_alignment="center")
+    with h_left:
         st.markdown(
-            f'<div class="rc-brand">{esc(meta["app_name"])}</div>'
-            f'<div class="rc-role-banner {banner_cls}">{esc(role_copy["header_banner"])}</div>',
+            f'<div class="rc-navbar">'
+            f'<div class="rc-brand-group">'
+            f"{_BRAND_SVG}"
+            f'<div class="rc-brand-wrap">'
+            f'<div class="rc-brand-row">'
+            f'<span class="rc-brand">{esc(meta["app_name"])}</span>'
+            f'<span class="rc-team-pill">Nhóm KMN</span>'
+            f"</div>"
+            f'<div class="rc-role-banner {banner_cls}">{esc(role_copy["header_banner"])}</div>'
+            f"</div>"
+            f"</div>"
+            f'<div class="rc-ext-links">{cloud_links_html}</div>'
+            f"</div>",
             unsafe_allow_html=True,
         )
-    with role_col:
+    with h_right:
+        pop_col, hint_col = st.columns([1.2, 1.4], vertical_alignment="center")
+        with pop_col:
+            with st.popover("📄 Go/No-Go", use_container_width=True):
+                _render_popover_body(snapshot)
+        with hint_col:
+            hint_txt = (
+                "Hệ hỗ trợ quyết định thẩm định · Nhóm KMN"
+                if role != "qa"
+                else "Blue Umbrella DSS · Nhóm KMN · v1.0-pretest-freeze"
+            )
+            st.markdown(f'<div class="rc-role-hint">{esc(hint_txt)}</div>', unsafe_allow_html=True)
+
+    r_ctrl, r_jump = st.columns([2.6, 3.4], vertical_alignment="center")
+    with r_ctrl:
         role_label_map = {k: snapshot["roles_copy"][k]["label"] for k in ROLE_ORDER}
         label_to_role = {v: k for k, v in role_label_map.items()}
 
@@ -851,8 +2239,10 @@ def _render_header(snapshot: Mapping[str, Any], role: str, role_copy: Mapping[st
                 ][st.session_state["rc_selected_step"] - 1]
 
         expected_role_label = role_label_map[role]
-        # Keep widget synced only if role changed externally (never override an in-flight widget click).
-        if st.session_state.get("_rc_last_synced_role") != role or "rc_role_widget" not in st.session_state:
+        if (
+            st.session_state.get("_rc_last_synced_role") != role
+            or "rc_role_widget" not in st.session_state
+        ):
             st.session_state["rc_role_widget"] = expected_role_label
             st.session_state["_rc_last_synced_role"] = role
 
@@ -863,63 +2253,59 @@ def _render_header(snapshot: Mapping[str, Any], role: str, role_copy: Mapping[st
             key="rc_role_widget",
             on_change=_sync_role_from_widget,
         )
-    with actions_col:
-        link_c, pop_c = st.columns([1.4, 1.3], vertical_alignment="center")
-        with link_c:
-            st.markdown(f'<div class="rc-ext-links">{cloud_links_html}</div>', unsafe_allow_html=True)
-        with pop_c:
-            with st.popover("📄 Xem trước & Xuất Go/No-Go", use_container_width=True):
-                st.markdown(
-                    f"**Trạng thái:** `{meta['decision_status']}`  \n"
-                    f"**Bản phát hành:** `{meta['release']}` · `inference=disabled`"
-                )
-                dod_rows = [
-                    {
-                        "#": idx,
-                        "Hạng mục DoD": dod["item"],
-                        "Trạng thái": (
-                            "Sẵn sàng kỹ thuật"
-                            if dod["status"] == "technical_ready"
-                            else "PENDING OWNER/QA"
-                        ),
-                    }
-                    for idx, dod in enumerate(gov["dod_items"], start=1)
-                ]
-                st.dataframe(dod_rows, use_container_width=True, hide_index=True, height=210)
-                st.markdown("**Danh sách ô chờ ký (chưa ký):**")
-                for item in gov["pending_approvals"]:
-                    st.markdown(f"- ☐ {item}")
-                html_bytes = render_gonogo_html(snapshot).encode("utf-8")
-                md_bytes = render_gonogo_markdown(snapshot).encode("utf-8")
-                d1, d2 = st.columns(2)
-                with d1:
-                    st.download_button(
-                        "Tải .html (in A4)",
-                        data=html_bytes,
-                        file_name="raincheck_gonogo_packet.html",
-                        mime="text/html",
-                        use_container_width=True,
-                        key="rc_dl_html",
-                    )
-                with d2:
-                    st.download_button(
-                        "Tải .md",
-                        data=md_bytes,
-                        file_name="raincheck_gonogo_packet.md",
-                        mime="text/markdown",
-                        use_container_width=True,
-                        key="rc_dl_md",
-                    )
+    with r_jump:
+        if role == "reviewer":
+            jumps = [
+                ("01", "Hỗ trợ chọn", "#tier-1"),
+                ("02", "6 bước", "#tier-2"),
+                ("03", "Kiểm chứng", "#tier-3"),
+                ("04", "Sẵn sàng", "#tier-4"),
+            ]
+        else:
+            jumps = [
+                ("01", "Hỗ trợ QĐ", "#tier-1"),
+                ("02", "XAI 6 bước", "#tier-2"),
+                ("03", "RQ1–RQ3", "#tier-3"),
+                ("04", "Bằng chứng", "#tier-4"),
+            ]
+        jump_html = "".join(
+            f'<a class="rc-jump-pill" href="{href}">'
+            f'<span class="rc-jump-num">{num}</span><span>{esc(lbl)}</span></a>'
+            for num, lbl, href in jumps
+        )
+        st.markdown(f'<div class="rc-jump-bar">{jump_html}</div>', unsafe_allow_html=True)
 
 
-def _render_tier1(snapshot: Mapping[str, Any], role: str, role_copy: Mapping[str, Any]) -> None:
+def _ribbon_style_and_text(case: Mapping[str, Any], role: str, role_copy: Mapping[str, Any]) -> tuple[str, str]:
+    if case["data_origin"] == "illustrative_mock":
+        return "mock", role_copy["mock_ribbon"]
+    if case["decision_key"] == "unavailable":
+        txt = (
+            "Hồ sơ hợp lệ trong bản luyện tập — chức năng ước tính đang tạm tắt."
+            if role == "reviewer"
+            else "Trạng thái thực tế Sprint 5 — hồ sơ hợp lệ nhưng dự báo đang tạm tắt (PreviewOnly)."
+        )
+        return "unavailable", txt
+    txt = (
+        "Tình huống chặn lỗi thực tế — lá chắn an toàn dừng ngay để tránh kết quả sai."
+        if role == "reviewer"
+        else "Tình huống chặn lỗi thực tế Sprint 5 — dừng cứng ngay tại cổng lỗi (fail-closed)."
+    )
+    return "stop", txt
+
+
+def _render_tier1_and_tier2(snapshot: Mapping[str, Any], role: str, role_copy: Mapping[str, Any]) -> None:
     esc = html.escape
     cases = snapshot["walkthrough_cases"]
-    st.markdown(f'<div class="rc-tier-title">{esc(role_copy["tier1_title"])}</div>', unsafe_allow_html=True)
-    st.markdown(f'<div class="rc-sim-banner">{esc(role_copy["sim_banner"])}</div>', unsafe_allow_html=True)
 
-    # 5 native scenario buttons + small Reset button
-    btn_cols = st.columns([1, 1, 1, 1, 1, 0.45])
+    t1_title = (
+        "Bàn làm việc hỗ trợ ưu tiên hồ sơ"
+        if role == "reviewer"
+        else ("Bàn làm việc Hỗ trợ Quyết định (DSS)" if role == "leader" else "DSS Workbench & Decision Receipt")
+    )
+    _render_tier_header(1, t1_title, right_tag=role_copy["sim_banner"])
+
+    btn_cols = st.columns([1, 1, 1, 1, 1, 0.65])
     current_id = st.session_state["rc_scenario_id"]
     for idx, case in enumerate(cases):
         with btn_cols[idx]:
@@ -934,94 +2320,209 @@ def _render_tier1(snapshot: Mapping[str, Any], role: str, role_copy: Mapping[str
                 _set_selected_step(case["failed_step"] or DEFAULT_STEP, snapshot)
                 st.rerun()
     with btn_cols[5]:
-        if st.button("Đặt lại", key="rc_reset_btn", use_container_width=True):
+        if st.button("Đặt lại\n(mặc định)", key="rc_reset_btn", use_container_width=True):
             st.session_state["rc_scenario_id"] = DEFAULT_SCENARIO_ID
             _set_selected_step(DEFAULT_STEP, snapshot)
             st.rerun()
 
     active_case = next(c for c in cases if c["scenario_id"] == st.session_state["rc_scenario_id"])
-    is_mock = active_case["data_origin"] == "illustrative_mock"
-    ribbon_text = role_copy["mock_ribbon"] if is_mock else role_copy["real_ribbon"]
-    ribbon_cls = "mock" if is_mock else "real"
-    st.markdown(f'<div class="rc-origin-ribbon {ribbon_cls}">{esc(ribbon_text)}</div>', unsafe_allow_html=True)
+    ribbon_cls, ribbon_text = _ribbon_style_and_text(active_case, role, role_copy)
+    st.markdown(
+        f'<div class="rc-origin-ribbon {ribbon_cls}"><span>{esc(ribbon_text)}</span></div>',
+        unsafe_allow_html=True,
+    )
 
-    # Decision Receipt (interval axis iff illustrative_mock; locked hatched box for real Sprint 5 contracts)
     d_key = active_case["decision_key"]
     d_label = role_copy["decision_labels"][d_key]
     reason_text = _pick_role_text(active_case, "reason", role)
-    left_r, right_r = st.columns([2.2, 1.3], vertical_alignment="center")
+    trigger_text = _pick_role_text(active_case, "trigger_field", role)
+
+    left_r, right_r = st.columns([2.05, 1.4], vertical_alignment="top")
     with left_r:
-        if is_mock and active_case["receipt"] is not None:
-            fig = _render_receipt_chart(active_case["receipt"], role)
-            st.plotly_chart(fig, use_container_width=True, config={"displayModeBar": False})
-        else:
+        if active_case["data_origin"] == "illustrative_mock" and active_case["receipt"] is not None:
+            r = active_case["receipt"]
+            width_status = "Vượt ngưỡng" if r["uncapped_width_usd"] > r["tau_width_80_usd"] else "Dưới ngưỡng"
+            lbl_pt = "Ước lượng minh họa" if role == "reviewer" else "Điểm ước lượng (USD 2020)"
+            lbl_rng = "Khoảng dao động" if role == "reviewer" else "Khoảng CQR 90%"
+            lbl_w = "So mức ưu tiên" if role == "reviewer" else "Độ rộng vs. tau_80"
             st.markdown(
-                f'<div class="rc-receipt-locked">{esc(role_copy["receipt_empty"])}</div>',
+                '<div class="rc-hero-top">'
+                f'<div><div class="rc-hero-kicker">{lbl_pt}</div>'
+                f'<div class="rc-hero-value">${r["point_usd"]:,.0f}</div></div>'
+                '<div class="rc-hero-pills">'
+                f'<div class="rc-stat-pill"><div class="rc-stat-pill-k">{lbl_rng}</div>'
+                f'<div class="rc-stat-pill-v">${r["lower_usd"]:,.0f} – ${r["upper_usd"]:,.0f}</div></div>'
+                f'<div class="rc-stat-pill"><div class="rc-stat-pill-k">{lbl_w}</div>'
+                f'<div class="rc-stat-pill-v">${r["uncapped_width_usd"]:,.0f} · {width_status}</div></div>'
+                "</div></div>",
                 unsafe_allow_html=True,
             )
+            fig = _render_receipt_chart(r, role)
+            st.plotly_chart(fig, use_container_width=True, config={"displayModeBar": False})
+        else:
+            gate_num = active_case["failed_step"] or 1
+            shield_title = (
+                f"Lá chắn an toàn đã kích hoạt (Cổng {gate_num})"
+                if role != "reviewer"
+                else f"Lá chắn an toàn đã dừng hồ sơ (Bước {gate_num})"
+            )
+            next_step_txt = (
+                "Bước tiếp theo: chuyển bộ phận dữ liệu làm sạch nguồn trước khi thẩm định lại."
+                if role == "reviewer"
+                else "Hành động khuyến nghị: trả hồ sơ về nguồn sửa dữ liệu / log trước khi cho đi tiếp."
+            )
+            st.markdown(
+                '<div class="rc-shield-card">'
+                f'<div class="rc-shield-halo">{_SHIELD_ICON_SVG}</div>'
+                "<div>"
+                f'<div class="rc-shield-title">{esc(shield_title)}</div>'
+                f'<div class="rc-shield-desc"><strong>{esc(role_copy["receipt_empty"])}</strong> — {esc(trigger_text)}</div>'
+                f'<div class="rc-shield-next">{esc(next_step_txt)}</div>'
+                "</div>"
+                "</div>",
+                unsafe_allow_html=True,
+            )
+
     with right_r:
         tier_line = ""
-        if is_mock and active_case["receipt"] is not None:
+        if active_case["data_origin"] == "illustrative_mock" and active_case["receipt"] is not None:
             tier_val = _pick_role_text(active_case["receipt"], "county_tier", role)
-            width_val = active_case["receipt"]["uncapped_width_usd"]
             tier_line = (
-                f'<div style="font-size:12.5px;margin-top:6px;font-weight:600;">'
-                f'{esc(tier_val)} · Độ rộng: <strong>${width_val:,.0f}</strong></div>'
+                f'<div style="display:inline-block;margin-top:8px;padding:3px 9px;border-radius:6px;'
+                f'background:{INSET_BG};border:1px solid {LINE_SOFT};font-size:12px;font-weight:600;color:{MUTED};">'
+                f"{esc(tier_val)}</div>"
             )
+        foot_txt = (
+            "Chỉ hỗ trợ sắp xếp — chuyên viên luôn tự quyết định."
+            if role == "reviewer"
+            else "Chỉ hỗ trợ xếp hạng — không tự duyệt chi / không báo giá."
+        )
         st.markdown(
-            '<div class="rc-receipt-box">'
+            f'<div class="rc-receipt-verdict {esc(d_key)}">'
+            "<div>"
             f'<div><span class="rc-badge {esc(d_key)}">{esc(d_label)}</span></div>'
-            f'<div style="margin-top:7px;font-size:13.5px;line-height:1.4;">{esc(reason_text)}</div>'
-            f'{tier_line}'
+            f'<div style="margin-top:10px;font-size:13.5px;line-height:1.5;color:{INK_SOFT};">{esc(reason_text)}</div>'
+            f"{tier_line}"
+            "</div>"
+            f'<div class="rc-verdict-foot">{esc(foot_txt)}</div>'
             "</div>",
             unsafe_allow_html=True,
         )
 
-    # 6-step XAI Flow SVG (display-only, pointer-events: none)
+        if active_case["data_origin"] == "illustrative_mock":
+            recommended_action = "escalate" if d_key == "escalate" else "continue_review"
+            if st.session_state.get("_rc_last_dss_scenario") != active_case["scenario_id"]:
+                st.session_state["rc_dss_action"] = DSS_ACTION_LABELS[recommended_action]
+                st.session_state["_rc_last_dss_scenario"] = active_case["scenario_id"]
+
+            picked_lbl = st.segmented_control(
+                "Quyết định của chuyên viên (mô phỏng trong bộ nhớ)",
+                options=[DSS_ACTION_LABELS[k] for k in DSS_ACTIONS],
+                key="rc_dss_action",
+            )
+            chosen_key = DSS_ACTION_BY_LABEL.get(picked_lbl or "", recommended_action)
+            reason_note = ""
+            if chosen_key == "escalate":
+                reason_note = st.selectbox(
+                    "Lý do chuyển cấp trên",
+                    options=list(DSS_ESCALATE_REASONS),
+                    key="rc_dss_reason_escalate",
+                )
+            elif chosen_key == "override_ignore_suggestion":
+                reason_note = st.selectbox(
+                    "Lý do bỏ qua gợi ý",
+                    options=list(DSS_OVERRIDE_REASONS),
+                    key="rc_dss_reason_override",
+                )
+
+            agreed = chosen_key == recommended_action
+            rec_cls = "rc-dss-receipt" if agreed else "rc-dss-receipt override"
+            status_txt = (
+                "Đồng thuận gợi ý hệ thống"
+                if agreed
+                else "Chuyên viên điều chỉnh ưu tiên"
+            )
+            qa_code = f" · <code>{chosen_key}</code>" if role == "qa" else ""
+            reason_html = f"<br>Lý do: {esc(reason_note)}" if reason_note else ""
+            st.markdown(
+                f'<div class="{rec_cls}">'
+                f'<strong>Biên nhận quyết định:</strong> {esc(status_txt)} → '
+                f'<strong>{esc(DSS_ACTION_LABELS[chosen_key])}</strong>{qa_code}'
+                f"{reason_html}"
+                "</div>",
+                unsafe_allow_html=True,
+            )
+
+    t2_title = (
+        "Cách hệ thống đi qua 6 bước"
+        if role == "reviewer"
+        else ("Đường đi giải thích 6 bước" if role == "leader" else "XAI Trace 6 cổng (fail-closed)")
+    )
+    t2_sub = (
+        "Bấm chọn từng bước để xem chi tiết"
+        if role == "reviewer"
+        else "Cổng lỗi tự động khóa cứng toàn bộ bước sau"
+    )
+    _render_tier_header(2, t2_title, subtitle=t2_sub)
+
     _render_xai_svg(active_case, role_copy["step_labels"], role, st.session_state["rc_selected_step"])
 
-    # 6-step native Inspector control
     step_labels = role_copy["step_labels"]
     step_map = {lbl: idx + 1 for idx, lbl in enumerate(step_labels)}
     step_widget_key = f"rc_step_picker_{role}"
     expected_step_lbl = step_labels[st.session_state["rc_selected_step"] - 1]
     if step_widget_key not in st.session_state:
         st.session_state[step_widget_key] = expected_step_lbl
-    chosen_step_lbl = st.segmented_control(
+
+    def _sync_step_from_widget() -> None:
+        picked = st.session_state.get(step_widget_key)
+        if picked in step_map:
+            _set_selected_step(step_map[picked], snapshot, skip_key=step_widget_key)
+
+    st.segmented_control(
         "Chọn bước giải thích",
         options=step_labels,
         label_visibility="collapsed",
         key=step_widget_key,
+        on_change=_sync_step_from_widget,
     )
-    if chosen_step_lbl is not None and step_map[chosen_step_lbl] != st.session_state["rc_selected_step"]:
-        _set_selected_step(step_map[chosen_step_lbl], snapshot)
-        st.rerun()
 
     step_obj = active_case["steps"][st.session_state["rc_selected_step"] - 1]
-    box_cls = step_obj["status"] if step_obj["status"] in {"fail", "warn", "locked"} else ""
-    trigger_text = _pick_role_text(active_case, "trigger_field", role)
+    s_cls = step_obj["status"] if step_obj["status"] in {"fail", "warn", "locked"} else ""
+    trig_cls = "fail" if active_case["failed_step"] is not None else ""
+    trig_plain_cls = "plain" if role == "reviewer" else ""
     refusal_text = _pick_role_text(active_case, "refusal_summary", role)
     what_text = _pick_role_text(step_obj, "what", role)
     why_text = _pick_role_text(step_obj, "why", role)
-    trig_cls = "fail" if active_case["failed_step"] is not None else ""
-    refusal_heading = "Hệ thống từ chối làm gì:" if role != "reviewer" else "Hệ thống giữ nguyên tắc:"
 
-    i_left, i_right = st.columns(2)
-    with i_left:
+    st.markdown(
+        f'<div class="rc-step-summary {s_cls}">'
+        f'<div class="rc-step-summary-main"><strong>{esc(step_labels[step_obj["step"]-1])}:</strong> {esc(what_text)}</div>'
+        f'<div class="rc-trigger-pill {trig_cls} {trig_plain_cls}">{esc(trigger_text)}</div>'
+        "</div>",
+        unsafe_allow_html=True,
+    )
+
+    exp_label = (
+        "Xem thêm: Nguyên tắc an toàn & ý nghĩa cho công việc"
+        if role == "reviewer"
+        else "Xem lý do thiết kế & rủi ro nghiệp vụ (bước đang chọn)"
+    )
+    refusal_head = "Hệ thống giữ nguyên tắc:" if role == "reviewer" else "Hệ thống từ chối làm gì:"
+    with st.expander(exp_label, expanded=(role == "qa")):
         st.markdown(
-            f'<div class="rc-inspector-box {box_cls}">'
-            f'<div class="rc-col-head">{esc(role_copy["left_col_title"])}</div>'
-            f'<div>{esc(what_text)}</div>'
-            f'<div class="rc-trigger-line {trig_cls}">{esc(trigger_text)}</div>'
-            f'<div class="rc-refusal-line"><strong>{esc(refusal_heading)}</strong> {esc(refusal_text)}</div>'
-            "</div>",
-            unsafe_allow_html=True,
-        )
-    with i_right:
-        st.markdown(
-            f'<div class="rc-inspector-box {box_cls}">'
-            f'<div class="rc-col-head">{esc(role_copy["right_col_title"])}</div>'
-            f'<div>{esc(why_text)}</div>'
+            '<div class="rc-inspector-grid">'
+            f'<div class="rc-inspector-cell {s_cls}">'
+            f'<div><div class="rc-col-head">{esc(role_copy["left_col_title"])}</div>'
+            f"<div>{esc(what_text)}</div></div>"
+            f'<div class="rc-inset-note"><strong>{esc(refusal_head)}</strong> {esc(refusal_text)}</div>'
+            "</div>"
+            f'<div class="rc-inspector-cell {s_cls}">'
+            f'<div><div class="rc-col-head">{esc(role_copy["right_col_title"])}</div>'
+            f"<div>{esc(why_text)}</div></div>"
+            f'<div class="rc-inset-note"><strong>Mốc kiểm soát:</strong> '
+            f'{"Mọi bước phía sau đã tự động khóa an toàn." if active_case["failed_step"] is not None else "Luồng hợp lệ đi tiếp qua cổng kiểm tra tiếp theo."}</div>'
+            "</div>"
             "</div>",
             unsafe_allow_html=True,
         )
@@ -1038,16 +2539,40 @@ def _render_tier1(snapshot: Mapping[str, Any], role: str, role_copy: Mapping[str
         )
 
 
-def _render_tier2(snapshot: Mapping[str, Any], role: str, role_copy: Mapping[str, Any]) -> None:
+def _render_tier3(snapshot: Mapping[str, Any], role: str, role_copy: Mapping[str, Any]) -> None:
     esc = html.escape
-    st.markdown(f'<div class="rc-tier-title">{esc(role_copy["tier2_title"])}</div>', unsafe_allow_html=True)
+    _ = role_copy
+    t3_title = (
+        "Tổng hợp kết quả nghiên cứu (Nhóm KMN)"
+        if role == "reviewer"
+        else ("Kết quả Sprint 1–4 & Kiểm chứng RQ1–RQ3" if role == "leader" else "Sprint 1–4 Evidence & Verified RQ1–RQ3")
+    )
+    t3_sub = (
+        "Từ 477,632 hồ sơ thiệt hại thực tế đến quy tắc ưu tiên an toàn"
+        if role == "reviewer"
+        else "Số liệu xác minh từ Pre-Test (377,438) & Final Test Lockbox (100,194 đơn)"
+    )
+    _render_tier_header(3, t3_title, subtitle=t3_sub)
 
-    tab_cols = st.columns(4)
+    milestones = SPRINT_MILESTONES["plain" if role == "reviewer" else "tech"]
+    strip_html = "".join(
+        '<div class="rc-sprint-card">'
+        f'<div class="rc-sprint-tag">{esc(tag)}</div>'
+        f'<div class="rc-sprint-name">{esc(name)}</div>'
+        f'<div class="rc-sprint-val">{esc(val)}</div>'
+        f'<div class="rc-sprint-sub">{esc(sub)}</div>'
+        "</div>"
+        for tag, name, val, sub in milestones
+    )
+    st.markdown(f'<div class="rc-sprint-strip">{strip_html}</div>', unsafe_allow_html=True)
+
+    tab_cols = st.columns(6)
     current_tab = st.session_state["rc_xai_tab"]
+    label_mode = "plain" if role == "reviewer" else "tech"
     for idx, sec_key in enumerate(XAI_SECTION_ORDER):
         with tab_cols[idx]:
             if st.button(
-                role_copy["xai_tab_labels"][idx],
+                SPRINT_TAB_LABELS[sec_key][label_mode],
                 key=f"rc_xai_btn_{sec_key}",
                 type="primary" if sec_key == current_tab else "secondary",
                 use_container_width=True,
@@ -1055,69 +2580,90 @@ def _render_tier2(snapshot: Mapping[str, Any], role: str, role_copy: Mapping[str
                 st.session_state["rc_xai_tab"] = sec_key
                 st.rerun()
 
-    sec = snapshot["xai_sections"][st.session_state["rc_xai_tab"]]
-    sec_title = _pick_role_text(sec, "title", role)
-    sec_summary = _pick_role_text(sec, "summary", role)
+    sec_key = st.session_state["rc_xai_tab"]
+    if sec_key in snapshot["xai_sections"]:
+        sec_title = _pick_role_text(snapshot["xai_sections"][sec_key], "title", role)
+    elif sec_key == "sprint1_data":
+        sec_title = (
+            "Nguồn dữ liệu & Cách chia kiểm tra (Bước 1)"
+            if role == "reviewer"
+            else "Sprint 1 · Dữ liệu 3 nguồn, 50 đặc trưng & Tách vật lý Lockbox"
+        )
+    else:
+        sec_title = (
+            "Hiệu quả chọn lọc hồ sơ & Kiểm tra công bằng (Bước 4)"
+            if role == "reviewer"
+            else "Sprint 4 · RQ3 Risk–Coverage, Fixed-tau & Kiểm toán công bằng SVI"
+        )
+
+    digest = TIER3_DIGEST[sec_key][label_mode]
     badge_txt = (
-        "Hình minh họa cơ chế — số liệu chi tiết đang chờ phê duyệt"
+        "Số liệu kiểm chứng thực tế từ nghiên cứu của nhóm KMN"
         if role == "reviewer"
-        else sec["chart_badge"]
+        else "Số liệu xác minh từ báo cáo RQ1–RQ3 (v1.0-pretest-freeze · Nhóm KMN)"
+    )
+    bullets_html = "".join(
+        f'<li><span class="rc-dot"></span><span>{esc(item)}</span></li>'
+        for item in digest["bullets"]
     )
 
-    p_left, p_right = st.columns([1.15, 1.35], vertical_alignment="center")
+    p_left, p_right = st.columns([1.18, 1.32], vertical_alignment="center")
     with p_left:
-        highlight = ""
-        if st.session_state["rc_xai_tab"] == "rq2_shap":
-            hl_txt = (
-                "Quyết định chính: Không dùng chỉ số giải thích dao động để sắp xếp hồ sơ."
-                if role == "reviewer"
-                else "Quyết định khoa học: SHAP weight = 0 · Chỉ giữ độ rộng CQR chưa cắt trần (tau_width_80 ≈ $149,729, USD 2020) ở trạng thái đóng băng."
-            )
-            highlight = (
-                f'<div style="margin-top:10px;padding:7px 9px;border:1px solid {INK};'
-                f'background:{WARN_BG};font-size:13px;font-weight:700;">{esc(hl_txt)}</div>'
-            )
-        elif st.session_state["rc_xai_tab"] == "human_in_the_loop":
-            hl_txt = (
-                "3 thao tác duy nhất: Tiếp tục xem · Chuyển cấp trên · Bỏ qua gợi ý."
-                if role == "reviewer"
-                else "3 thao tác duy nhất: continue_review · escalate · override_ignore_suggestion. Không có nút Duyệt chi / Từ chối / Báo giá."
-            )
-            highlight = (
-                f'<div style="margin-top:10px;padding:7px 9px;border:1px solid {INK};'
-                f'background:{ACCENT_BG};font-size:13px;font-weight:700;">{esc(hl_txt)}</div>'
-            )
-
+        so_what_k = "Quyết định cho sản phẩm" if role == "reviewer" else "So What · Hành động của Blue Umbrella"
         st.markdown(
-            '<div class="rc-tier2-panel">'
-            f'<div class="rc-tier2-head">{esc(sec_title)}</div>'
-            f'<div style="font-size:13.5px;line-height:1.55;">{esc(sec_summary)}</div>'
-            f'{highlight}'
+            '<div class="rc-tier3-panel">'
+            "<div>"
+            f'<div style="font-size:11px;font-weight:700;color:{ACCENT};text-transform:uppercase;letter-spacing:0.06em;margin-bottom:6px;">{esc(sec_title)}</div>'
+            f'<div class="rc-story-question">{esc(digest["question"])}</div>'
+            f'<div class="rc-tier3-takeaway">{esc(digest["takeaway"])}</div>'
+            f'<ul class="rc-tier3-list">{bullets_html}</ul>'
+            "</div>"
+            f'<div class="rc-so-what-box"><span class="rc-so-what-k">{esc(so_what_k)}</span>{esc(digest["so_what"])}</div>'
             f'<div class="rc-chart-badge">{esc(badge_txt)}</div>'
             "</div>",
             unsafe_allow_html=True,
         )
     with p_right:
-        fig = _render_tier2_chart(st.session_state["rc_xai_tab"], role)
-        st.plotly_chart(fig, use_container_width=True, config={"displayModeBar": False})
+        if sec_key == "human_in_the_loop":
+            st.markdown(f'<div class="rc-chart-card-head">{esc(digest["chart_title"])}</div>', unsafe_allow_html=True)
+            st.markdown(_render_hitl_matrix(role), unsafe_allow_html=True)
+        else:
+            st.markdown(f'<div class="rc-chart-card-head">{esc(digest["chart_title"])}</div>', unsafe_allow_html=True)
+            fig = _render_tier3_chart(sec_key, role)
+            st.plotly_chart(fig, use_container_width=True, config={"displayModeBar": False})
 
     if role == "qa":
         meta = snapshot["meta"]
         st.markdown(
             f'<div class="rc-qa-footer">'
-            f'section={esc(st.session_state["rc_xai_tab"])} · rq2_positive={meta["rq2_positive"]} · '
-            f'shap_weight={meta["shap_weight"]:.1f} · validation_metrics=null (locked until approved)'
+            f'section={esc(sec_key)} · rq2_positive={meta["rq2_positive"]} · '
+            f'shap_weight={meta["shap_weight"]:.1f} · sprint1_4_tests=120/120 · '
+            f'source=document/BAO_CAO_TONG_HOP_RQ1_RQ3.md'
             "</div>",
             unsafe_allow_html=True,
         )
 
 
-def _render_tier3(snapshot: Mapping[str, Any], role: str, role_copy: Mapping[str, Any]) -> None:
+def _render_tier4(snapshot: Mapping[str, Any], role: str, role_copy: Mapping[str, Any]) -> None:
     esc = html.escape
     runs = snapshot["sprint5_runs"]
-    st.markdown(f'<div class="rc-tier-title">{esc(role_copy["tier3_title"])}</div>', unsafe_allow_html=True)
+    gov = snapshot["governance"]
+    meta = snapshot["meta"]
 
-    # 5-stop horizontal Timeline (select 1 run at a time, NEVER sum)
+    t4_title = (
+        "Kết quả các đợt luyện tập & Mức sẵn sàng"
+        if role == "reviewer"
+        else ("Bằng chứng Sprint 5 & Cổng phê duyệt" if role == "leader" else "Bằng chứng Sprint 5 & Go/No-Go Readiness")
+    )
+    _render_tier_header(4, t4_title, subtitle="Hành trình trưởng thành vận hành — mỗi chặng kiểm chứng 1 lớp an toàn")
+
+    story_arc = (
+        "Hành trình 5 chặng: Thử cơ bản (3 hồ sơ) → Vá theo dõi lỗi → Tổng hợp 17 tình huống → Kiểm tra chéo máy chủ → Mở thử trên web."
+        if role == "reviewer"
+        else "Hành trình trưởng thành 5 chặng: Smoke trước sửa (lộ thiếu tracking) → Vá 3/3 → Tích hợp E6 (0/6 trường cấm) → Đối chiếu Colab/Linux → Cloud Smoke."
+    )
+    st.markdown(f'<div class="rc-story-arc">{esc(story_arc)}</div>', unsafe_allow_html=True)
+
     t_cols = st.columns(5)
     current_run_id = st.session_state["rc_run_id"]
     for idx, run in enumerate(runs):
@@ -1137,17 +2683,18 @@ def _render_tier3(snapshot: Mapping[str, Any], role: str, role_copy: Mapping[str
                 st.rerun()
 
     active_run = next(r for r in runs if r["run_id"] == st.session_state["rc_run_id"])
+    run_key = active_run["run_id"]
     if role == "reviewer":
-        rc = REVIEWER_RUN_COPY[active_run["run_id"]]
+        rc = REVIEWER_RUN_COPY[run_key]
         proven_txt = rc["proven_left"]
         unproven_txt = rc["unproven_right"]
         env_txt = rc["env"]
-        forb_txt = rc["forbidden_accepted"]
+        right_label = "Bước tiếp theo"
     else:
         proven_txt = active_run["proven_left"]
         unproven_txt = active_run["unproven_right"]
         env_txt = active_run["env"]
-        forb_txt = active_run["metrics"]["forbidden_accepted"]
+        right_label = "Phạm vi tiếp theo"
 
     if active_run["warning_banner"]:
         st.markdown(
@@ -1155,68 +2702,90 @@ def _render_tier3(snapshot: Mapping[str, Any], role: str, role_copy: Mapping[str
             unsafe_allow_html=True,
         )
 
-    # Dual KPI Card (left #145A75 Proven, right pale amber dashed Unproven)
+    run_story = RUN_STORY_TAKEAWAY[run_key]["plain" if role == "reviewer" else "tech"]
+    st.markdown(f'<div class="rc-run-story">{esc(run_story)}</div>', unsafe_allow_html=True)
+
     st.markdown(
         '<div class="rc-dual-kpi">'
         '<div class="rc-dual-left">'
         f'<div class="rc-dual-label">{esc(role_copy["proven_label"])}</div>'
-        f'<div>{esc(proven_txt)}</div>'
+        f"<div>{esc(proven_txt)}</div>"
         "</div>"
         '<div class="rc-dual-right">'
-        f'<div class="rc-dual-label">{esc(role_copy["unproven_label"])}</div>'
-        f'<div>{esc(unproven_txt)}</div>'
+        f'<div class="rc-dual-label">{esc(right_label)}</div>'
+        f"<div>{esc(unproven_txt)}</div>"
         "</div>"
         "</div>",
         unsafe_allow_html=True,
     )
 
-    m = active_run["metrics"]
-    na_lbl = role_copy["not_measured_label"]
-    row1 = st.columns(4)
-    row2 = st.columns(4)
+    tiles = RUN_MEASURED_TILES[run_key]["plain" if role == "reviewer" else "tech"]
+    tiles_html = "".join(_render_metric_tile(lbl, val) for lbl, val in tiles)
+    st.markdown(f'<div class="rc-kpi-grid">{tiles_html}</div>', unsafe_allow_html=True)
+
+    dod_items = gov["dod_items"]
+    ready_count = sum(1 for d in dod_items if d["status"] == "technical_ready")
+    pending_count = len(dod_items) - ready_count
+    ready_pct = (ready_count / len(dod_items)) * 100
+    pending_pct = (pending_count / len(dod_items)) * 100
+
     if role == "reviewer":
-        tiles_r1 = [
-            ("Tỷ lệ hoàn tất", m["completion_rate"], ""),
-            ("Hồ sơ lỗi lọt qua", forb_txt, ""),
-            ("Tốc độ xử lý điển hình", m["latency_p50_ms"], " ms"),
-            ("Thời gian xem trung vị", m["review_duration_p50_ms"], " ms"),
-        ]
-        tiles_r2 = [
-            ("Tỷ lệ phản hồi góp ý", m["feedback_response_rate"], ""),
-            ("Tỷ lệ chuyển cấp trên", m["escalation_rate"], ""),
-            ("Tỷ lệ bỏ qua gợi ý", m["override_rate"], ""),
-            ("Môi trường chạy thử", env_txt, ""),
-        ]
+        r_title = "Tiến độ sẵn sàng trước khi dùng thử rộng · Nhóm KMN"
+        r_pill = "Đang chờ phê duyệt trước khi dùng thử rộng"
+        r_pill_cls = "rc-pending-pill plain"
+        r_summary = (
+            f"Kết luận nhanh: {ready_count}/{len(dod_items)} phần kỹ thuật cốt lõi đã hoàn tất; "
+            f"{pending_count}/{len(dod_items)} phần còn lại là bước xin ý kiến và ký duyệt trước khi mở rộng quy mô."
+        )
+        legend_ready = f"{ready_count}/{len(dod_items)} hạng mục kỹ thuật đã xong"
+        legend_pending = f"{pending_count}/{len(dod_items)} hạng mục chờ người phụ trách duyệt"
+        owners = REVIEWER_PENDING_APPROVALS
     else:
-        tiles_r1 = [
-            ("Tỷ lệ hoàn tất", m["completion_rate"], ""),
-            ("Trường cấm được nhận", forb_txt, ""),
-            ("Latency p50", m["latency_p50_ms"], " ms"),
-            ("Latency p95", m["latency_p95_ms"], " ms"),
-        ]
-        tiles_r2 = [
-            ("Review duration p50", m["review_duration_p50_ms"], " ms"),
-            ("Feedback response", m["feedback_response_rate"], ""),
-            ("Override rate", m["override_rate"], ""),
-            ("Intervention rate", m["intervention_rate"], ""),
-        ]
+        r_title = "Cổng phê duyệt Go/No-Go (9 mục DoD) · Nhóm KMN"
+        r_pill = meta["decision_status"]
+        r_pill_cls = "rc-pending-pill"
+        r_summary = (
+            f"Kết luận điều hành: {ready_count}/{len(dod_items)} hàng rào kỹ thuật đã sẵn sàng; "
+            f"{pending_count}/{len(dod_items)} mục còn lại là phê duyệt quản trị bắt buộc (chữ ký Owner/QA) trước khi mở rộng pilot."
+        )
+        legend_ready = f"{ready_count}/{len(dod_items)} Sẵn sàng kỹ thuật"
+        legend_pending = f"{pending_count}/{len(dod_items)} Chờ phê duyệt"
+        owners = TECH_PENDING_APPROVALS
 
-    for col, (lbl, val, sfx) in zip(row1, tiles_r1):
-        with col:
-            st.markdown(_render_metric_tile(lbl, val, na_lbl, sfx), unsafe_allow_html=True)
-    for col, (lbl, val, sfx) in zip(row2, tiles_r2):
-        with col:
-            st.markdown(_render_metric_tile(lbl, val, na_lbl, sfx), unsafe_allow_html=True)
+    owners_html = "".join(
+        '<div class="rc-owner-tile">'
+        f'<div class="rc-owner-name">{esc(name)}</div>'
+        f'<div class="rc-owner-desc">{esc(desc)}</div>'
+        "</div>"
+        for name, desc in owners
+    )
+    st.markdown(
+        '<div class="rc-readiness-card">'
+        '<div class="rc-readiness-top">'
+        f'<div class="rc-readiness-title">{esc(r_title)}</div>'
+        f'<div class="{r_pill_cls}">{esc(r_pill)}</div>'
+        "</div>"
+        f'<div class="rc-readiness-summary">{esc(r_summary)}</div>'
+        '<div class="rc-seg-bar">'
+        f'<div class="rc-seg-ready" style="width:{ready_pct:.1f}%;"></div>'
+        f'<div class="rc-seg-pending" style="width:{pending_pct:.1f}%;"></div>'
+        "</div>"
+        '<div class="rc-seg-legend">'
+        f'<span><span class="rc-legend-swatch" style="background:{ACCENT};"></span>{esc(legend_ready)}</span>'
+        f'<span><span class="rc-legend-swatch" style="background:{WARN_BORDER};"></span>{esc(legend_pending)}</span>'
+        "</div>"
+        f'<div class="rc-owner-grid">{owners_html}</div>'
+        "</div>",
+        unsafe_allow_html=True,
+    )
 
-    # QA-only monospace footer strip (hidden in Leader & Reviewer modes)
     if role == "qa":
         suites = snapshot["test_suites"]
         mac = suites["macos_latest"]
         colab = suites["colab_linux"]
-        gov = snapshot["governance"]
         st.markdown(
-            '<div class="rc-qa-footer-standalone">'
-            f'run_id={esc(active_run["run_id"])} · env={esc(env_txt)} · perm_guard=os.fchmod(0600)/Win-owner-ACL<br>'
+            '<div class="rc-qa-footer">'
+            f'run_id={esc(run_key)} · env={esc(env_txt)} · perm_guard=os.fchmod(0600)/Win-owner-ACL<br>'
             f'pytest ({esc(mac["env"])}): {mac["passed"]} passed, {mac["skipped"]} skipped, {mac["failed"]} failed '
             f'({esc(mac["breakdown"])}) | đối chiếu {esc(colab["env"])} ({esc(colab["commit"])}): '
             f'{colab["passed"]}/{colab["skipped"]}/{colab["failed"]}<br>'
@@ -1228,7 +2797,7 @@ def _render_tier3(snapshot: Mapping[str, Any], role: str, role_copy: Mapping[str
 
 def main() -> None:
     st.set_page_config(
-        page_title="RainCheck Control Room",
+        page_title="Blue Umbrella · Nhóm KMN",
         layout="wide",
         initial_sidebar_state="collapsed",
     )
@@ -1239,7 +2808,7 @@ def main() -> None:
     except ControlRoomDataError as exc:
         st.markdown(
             '<div class="rc-error-card">'
-            '<div style="font-size:18px;font-weight:800;color:#B83A3A;">Không thể mở RainCheck Control Room (Fail-closed)</div>'
+            '<div style="font-size:18px;font-weight:800;color:#DC2626;">Không thể mở Blue Umbrella (Fail-closed)</div>'
             f'<div style="margin-top:8px;font-size:14px;">Dữ liệu snapshot tĩnh không vượt qua kiểm tra schema/allowlist: <code>{html.escape(exc.code)}</code></div>'
             f'<div style="margin-top:6px;font-size:13px;">{html.escape(str(exc))}</div>'
             "</div>",
@@ -1252,9 +2821,9 @@ def main() -> None:
     role_copy = snapshot["roles_copy"][role]
 
     _render_header(snapshot, role, role_copy)
-    _render_tier1(snapshot, role, role_copy)
-    _render_tier2(snapshot, role, role_copy)
+    _render_tier1_and_tier2(snapshot, role, role_copy)
     _render_tier3(snapshot, role, role_copy)
+    _render_tier4(snapshot, role, role_copy)
 
 
 if __name__ == "__main__":
