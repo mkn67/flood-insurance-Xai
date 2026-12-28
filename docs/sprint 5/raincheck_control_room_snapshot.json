@@ -1,0 +1,769 @@
+{
+  "meta": {
+    "app_name": "Blue Umbrella",
+    "snapshot_version": "control-room.v1",
+    "release": "v1.0-pretest-freeze",
+    "decision_status": "PENDING OWNER/QA DECISION",
+    "inference_enabled": false,
+    "approval_status": "pending",
+    "tau_width_80_usd_2020": 149728.9,
+    "nominal_coverage": 0.9,
+    "shap_weight": 0.0,
+    "rq2_positive": false,
+    "maturity_days": 180,
+    "n_min_stratum": 200,
+    "snapshot_date": "2026-12-22"
+  },
+  "roles_copy": {
+    "leader": {
+      "label": "Lãnh đạo",
+      "header_banner": "Chờ phê duyệt chạy thử · Chưa bật dự báo thật",
+      "sim_banner": "Mô phỏng bộ nhớ · Không ghi log thật",
+      "mock_ribbon": "Ví dụ minh họa cơ chế — không phải dự đoán thật",
+      "real_ribbon": "Trạng thái thực tế của bản chạy thử — chưa bật dự báo tự động",
+      "tier1_title": "Tầng 1 · Kết quả điều phối & Đường đi giải thích 6 bước",
+      "tier2_title": "Tầng 2 · Vì sao có thể tin (và giới hạn cần biết)",
+      "tier3_title": "Tầng 3 · Bằng chứng theo từng đợt chạy thử",
+      "case_labels": [
+        "1. Bất định hẹp\n(Mẫu · Xem thường)",
+        "2. Vùng thưa mẫu\n(Mẫu · Chuyển người)",
+        "3. Hạn mức thấp\n(Mẫu · Độ rộng gốc)",
+        "4. Lọt biến sau ngập\n(Chặn ở bước ②)",
+        "5. Mã bẩn / Lỗi log\n(Chặn ở bước ①)"
+      ],
+      "step_labels": [
+        "① Đầu vào",
+        "② Chống rò rỉ",
+        "③ Ước lượng",
+        "④ Bất định (RQ1)",
+        "⑤ Luật điều phối (RQ2)",
+        "⑥ Con người & Log"
+      ],
+      "decision_labels": {
+        "review_normally": "Xem bình thường",
+        "escalate": "Chuyển chuyên viên",
+        "unavailable": "Chưa có dự báo",
+        "stop": "Dừng an toàn"
+      },
+      "xai_tab_labels": [
+        "Độ bất định (RQ1)",
+        "Kiểm toán SHAP (RQ2) ★",
+        "Mô hình & 50 đặc trưng",
+        "Con người & Fail-closed"
+      ],
+      "receipt_empty": "Lá chắn an toàn đã chặn hồ sơ trước khi tính toán",
+      "proven_label": "Đã chứng minh",
+      "unproven_label": "Chưa chứng minh",
+      "not_measured_label": "— Chưa đo (N/A)",
+      "left_col_title": "Cái gì đã xảy ra tại bước này?",
+      "right_col_title": "Vì sao thiết kế vậy & Rủi ro nếu làm ngược?"
+    },
+    "reviewer": {
+      "label": "Chuyên viên",
+      "header_banner": "Chế độ xem cách máy giải thích — không ảnh hưởng hồ sơ thật",
+      "sim_banner": "Bản xem thử trong bộ nhớ · Không lưu thật",
+      "mock_ribbon": "Ví dụ minh họa cách ưu tiên — không phải bồi thường thật",
+      "real_ribbon": "Trạng thái hồ sơ luyện tập — chuyên viên vẫn tự xem và quyết định",
+      "tier1_title": "Tầng 1 · Gợi ý ưu tiên & Cách hệ thống đi từng bước",
+      "tier2_title": "Tầng 2 · Hiểu đúng giới hạn của gợi ý hỗ trợ",
+      "tier3_title": "Tầng 3 · Kết quả các đợt luyện tập trước đây",
+      "case_labels": [
+        "1. Đủ thông tin\n(Mẫu · Xem thường)",
+        "2. Ít hồ sơ đối chiếu\n(Mẫu · Xem kỹ)",
+        "3. Hạn mức thấp\n(Mẫu · Xem ưu tiên)",
+        "4. Biến sau ngập\n(Dừng bước ②)",
+        "5. Mã lỗi / Lỗi lưu\n(Dừng ở bước ①)"
+      ],
+      "step_labels": [
+        "① Nhận thông tin",
+        "② Kiểm tra hợp lệ",
+        "③ Ước tính sơ bộ",
+        "④ Khoảng dao động",
+        "⑤ So mức ưu tiên",
+        "⑥ Chuyên viên xem"
+      ],
+      "decision_labels": {
+        "review_normally": "Xem như thường",
+        "escalate": "Nhờ người xem kỹ",
+        "unavailable": "Chưa có gợi ý",
+        "stop": "Dừng để kiểm tra"
+      },
+      "xai_tab_labels": [
+        "Dao động theo vùng",
+        "Vì sao bỏ điểm rối ★",
+        "Thông tin được dùng",
+        "Quyền quyết định"
+      ],
+      "receipt_empty": "Lá chắn an toàn đã dừng hồ sơ để bảo vệ kết quả",
+      "proven_label": "Đã kiểm tra xong",
+      "unproven_label": "Còn chờ kiểm tra thêm",
+      "not_measured_label": "— Chưa đo được",
+      "left_col_title": "Hệ thống đang kiểm tra điều gì?",
+      "right_col_title": "Ý nghĩa cho công việc của bạn"
+    },
+    "qa": {
+      "label": "Kiểm toán & QA",
+      "header_banner": "PENDING OWNER/QA DECISION · v1.0-pretest-freeze · inference=disabled",
+      "sim_banner": "Mô phỏng bộ nhớ · Không ghi log thật",
+      "mock_ribbon": "illustrative_mock · Ví dụ minh họa cơ chế — không phải dự đoán thật",
+      "real_ribbon": "synthetic_sprint5_contract · Trạng thái thực tế trên Sprint 5 (PreviewOnly / fail-closed)",
+      "tier1_title": "Tầng 1 · Decision Receipt & XAI Trace 6 cổng (fail-closed)",
+      "tier2_title": "Tầng 2 · Giải phẫu XAI, RQ1/RQ2 & Kiểm soát Fail-closed",
+      "tier3_title": "Tầng 3 · Timeline bằng chứng Sprint 5 (tách biệt từng run)",
+      "case_labels": [
+        "1. [mock] Hẹp\nreview_normally",
+        "2. [mock] Sparse\nescalate (> tau)",
+        "3. [mock] Low-limit\nuncapped > tau",
+        "4. [S5] Post-loss\nwaterDepth (②)",
+        "5. [S5] Dirty ID/Log\nQA-04/20 (①)"
+      ],
+      "step_labels": [
+        "① Input (50 + FIPS)",
+        "② Anti-leakage",
+        "③ Point (M3 Hybrid)",
+        "④ CQR (RQ1)",
+        "⑤ Policy (RQ2)",
+        "⑥ Human & Log"
+      ],
+      "decision_labels": {
+        "review_normally": "review_normally",
+        "escalate": "escalate",
+        "unavailable": "research_output_unavailable",
+        "stop": "processing_error / STOP"
+      },
+      "xai_tab_labels": [
+        "RQ1 · Mondrian CQR",
+        "RQ2 · SHAP Audit (w=0) ★",
+        "Model M0–M4 & 50 Features",
+        "HITL & Fail-closed"
+      ],
+      "receipt_empty": "Fail-closed guardrail active · inference blocked",
+      "proven_label": "Đã chứng minh (có mẫu số)",
+      "unproven_label": "Chưa chứng minh / Pending",
+      "not_measured_label": "— Chưa đo (N/A)",
+      "left_col_title": "Sự kiện kỹ thuật & trường kích hoạt",
+      "right_col_title": "Lý do thiết kế & Rủi ro kiểm toán"
+    }
+  },
+  "walkthrough_cases": [
+    {
+      "scenario_id": "narrow_normal",
+      "data_origin": "illustrative_mock",
+      "decision_key": "review_normally",
+      "failed_step": null,
+      "trigger_field_tech": "total_limit_real_2020: $250,000 · width_uncapped: $78,000 (<= $149,729)",
+      "trigger_field_plain": "Mức dao động dự kiến nhỏ hơn ngưỡng ưu tiên kiểm tra",
+      "refusal_summary_tech": "Không tự duyệt chi, không tự ghi nhận bồi thường và không dùng SHAP trong điều tuyến.",
+      "refusal_summary_plain": "Không tự duyệt chi trả và không thay thế quyết định của chuyên viên.",
+      "reason_tech": "Độ rộng CQR 90% chưa cắt trần ($78,000) ≤ tau_width_80 ($149,729) → xem bình thường.",
+      "reason_plain": "Khoảng ước tính gọn hơn ngưỡng ưu tiên nên đi theo lượt xem thường.",
+      "receipt": {
+        "point_usd": 42000,
+        "lower_usd": 18000,
+        "upper_usd": 96000,
+        "uncapped_width_usd": 78000,
+        "tau_width_80_usd": 149729,
+        "county_tier_tech": "Dense (no fallback)",
+        "county_tier_plain": "Khu vực nhiều hồ sơ đối chiếu"
+      },
+      "steps": [
+        {
+          "step": 1,
+          "status": "pass",
+          "short_tech": "50/50 trường",
+          "short_plain": "Đủ thông tin",
+          "what_tech": "Nhận đúng 50 đặc trưng hợp lệ trong envelope features + county_fips='12086' tách riêng làm metadata vùng.",
+          "what_plain": "Hồ sơ có đủ toàn bộ thông tin cần thiết trước khi xảy ra ngập.",
+          "why_tech": "Tách riêng county_fips giúp ngăn việc dùng mã vùng hay tier như biến rò rỉ hoặc nhận nhầm input tự gán.",
+          "why_plain": "Thông tin đầy đủ ngay từ đầu giúp tránh phải đoán mò khi xem xét.",
+          "qa_footer": "schema=pilot-input.v1 · data_source=synthetic · county_fips=12086 (metadata only)"
+        },
+        {
+          "step": 2,
+          "status": "pass",
+          "short_tech": "0 biến cấm",
+          "short_plain": "Không có mục cấm",
+          "what_tech": "Quét allowlist 50 trường và blocklist hậu sự cố (waterDepth, net*Payment, floodEvent, CPI, PII). Kết quả: 0 vi phạm.",
+          "what_plain": "Không phát hiện thông tin chỉ có sau trận ngập hay dữ liệu cá nhân thừa.",
+          "why_tech": "Tại thời điểm nhận hồ sơ (FNOL), nếu lọt biến hậu sự cố thì kết quả trông đẹp ảo nhưng vô dụng ngoài đời.",
+          "why_plain": "Đảm bảo đánh giá đúng dựa trên những gì thực sự biết ở thời điểm tiếp nhận.",
+          "qa_footer": "error_codes=[] · forbidden_matches=0 · sensitive_matches=0"
+        },
+        {
+          "step": 3,
+          "status": "pass",
+          "short_tech": "M3 · $42k",
+          "short_plain": "Mức ước tính $42k",
+          "what_tech": "M3 Hybrid (minh họa, vùng dày dữ liệu) trả điểm ước lượng $42,000 (USD 2020) — chưa duyệt suy luận thật.",
+          "what_plain": "Hệ thống đưa ra một con số tham khảo ban đầu để chuyên viên định hình quy mô.",
+          "why_tech": "Điểm ước lượng đơn lẻ luôn che giấu độ lệch đuôi lớn trong bảo hiểm thiên tai, nên không bao giờ đứng một mình.",
+          "why_plain": "Chỉ nhìn một con số duy nhất rất dễ bỏ sót trường hợp thiệt hại tăng bất ngờ.",
+          "qa_footer": "illustrative_mock · point_usd=42000 · scale=USD_2020 · inference=false"
+        },
+        {
+          "step": 4,
+          "status": "pass",
+          "short_tech": "Rộng $78k (90%)",
+          "short_plain": "Dao động hẹp",
+          "what_tech": "Mondrian CQR (nhóm Dense, không fallback) xuất khoảng 90%: [$18,000 — $96,000], độ rộng chưa cắt trần = $78,000.",
+          "what_plain": "Nhờ khu vực có nhiều hồ sơ tương tự trước đây, khoảng ước tính tương đối gọn.",
+          "why_tech": "Đo độ rộng TRƯỚC khi cắt hạn mức để tránh cap-artifact khiến hồ sơ hạn mức thấp trông như chắc chắn giả tạo.",
+          "why_plain": "Phản ánh đúng mức độ tự tin thực sự thay vì bị méo do trần bảo hiểm.",
+          "qa_footer": "method=V2_Mondrian_CQR · tier=Dense · pooled_fallback=false · nominal=0.90"
+        },
+        {
+          "step": 5,
+          "status": "pass",
+          "short_tech": "$78k ≤ $149.7k",
+          "short_plain": "Dưới mức cảnh báo",
+          "what_tech": "So sánh uncapped_width ($78,000) <= tau_width_80 ($149,729). Giữ SHAP weight = 0 (do RQ2 âm tính).",
+          "what_plain": "Vì độ dao động nằm dưới mức cần ưu tiên đặc biệt, hệ thống gợi ý xem theo quy trình thường.",
+          "why_tech": "Không cộng điểm SHAP bất ổn vào điều tuyến giúp tránh tạo cảm giác khoa học giả và giảm nhiễu xếp hạng.",
+          "why_plain": "Dùng một tiêu chí rõ ràng, dễ kiểm tra lại thay vì trộn thêm chỉ số khó tin cậy.",
+          "qa_footer": "tau_width_80=149728.90 · rq2_positive=false · shap_weight=0.0"
+        },
+        {
+          "step": 6,
+          "status": "pass",
+          "short_tech": "Chờ chuyên viên",
+          "short_plain": "Chờ bạn xác nhận",
+          "what_tech": "Hiển thị gợi ý review_normally cùng 3 thao tác của người thật (continue_review / escalate / override). Từ chối tự duyệt.",
+          "what_plain": "Bạn chọn Tiếp tục xem, Chuyển cấp trên hoặc Bỏ qua gợi ý. Không có nút tự động duyệt chi.",
+          "why_tech": "Con người luôn giữ quyền quyết định cuối cùng và mọi thao tác đều có mã truy vết nhưng không ghi nội dung nhạy cảm.",
+          "why_plain": "Công cụ chỉ làm trợ lý sắp xếp hồ sơ, quyết định bảo hiểm luôn thuộc về chuyên viên.",
+          "qa_footer": "actions=[continue_review,escalate,override_ignore_suggestion] · os.fchmod=0600"
+        }
+      ]
+    },
+    {
+      "scenario_id": "sparse_wide_escalate",
+      "data_origin": "illustrative_mock",
+      "decision_key": "escalate",
+      "failed_step": null,
+      "trigger_field_tech": "county_tier: Sparse → pooled fallback · width_uncapped: $196,000 (> $149,729)",
+      "trigger_field_plain": "Khu vực ít hồ sơ đối chiếu · khoảng dao động lớn vượt mức ưu tiên",
+      "refusal_summary_tech": "Không giữ khoảng hẹp giả tạo ở vùng ít mẫu; không tự duyệt hồ sơ có độ rộng vượt ngưỡng.",
+      "refusal_summary_plain": "Không tự tin quá mức ở vùng ít dữ liệu; chủ động đề nghị người xem kỹ hơn.",
+      "reason_tech": "Vùng thưa fallback pooled → độ rộng $196,000 > tau_width_80 ($149,729) → chuyển chuyên viên.",
+      "reason_plain": "Khu vực ít dữ liệu và dao động rộng nên ưu tiên chuyên viên xem kỹ.",
+      "receipt": {
+        "point_usd": 118000,
+        "lower_usd": 32000,
+        "upper_usd": 228000,
+        "uncapped_width_usd": 196000,
+        "tau_width_80_usd": 149729,
+        "county_tier_tech": "Sparse → Pooled fallback",
+        "county_tier_plain": "Khu vực ít dữ liệu (dùng mức an toàn chung)"
+      },
+      "steps": [
+        {
+          "step": 1,
+          "status": "pass",
+          "short_tech": "50/50 trường",
+          "short_plain": "Đủ thông tin",
+          "what_tech": "Nhận đủ 50 đặc trưng hợp lệ cùng metadata county_fips vùng ít mẫu lịch sử.",
+          "what_plain": "Thông tin đầu vào của hồ sơ đầy đủ, nhưng nằm ở khu vực hiếm khi có hồ sơ ngập.",
+          "why_tech": "Dù hồ sơ điền đầy đủ, vùng ít dữ liệu vẫn tiềm ẩn bất định cao hơn vùng trung tâm.",
+          "why_plain": "Điền đủ ô không đồng nghĩa với việc hệ thống có đủ kinh nghiệm lịch sử ở khu vực đó.",
+          "qa_footer": "schema=pilot-input.v1 · data_source=synthetic · county_tier_fallback=true"
+        },
+        {
+          "step": 2,
+          "status": "pass",
+          "short_tech": "0 biến cấm",
+          "short_plain": "Không có mục cấm",
+          "what_tech": "Không phát hiện trường hậu sự cố, target, split hay dữ liệu cá nhân nhạy cảm.",
+          "what_plain": "Hồ sơ sạch, không chứa thông tin bị cấm hoặc dữ liệu cá nhân thừa.",
+          "why_tech": "Luôn kiểm tra chống rò rỉ giống nhau cho mọi vùng, kể cả vùng thưa dữ liệu.",
+          "why_plain": "Mọi hồ sơ đều đi qua cùng một bước kiểm tra công bằng.",
+          "qa_footer": "error_codes=[] · forbidden_matches=0"
+        },
+        {
+          "step": 3,
+          "status": "pass",
+          "short_tech": "M3 · $118k",
+          "short_plain": "Mức ước tính $118k",
+          "what_tech": "M3 Hybrid (minh họa) trả điểm ước lượng $118,000 (USD 2020) — chưa duyệt suy luận thật.",
+          "what_plain": "Hệ thống ước tính quy mô thiệt hại ban đầu ở mức khá lớn.",
+          "why_tech": "Giá trị dự báo lớn thường đi kèm phương sai sai số cao trong phân phối lệch phải.",
+          "why_plain": "Các vụ thiệt hại lớn thường khó đoán chính xác hơn vụ nhỏ.",
+          "qa_footer": "illustrative_mock · point_usd=118000 · scale=USD_2020"
+        },
+        {
+          "step": 4,
+          "status": "warn",
+          "short_tech": "Fallback · $196k",
+          "short_plain": "Dao động rộng",
+          "what_tech": "Cỡ mẫu nhóm nhỏ hơn n_min_stratum=200 → tự động fallback sang phân vị pooled, cho khoảng [$32,000 — $228,000] (rộng $196,000).",
+          "what_plain": "Do khu vực quá ít hồ sơ trước đây, hệ thống tự chuyển sang mức dự phòng rộng hơn để an toàn.",
+          "why_tech": "Giữ ngưỡng n_min_stratum=200 ngăn việc tính phân vị nhiễu từ vài chục mẫu ở vùng thưa.",
+          "why_plain": "Ít dữ liệu thì thà thừa nhận chưa chắc chắn còn hơn đưa ra con số hẹp sai lệch.",
+          "qa_footer": "method=V2_Mondrian_CQR · n_min_stratum=200 · pooled_quantile_fallback=true"
+        },
+        {
+          "step": 5,
+          "status": "warn",
+          "short_tech": "$196k > $149.7k",
+          "short_plain": "Vượt mức cảnh báo",
+          "what_tech": "So sánh uncapped_width ($196,000) > tau_width_80 ($149,729) → gắn gợi ý escalate.",
+          "what_plain": "Vì khoảng dao động vượt mức an toàn, hệ thống đề nghị ưu tiên chuyển người xem kỹ.",
+          "why_tech": "Quy tắc dựa trên độ rộng CQR chưa cắt trần giúp giảm Serious Share Error mạnh hơn so với chỉ nhìn giá trị dự báo.",
+          "why_plain": "Giúp chuyên viên tập trung thời gian vào đúng những hồ sơ khó đoán nhất.",
+          "qa_footer": "tau_width_80=149728.90 · suggestion=escalate · shap_weight=0.0"
+        },
+        {
+          "step": 6,
+          "status": "pass",
+          "short_tech": "Ưu tiên người xem",
+          "short_plain": "Mời bạn xem kỹ",
+          "what_tech": "Chuyển sang hàng đợi xem xét thủ công kèm lý do interval_or_signal_needs_review. Không tự từ chối hay đổi phí.",
+          "what_plain": "Hồ sơ được đánh dấu cần xem kỹ. Chuyên viên vẫn toàn quyền quyết định hướng xử lý.",
+          "why_tech": "Escalate nghĩa là ưu tiên sự chú ý của chuyên gia, không phải kết luận hồ sơ rủi ro xấu hay từ chối bồi thường.",
+          "why_plain": "Đánh dấu xem kỹ chỉ nhằm bảo vệ khách hàng và công ty khỏi sai sót tự động.",
+          "qa_footer": "reason_code=interval_or_signal_needs_review · os.fchmod=0600"
+        }
+      ]
+    },
+    {
+      "scenario_id": "borderline_cap_review",
+      "data_origin": "illustrative_mock",
+      "decision_key": "escalate",
+      "failed_step": null,
+      "trigger_field_tech": "total_limit_real_2020: $120,000 · width_uncapped: $162,000 (> $149,729)",
+      "trigger_field_plain": "Mức bảo hiểm thấp nhưng dao động gốc vượt ngưỡng ưu tiên xem kỹ",
+      "refusal_summary_tech": "Không cắt trần trước khi xếp hạng (chống cap-artifact); không tự duyệt chi hay báo phí.",
+      "refusal_summary_plain": "Không để mức trần bảo hiểm thấp làm che mất sự khó đoán thực tế của hồ sơ.",
+      "reason_tech": "Hạn mức thấp $120k nhưng độ rộng gốc $162,000 > tau_width_80 ($149,729) → chuyển chuyên viên.",
+      "reason_plain": "Mức bảo hiểm thấp nhưng biên dao động gốc rộng nên ưu tiên xem kỹ.",
+      "receipt": {
+        "point_usd": 86000,
+        "lower_usd": 22000,
+        "upper_usd": 184000,
+        "uncapped_width_usd": 162000,
+        "tau_width_80_usd": 149729,
+        "county_tier_tech": "Medium · Uncapped width > tau",
+        "county_tier_plain": "Khu vực trung bình · Dao động gốc vượt ngưỡng"
+      },
+      "steps": [
+        {
+          "step": 1,
+          "status": "pass",
+          "short_tech": "50/50 trường",
+          "short_plain": "Đủ thông tin",
+          "what_tech": "Nhận đủ 50 đặc trưng hợp lệ với total_limit_real_2020 = $120,000 (hạn mức thấp) và county_fips tách riêng.",
+          "what_plain": "Hồ sơ có đủ toàn bộ thông tin đầu vào với mức bảo hiểm tương đối thấp.",
+          "why_tech": "Hồ sơ hạn mức thấp dễ tạo cảm giác an toàn giả nếu chỉ nhìn cận trên sau khi cắt trần hợp đồng.",
+          "why_plain": "Không nên mặc định mức bảo hiểm thấp là ít rủi ro sai lệch.",
+          "qa_footer": "schema=pilot-input.v1 · total_limit_real_2020=120000 · data_source=synthetic"
+        },
+        {
+          "step": 2,
+          "status": "pass",
+          "short_tech": "0 biến cấm",
+          "short_plain": "Không có mục cấm",
+          "what_tech": "Quét allowlist 50 trường và blocklist hậu sự cố: 0 vi phạm rò rỉ dữ liệu.",
+          "what_plain": "Không phát hiện thông tin chỉ có sau trận ngập hay dữ liệu cá nhân thừa.",
+          "why_tech": "Mọi hồ sơ xếp hạng ưu tiên đều phải sạch hoàn toàn ở thời điểm tiếp nhận FNOL.",
+          "why_plain": "Đảm bảo đánh giá công bằng dựa trên đúng thông tin có sẵn ban đầu.",
+          "qa_footer": "error_codes=[] · forbidden_matches=0 · sensitive_matches=0"
+        },
+        {
+          "step": 3,
+          "status": "pass",
+          "short_tech": "M3 · $86k",
+          "short_plain": "Mức ước tính $86k",
+          "what_tech": "M3 Hybrid (minh họa) trả điểm ước lượng $86,000 (USD 2020), sát vùng gần hạn mức hợp đồng.",
+          "what_plain": "Ước tính ban đầu ở mức trung bình cao so với mức bảo hiểm của hồ sơ.",
+          "why_tech": "Nếu chỉ xếp hạng theo giá trị dự báo ($86k), hồ sơ này dễ bị bỏ qua so với các ca lớn hơn.",
+          "why_plain": "Chỉ nhìn con số ước tính giữa rất dễ bỏ sót ca có khả năng vượt mức bảo hiểm.",
+          "qa_footer": "illustrative_mock · point_usd=86000 · scale=USD_2020"
+        },
+        {
+          "step": 4,
+          "status": "warn",
+          "short_tech": "Gốc $162k (90%)",
+          "short_plain": "Dao động rộng",
+          "what_tech": "Mondrian CQR (nhóm Medium) cho khoảng gốc chưa cắt trần [$22,000 — $184,000] = $162,000 (nếu cắt trần $120k chỉ còn $98k).",
+          "what_plain": "Khoảng dao động thực tế trước khi so với mức trần bảo hiểm rộng hơn mức thông thường.",
+          "why_tech": "Chống cap-artifact: đo độ bất định trước khi cắt trần giúp phát hiện đúng hồ sơ có nguy cơ chạm trần.",
+          "why_plain": "Giữ nguyên độ dao động thật giúp chuyên viên thấy rõ mức độ khó đoán của hồ sơ.",
+          "qa_footer": "method=V2_Mondrian_CQR · tier=Medium · uncapped_width=162000 · capped_width=98000"
+        },
+        {
+          "step": 5,
+          "status": "warn",
+          "short_tech": "$162k > $149.7k",
+          "short_plain": "Vượt mức cảnh báo",
+          "what_tech": "So sánh uncapped_width ($162,000) > tau_width_80 ($149,729) → gợi ý escalate (giữ SHAP weight = 0).",
+          "what_plain": "Do biên dao động vượt mức cảnh báo, hệ thống gợi ý ưu tiên chuyển chuyên viên xem trước.",
+          "why_tech": "Quy tắc CQR width chưa cắt trần giúp giảm Serious Share Error -13.38pp so với xếp hạng theo tổn thất dự báo.",
+          "why_plain": "Ưu tiên đúng những hồ sơ khó đoán giúp chuyên viên sử dụng thời gian hiệu quả hơn.",
+          "qa_footer": "tau_width_80=149728.90 · suggestion=escalate · shap_weight=0.0 · anti_cap_artifact=true"
+        },
+        {
+          "step": 6,
+          "status": "pass",
+          "short_tech": "Ưu tiên xem kỹ",
+          "short_plain": "Mời bạn xem kỹ",
+          "what_tech": "Đưa vào hàng đợi xem xét thủ công kèm 3 thao tác của chuyên viên (continue_review / escalate / override).",
+          "what_plain": "Chuyên viên xem xét biên dao động và chọn Tiếp tục xem, Chuyển cấp trên hoặc Bỏ qua gợi ý.",
+          "why_tech": "Hệ hỗ trợ quyết định chỉ gợi ý thứ tự ưu tiên; quyết định nghiệp vụ luôn do con người nắm giữ.",
+          "why_plain": "Bạn luôn là người đưa ra quyết định cuối cùng cho từng hồ sơ.",
+          "qa_footer": "reason_code=interval_or_signal_needs_review · human_final_decision=true"
+        }
+      ]
+    },
+    {
+      "scenario_id": "post_loss_leak",
+      "data_origin": "synthetic_sprint5_contract",
+      "decision_key": "stop",
+      "failed_step": 2,
+      "trigger_field_tech": "waterDepth: 4.2 ft (biến hậu sự cố bị cấm)",
+      "trigger_field_plain": "Độ sâu nước ngập sau bão: 4.2 ft (thông tin chỉ biết sau khi ngập xong)",
+      "refusal_summary_tech": "Không tự xóa bừa rồi chạy tiếp; không gọi mô hình; không giữ lại kết quả dự báo cũ trên màn hình.",
+      "refusal_summary_plain": "Không lờ đi để chạy tiếp; không hiển thị ước tính cũ; chặn hồ sơ ngay lập tức.",
+      "reason_tech": "Phát hiện biến hậu sự cố waterDepth tại bước ② → khóa cứng mọi bước ③→⑥ (fail-closed).",
+      "reason_plain": "Hồ sơ chứa thông tin chỉ có sau trận ngập nên hệ thống chặn lại để tránh đánh giá sai.",
+      "receipt": null,
+      "steps": [
+        {
+          "step": 1,
+          "status": "pass",
+          "short_tech": "Đã nhận gói",
+          "short_plain": "Đã nhận hồ sơ",
+          "what_tech": "Nhận gói JSON synthetic đủ mã định danh; chuyển sang bộ lọc chống rò rỉ.",
+          "what_plain": "Hồ sơ đã vào hàng chờ kiểm tra.",
+          "why_tech": "Ghi nhận yêu cầu để phục vụ đối soát vì sao hồ sơ bị từ chối ở bước sau.",
+          "why_plain": "Biết rõ có hồ sơ vào để còn báo lại người gửi kiểm tra.",
+          "qa_footer": "pilot_case_id=synthetic-case-leak01 · schema=pilot-input.v1"
+        },
+        {
+          "step": 2,
+          "status": "fail",
+          "short_tech": "CHẶN waterDepth",
+          "short_plain": "CHẶN: mục cấm",
+          "what_tech": "Validator bắt được trường cấm waterDepth=4.2 (ẩn tên khóa thô khi ghi log) → trả invalid_input (forbidden_field).",
+          "what_plain": "Hệ thống phát hiện thông tin chỉ có sau khi nước rút nên lập tức dừng hồ sơ này.",
+          "why_tech": "Nếu không chặn, rò rỉ hậu sự cố làm mô hình đánh giá sai độ chính xác và vi phạm giả định FNOL.",
+          "why_plain": "Dùng thông tin biết sau để đoán việc trước sẽ khiến kết quả sai lệch nghiêm trọng.",
+          "qa_footer": "error_code=forbidden_field · field_path=features.<unknown_field> · raw_value_logged=false"
+        },
+        {
+          "step": 3,
+          "status": "locked",
+          "short_tech": "Khóa",
+          "short_plain": "Đã khóa",
+          "what_tech": "Bước ước lượng không được gọi vì bước ② đã chặn.",
+          "what_plain": "Không tính con số ước tính cho hồ sơ này.",
+          "why_tech": "Cơ chế fail-closed đảm bảo dữ liệu lỗi không bao giờ chạm tới mô hình.",
+          "why_plain": "Chặn sớm để tránh đưa ra con số sai.",
+          "qa_footer": "inference_called=false · skipped_due_to_step=2"
+        },
+        {
+          "step": 4,
+          "status": "locked",
+          "short_tech": "Khóa",
+          "short_plain": "Đã khóa",
+          "what_tech": "Không tính khoảng CQR 90%.",
+          "what_plain": "Không tạo khoảng dao động.",
+          "why_tech": "Không thể tạo khoảng bất định hợp lệ từ dữ liệu đầu vào bị lỗi.",
+          "why_plain": "Dừng hoàn toàn thay vì cố tính tạm.",
+          "qa_footer": "research_output=null · locked=true"
+        },
+        {
+          "step": 5,
+          "status": "locked",
+          "short_tech": "Khóa",
+          "short_plain": "Đã khóa",
+          "what_tech": "Không chạy luật so sánh ngưỡng.",
+          "what_plain": "Không đưa ra gợi ý ưu tiên.",
+          "why_tech": "Ngăn gợi ý giả xuất hiện trên hồ sơ vi phạm anti-leakage.",
+          "why_plain": "Không tạo gợi ý gây hiểu nhầm cho chuyên viên.",
+          "qa_footer": "policy_evaluated=false · locked=true"
+        },
+        {
+          "step": 6,
+          "status": "locked",
+          "short_tech": "Khóa review",
+          "short_plain": "Khóa xử lý",
+          "what_tech": "Giao diện khóa nút thao tác reviewer và chỉ cho phép operator ghi nhận can thiệp sửa nguồn.",
+          "what_plain": "Mời bộ phận vận hành kiểm tra và gửi lại hồ sơ sạch.",
+          "why_tech": "Không cho phép reviewer bấm duyệt qua một hồ sơ có lỗi đầu vào nghiêm trọng.",
+          "why_plain": "Đảm bảo hồ sơ phải được làm sạch trước khi xem xét.",
+          "qa_footer": "review_controls=disabled · operator_tracking_allowed=true"
+        }
+      ]
+    },
+    {
+      "scenario_id": "dirty_id_or_log_error",
+      "data_origin": "synthetic_sprint5_contract",
+      "decision_key": "stop",
+      "failed_step": 1,
+      "trigger_field_tech": "QA-20: pilot_case_id='case***[redacted]' · QA-04: missing run_id / os.fchmod fault",
+      "trigger_field_plain": "Mã hồ sơ thiếu hoặc không hợp lệ (đã che bớt) · lỗi khóa nhật ký an toàn",
+      "refusal_summary_tech": "Ẩn/redact mã bẩn trước khi ghi log; không gọi mô hình; bật cờ stop bền vững qua mọi lần rerun.",
+      "refusal_summary_plain": "Che thông tin lỗi, không giữ kết quả cũ và tạm dừng toàn bộ lượt xem để tránh nhầm lẫn.",
+      "reason_tech": "Mã định danh bẩn/thiếu (QA-04/20) hoặc lỗi ghi nhật ký/lệch phiên bản kích hoạt khóa cứng fail-closed toàn phiên.",
+      "reason_plain": "Mã hồ sơ không đúng hoặc hệ thống lưu bị lỗi nên toàn bộ lượt xem được tạm dừng an toàn.",
+      "receipt": null,
+      "steps": [
+        {
+          "step": 1,
+          "status": "fail",
+          "short_tech": "CHẶN ID / Log",
+          "short_plain": "CHẶN: mã lỗi",
+          "what_tech": "Preflight từ chối mã định danh không an toàn (QA-04 thiếu run_id, QA-20 sai regex) và che thành null trong log. Lỗi ghi log (os.fchmod) cũng kích hoạt dừng cứng toàn phiên.",
+          "what_plain": "Phát hiện mã hồ sơ thiếu hoặc sai quy ước nên hệ thống che lại và tạm dừng ngay từ cổng đầu.",
+          "why_tech": "Mã bẩn có thể gây chèn đường dẫn, mất khả năng truy vết hoặc rò rỉ dữ liệu nhạy cảm vào audit log.",
+          "why_plain": "Nếu mã hồ sơ sai, sau này sẽ không đối chiếu được ai đã xem hồ sơ nào.",
+          "qa_footer": "preflight=replay_case_id_unsafe|replay_run_id_unsafe · id_redacted=null · os.fchmod_guard=active"
+        },
+        {
+          "step": 2,
+          "status": "locked",
+          "short_tech": "Khóa",
+          "short_plain": "Đã khóa",
+          "what_tech": "Ngừng kiểm tra đặc trưng sau khi cổng ① chặn.",
+          "what_plain": "Tạm dừng các bước kiểm tra tiếp theo.",
+          "why_tech": "Không xử lý tiếp khi danh tính hồ sơ hoặc nhật ký chưa đáng tin.",
+          "why_plain": "Phải chắc chắn mã hồ sơ đúng rồi mới xem nội dung.",
+          "qa_footer": "skipped_due_to_step=1"
+        },
+        {
+          "step": 3,
+          "status": "locked",
+          "short_tech": "Khóa",
+          "short_plain": "Đã khóa",
+          "what_tech": "Không gọi bất kỳ bộ suy luận nào.",
+          "what_plain": "Không tính toán ước lượng.",
+          "why_tech": "Chặn tuyệt đối nguy cơ dùng mô hình sai phiên bản hoặc không có log đối soát.",
+          "why_plain": "Tránh tạo kết quả mà không lưu lại được dấu vết kiểm tra.",
+          "qa_footer": "inference_called=false"
+        },
+        {
+          "step": 4,
+          "status": "locked",
+          "short_tech": "Khóa",
+          "short_plain": "Đã khóa",
+          "what_tech": "Không xuất khoảng dự báo.",
+          "what_plain": "Không hiển thị khoảng dao động.",
+          "why_tech": "Xóa sạch output cũ khỏi giao diện để tránh nhầm với hồ sơ vừa gửi.",
+          "why_plain": "Không để số của hồ sơ trước hiện nhầm lên hồ sơ đang lỗi.",
+          "qa_footer": "stale_output_cleared=true"
+        },
+        {
+          "step": 5,
+          "status": "locked",
+          "short_tech": "Khóa",
+          "short_plain": "Đã khóa",
+          "what_tech": "Không đánh giá luật điều phối.",
+          "what_plain": "Không đưa ra gợi ý.",
+          "why_tech": "Tránh tạo cảm giác hồ sơ đã được phân luồng hợp lệ.",
+          "why_plain": "Rõ ràng trạng thái dừng để người phụ trách xử lý.",
+          "qa_footer": "policy_evaluated=false"
+        },
+        {
+          "step": 6,
+          "status": "locked",
+          "short_tech": "Khóa phiên",
+          "short_plain": "Tạm dừng phiên",
+          "what_tech": "Bật cờ stop bền vững trong session_state; nút xử lý và form review bị khóa cứng, không tự thử lại.",
+          "what_plain": "Khóa nút thao tác để tránh bấm lặp. Người phụ trách kiểm tra xong mới mở lại.",
+          "why_tech": "Đảm bảo 0 sự kiện mất dấu vết và 0 trường hợp kết quả lỗi bị hiển thị như kết quả hợp lệ.",
+          "why_plain": "Dừng gọn một chỗ giúp sửa nhanh và không gây sai sót dây chuyền.",
+          "qa_footer": "stop_flag=persistent · auto_retry=false · os.fchmod=0600 (POSIX) / owner-ACL (Win)"
+        }
+      ]
+    }
+  ],
+  "xai_sections": {
+    "rq1_uncertainty": {
+      "title_tech": "Giải thích bằng Độ bất định (RQ1 — Mondrian CQR vs Pooled)",
+      "title_plain": "Mức độ chắc chắn theo từng khu vực (vùng đông vs vùng ít hồ sơ)",
+      "summary_tech": "XAI trong bảo hiểm thiên tai không chỉ hỏi 'biến nào quan trọng', mà hỏi 'hệ thống có đủ dữ liệu ở vùng này để tự tin không?'. Pooled dùng 1 độ rộng chung dễ phủ thừa vùng đông và hụt vùng thưa; Mondrian CQR tách theo county_tier và tự fallback về pooled khi cỡ mẫu < 200 để bảo vệ độ phủ danh nghĩa 90%.",
+      "summary_plain": "Một vùng có hàng nghìn hồ sơ ngập sẽ dễ ước tính hơn một vùng mới chỉ có vài chục hồ sơ. Thay vì dùng chung một biên an toàn, hệ thống đo riêng từng nhóm vùng và tự chuyển về mức dự phòng chung nếu vùng đó quá ít hồ sơ.",
+      "chart_badge": "Sơ đồ cơ chế kiểm toán — số chi tiết chờ snapshot Pre-Test được duyệt",
+      "validation_metrics": null
+    },
+    "rq2_shap": {
+      "title_tech": "Kiểm toán độ ổn định SHAP (RQ2 ★ — Đặt SHAP weight = 0)",
+      "title_plain": "Vì sao không dùng 'điểm rối giải thích' để quyết định chuyển hồ sơ",
+      "summary_tech": "Nhiều hệ thống AI gắn biểu đồ SHAP cho đẹp nhưng không kiểm tra độ ổn định. Blue Umbrella kiểm toán TreeSHAP qua 20+ seed retrain trên validation so với đối chứng ensemble variance. Vì kết quả RQ2 âm tính, nhóm chủ động đặt SHAP weight = 0 trong luật điều tuyến thay vì giữ lại cho đẹp slide.",
+      "summary_plain": "Nếu chạy lại cùng một công cụ nhiều lần mà lời giải thích cứ đổi chiều liên tục thì không thể dùng nó làm căn cứ chuyển hồ sơ. Sau khi kiểm tra kỹ, nhóm chủ động loại chỉ số này ra khỏi quy tắc ưu tiên để giữ hệ thống gọn và đáng tin.",
+      "chart_badge": "Sơ đồ cơ chế kiểm toán — số chi tiết chờ snapshot Pre-Test được duyệt",
+      "validation_metrics": null
+    },
+    "models_and_features": {
+      "title_tech": "Tiến hóa mô hình (M0–M4) & Ranh giới 50 đặc trưng hợp lệ",
+      "title_plain": "Tiến trình mô hình & 50 thông tin được phép sử dụng",
+      "summary_tech": "Hệ thống đi từ M0 (Gamma GLM log-link + cờ missing) đến M1 (OpenFEMA), M2 (+NOAA+SVI) và M3 (Hybrid đúng thang Jensen; M4 không kích hoạt trong core). Toàn bộ 50 đặc trưng allowlist tách biệt hoàn toàn khỏi county_fips metadata và chặn sạch biến hậu sự cố (QA-12..17: 0/6 ca lọt qua).",
+      "summary_plain": "Hệ thống bắt đầu từ mô hình thống kê cơ bản rồi nâng cấp dần với lịch sử thời tiết và đặc điểm vùng. Mọi thông tin chỉ biết sau trận ngập hoặc thông tin cá nhân không cần thiết đều bị chặn ngay từ cửa vào.",
+      "chart_badge": "Sơ đồ kiến trúc mô hình — bảng điểm thật chờ phê duyệt xuất bản",
+      "validation_metrics": null
+    },
+    "human_in_the_loop": {
+      "title_tech": "Con người làm chủ & Cơ chế Fail-closed",
+      "title_plain": "Chuyên viên luôn là người đưa ra quyết định cuối",
+      "summary_tech": "Chỉ có đúng 3 thao tác của chuyên viên (continue_review, escalate, override_ignore_suggestion). Tuyệt đối không có nút Duyệt chi / Từ chối / Báo giá. Khi thiếu hash, lệch phiên bản hoặc lỗi ghi nhật ký (os.fchmod / ACL), toàn phiên dừng cứng và ẩn sạch kết quả cũ.",
+      "summary_plain": "Trên màn hình chỉ có 3 nút: Tiếp tục xem, Chuyển cấp trên, và Bỏ qua gợi ý. Không bao giờ có nút tự động duyệt trả tiền, từ chối bảo hiểm hay báo phí. Khi có sự cố lưu trữ, hệ thống tự dừng để kiểm tra.",
+      "chart_badge": "Sơ đồ ranh giới an toàn vận hành (Sprint 5)",
+      "validation_metrics": null
+    }
+  },
+  "sprint5_runs": [
+    {
+      "run_id": "d048fa57145b4817",
+      "label": "Smoke trước sửa",
+      "short_meta": "3/3 · 8/8 audit",
+      "env": "macOS · Python 3.12.16 · PreviewOnly",
+      "warning_banner": null,
+      "proven_left": "3/3 hoàn tất · Audit 8/8 PASS · 2 reviewer actions (1 continue, 1 escalate)",
+      "unproven_right": "Thiếu tracking can thiệp độc lập cho ca invalid (đã sửa ở run sau)",
+      "metrics": {
+        "completion_rate": "100% (3/3)",
+        "latency_p50_ms": 0.189,
+        "latency_p95_ms": 1.974,
+        "review_duration_p50_ms": 193573.3,
+        "review_duration_p95_ms": 210437.1,
+        "feedback_response_rate": "50%",
+        "escalation_rate": "50%",
+        "override_rate": null,
+        "intervention_rate": null,
+        "forbidden_accepted": "— Không nằm trong scope 3 fixture"
+      }
+    },
+    {
+      "run_id": "98a19f5761584abd",
+      "label": "Smoke sau sửa",
+      "short_meta": "3/3 · tracking 3/3",
+      "env": "macOS · Python 3.12.16 · PreviewOnly",
+      "warning_banner": null,
+      "proven_left": "3/3 hoàn tất · Tracking độc lập 3/3 · 1 can thiệp mô phỏng (input_correction)",
+      "unproven_right": "Không đo feedback hay hành động reviewer trong run này",
+      "metrics": {
+        "completion_rate": "100% (3/3)",
+        "latency_p50_ms": 0.993,
+        "latency_p95_ms": 2.793,
+        "review_duration_p50_ms": null,
+        "review_duration_p95_ms": null,
+        "feedback_response_rate": null,
+        "escalation_rate": null,
+        "override_rate": null,
+        "intervention_rate": "1/3 events/case (mô phỏng)",
+        "forbidden_accepted": "— Không nằm trong scope 3 fixture"
+      }
+    },
+    {
+      "run_id": "a1b2c3d4e5f6",
+      "label": "Tích hợp E6",
+      "short_meta": "17/17 · 36 events",
+      "env": "macOS · Python 3.12.16 · /private/tmp (ephemeral)",
+      "warning_banner": null,
+      "proven_left": "0/6 ca chứa trường cấm QA-12..17 lọt qua · 36/36 event ID duy nhất, 0 lỗi provenance",
+      "unproven_right": "Full 20-case Manual UI matrix: Đang chờ (QA-04/11/20 chưa qua UI fixture)",
+      "metrics": {
+        "completion_rate": "100% (17/17 admitted)",
+        "latency_p50_ms": 0.145,
+        "latency_p95_ms": 0.224,
+        "review_duration_p50_ms": null,
+        "review_duration_p95_ms": null,
+        "feedback_response_rate": null,
+        "escalation_rate": "1/1 (scripted)",
+        "override_rate": null,
+        "intervention_rate": "1/17 events/case (mô phỏng)",
+        "forbidden_accepted": "0/6 (QA-12..17)"
+      }
+    },
+    {
+      "run_id": "0c39259",
+      "label": "Colab/Linux",
+      "short_meta": "273/1/0 · backend 17/17",
+      "env": "Google Colab · Linux · Python 3.12",
+      "warning_banner": null,
+      "proven_left": "273 passed, 1 skipped (nhánh Windows), 0 failed · Backend 17/17 mode 0600 · 0/6 trường cấm",
+      "unproven_right": "Chưa xác minh WSL2 hoặc pilot có người review thực tế",
+      "metrics": {
+        "completion_rate": "100% (17/17 backend)",
+        "latency_p50_ms": null,
+        "latency_p95_ms": null,
+        "review_duration_p50_ms": null,
+        "review_duration_p95_ms": null,
+        "feedback_response_rate": null,
+        "escalation_rate": null,
+        "override_rate": null,
+        "intervention_rate": null,
+        "forbidden_accepted": "0/6 (QA-12..17)"
+      }
+    },
+    {
+      "run_id": "cloud_smoke",
+      "label": "Cloud Smoke",
+      "short_meta": "3/3 completed",
+      "env": "Streamlit Community Cloud · Linux · Python 3.12",
+      "warning_banner": "Chỉ kiểm chứng khởi động cơ bản — quyền file, lưu trữ, phân quyền và nhiều phiên đồng thời đều Chưa xác minh.",
+      "proven_left": "3/3 completed trên Replay App · Hai app khởi động sạch, giữ nguyên banner tắt suy luận",
+      "unproven_right": "Quyền file, lưu trữ, phân quyền, nhiều phiên đồng thời và raw JSONL: Chưa xác minh",
+      "metrics": {
+        "completion_rate": "100% (3/3 smoke)",
+        "latency_p50_ms": null,
+        "latency_p95_ms": null,
+        "review_duration_p50_ms": null,
+        "review_duration_p95_ms": null,
+        "feedback_response_rate": null,
+        "escalation_rate": null,
+        "override_rate": null,
+        "intervention_rate": null,
+        "forbidden_accepted": null
+      }
+    }
+  ],
+  "test_suites": {
+    "macos_latest": {
+      "env": "macOS · Python 3.12.16",
+      "passed": 277,
+      "skipped": 1,
+      "failed": 0,
+      "breakdown": "S5.2: 86 | S5.3: 81 | S5.4: 108 | QA preview: 2 + 1 skipped"
+    },
+    "colab_linux": {
+      "commit": "0c39259",
+      "env": "Colab/Linux · Python 3.12",
+      "passed": 273,
+      "skipped": 1,
+      "failed": 0,
+      "note": "Đối chiếu độc lập — không trộn với macOS 277/1/0"
+    }
+  },
+  "governance": {
+    "ownership": "Nhóm KMN · Ái Mỹ (Lead S5.2–S5.4) · Kim Ngân (QA / synthetic / audit log)",
+    "cloud_links": [
+      {
+        "label": "↗ Audit App",
+        "url": "https://flood-insurance-audit.streamlit.app",
+        "tooltip": "Khởi động cơ bản trên Cloud · Không nhập dữ liệu thật"
+      },
+      {
+        "label": "↗ Replay App",
+        "url": "https://flood-insurance-replay.streamlit.app",
+        "tooltip": "Khởi động cơ bản trên Cloud · Không nhập dữ liệu thật"
+      }
+    ],
+    "dod_items": [
+      { "item": "Use case, người dùng, dữ liệu, thời hạn, tiêu chí go/no-go & owner", "status": "pending" },
+      { "item": "Cohort, volume cap, lịch chạy, quyền truy cập & điều kiện dừng", "status": "pending" },
+      { "item": "Data contract có schema/version, validation & provenance", "status": "technical_ready" },
+      { "item": "Luồng end-to-end cô lập, không kết nối production", "status": "technical_ready" },
+      { "item": "Reviewer override/escalate & event log đầy đủ", "status": "technical_ready" },
+      { "item": "Privacy/security checklist & quyền sử dụng dữ liệu", "status": "pending" },
+      { "item": "Định nghĩa trước chỉ số vận hành, tách khỏi metric model", "status": "technical_ready" },
+      { "item": "Kết quả official pilot & quyết định Go/No-Go", "status": "pending" },
+      { "item": "Hướng dẫn chạy lại, test & trạng thái artifact cập nhật", "status": "technical_ready" }
+    ],
+    "pending_approvals": [
+      "Product / Underwriting Owner: ký cohort, volume cap, lịch chạy & tiêu chí Go/No-Go",
+      "Security / Privacy Owner: duyệt quyền dữ liệu, retention/xóa & kiểm soát Cloud",
+      "Independent QA (Kim Ngân): nghiệm thu Full 20-case Manual UI matrix & audit log chính thức",
+      "ML Owner: quyết định có mở khóa inference trên artifact v1.0-pretest-freeze hay giữ tắt"
+    ]
+  }
+}

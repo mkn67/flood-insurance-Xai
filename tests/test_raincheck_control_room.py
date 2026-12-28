@@ -546,3 +546,116 @@ def test_query_param_deep_link_initialization() -> None:
     assert at.session_state["rc_scenario_id"] == "sparse_wide_escalate"
     assert at.session_state["rc_xai_tab"] == "rq3_routing"
     assert 'id="tier-3"' in _all_rendered_markdown(at)
+
+
+def test_reviewer_plotly_charts_have_zero_jargon() -> None:
+    import importlib.util
+
+    spec = importlib.util.spec_from_file_location("rc_app_mod_charts", str(APP_PATH))
+    assert spec is not None and spec.loader is not None
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+
+    banned = (
+        "CQR",
+        "WAPE",
+        "SSE",
+        "SER",
+        "SHAP",
+        "Mondrian",
+        "Holm",
+        "Spearman",
+        "Lockbox",
+        "Conformal",
+        "Dot plot",
+        "Predicted-Loss",
+        "KernelSHAP",
+        "Q90_train",
+        "county_tier",
+        "seed",
+        "RQ1",
+        "RQ2",
+        "RQ3",
+    )
+
+    def _collect_strings(obj: object, out: list[str]) -> None:
+        if isinstance(obj, str):
+            out.append(obj)
+        elif isinstance(obj, (list, tuple)):
+            for item in obj:
+                _collect_strings(item, out)
+        elif isinstance(obj, dict):
+            for v in obj.values():
+                _collect_strings(v, out)
+
+    checks = [
+        ("sprint1_data", "compare"),
+        ("models_and_features", "compare"),
+        ("rq1_uncertainty", "compare"),
+        ("rq1_uncertainty", "helene"),
+        ("rq2_shap", "compare"),
+        ("rq3_routing", "compare"),
+    ]
+    for sec_key, view in checks:
+        fig = mod._render_tier3_chart(sec_key, "reviewer", rq1_view=view)
+        payload = fig.to_plotly_json()
+        strings: list[str] = []
+        for tr in payload.get("data", []):
+            for field in ("name", "text", "customdata", "hovertemplate", "hovertext", "x", "y"):
+                if field in tr:
+                    _collect_strings(tr[field], strings)
+        layout = payload.get("layout", {})
+        for axis in ("xaxis", "yaxis"):
+            _collect_strings(layout.get(axis, {}).get("title"), strings)
+        for ann in layout.get("annotations", []):
+            _collect_strings(ann.get("text"), strings)
+        joined = " | ".join(strings)
+        for tok in banned:
+            assert not re.search(rf"(?<![A-Za-z0-9_]){re.escape(tok)}(?![A-Za-z0-9_])", joined, flags=re.I), (
+                f"Thuật ngữ '{tok}' còn lộ trên biểu đồ Chuyên viên ({sec_key}/{view}): {joined}"
+            )
+
+
+def test_page2_gate_fips_and_blocked_step1_no_future_leak() -> None:
+    snap = load_and_validate_snapshot()
+    at = AppTest.from_file(str(APP_PATH), default_timeout=20).run()
+    assert not at.exception
+    _go_to_page(at, "xai")
+
+    # Scenario 2 (Sparse) Gate 01 must NOT hardcode Miami-Dade 12086
+    next(b for b in at.button if b.key == "rc_case_btn_sparse_wide_escalate").click().run()
+    assert not at.exception
+    s2_md = _all_rendered_markdown(at)
+    assert "48999" in s2_md and "12086" not in s2_md
+
+    # Scenario 4 (post_loss_leak): Step 1 must NOT leak waterDepth; Step 3 must show locked status
+    next(b for b in at.button if b.key == "rc_case_btn_post_loss_leak").click().run()
+    assert not at.exception
+    picker = next(w for w in at.segmented_control if w.key == "rc_step_picker_leader")
+    picker.set_value(snap["roles_copy"]["leader"]["step_labels"][0]).run()
+    assert not at.exception
+    step1_summary = re.search(r'<div class="rc-step-summary.*?</div>\s*</div>', _all_rendered_markdown(at), flags=re.S)
+    assert step1_summary is not None
+    assert "waterDepth" not in step1_summary.group(0)
+
+    picker = next(w for w in at.segmented_control if w.key == "rc_step_picker_leader")
+    picker.set_value(snap["roles_copy"]["leader"]["step_labels"][2]).run()
+    assert not at.exception
+    step3_summary = re.search(r'<div class="rc-step-summary.*?</div>\s*</div>', _all_rendered_markdown(at), flags=re.S)
+    assert step3_summary is not None
+    assert "Khóa an toàn" in step3_summary.group(0)
+    assert "waterDepth" not in step3_summary.group(0)
+
+
+def test_snapshot_is_not_gitignored() -> None:
+    import subprocess
+
+    repo_root = Path(__file__).resolve().parents[1]
+    res = subprocess.run(
+        ["git", "check-ignore", "docs/sprint 5/raincheck_control_room_snapshot.json"],
+        cwd=repo_root,
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    assert res.returncode == 1, f"Snapshot vẫn đang bị .gitignore chặn: {res.stdout}"

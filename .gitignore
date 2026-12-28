@@ -10,6 +10,7 @@ output/
 *.tar.gz
 *.gz
 *.json
+!docs/sprint 5/raincheck_control_room_snapshot.json
 *.duckdb
 *.db
 *.sqlite3

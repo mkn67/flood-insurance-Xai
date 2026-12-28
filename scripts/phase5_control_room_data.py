@@ -1,4 +1,4 @@
-"""Fail-closed snapshot loader and Go/No-Go exporters for RainCheck Control Room."""
+"""Fail-closed snapshot loader and Go/No-Go exporters for Blue Umbrella DSS."""
 
 from __future__ import annotations
 

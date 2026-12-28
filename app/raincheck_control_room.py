@@ -540,7 +540,10 @@ def _inject_css() -> None:
         <style>
         @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap');
 
-        /* === Clean Luminous Slate Canvas (zero diagonal scratch distractions) === */
+        /* === Lock Ocean Blue theme variables (overrides shared .streamlit/config.toml teal) === */
+        :root, [data-testid="stAppViewContainer"], [class*="stApp"] {{
+            --primary-color: {ACCENT} !important;
+        }}
         html, body, [class*="stApp"] {{
             background-color: {BG} !important;
             background-image: radial-gradient(ellipse 85% 30% at 50% -10%, rgba(2, 132, 199, 0.08), transparent 70%) !important;
@@ -562,6 +565,16 @@ def _inject_css() -> None:
         [data-testid="stTopNavLink"][aria-current="page"] {{
             color: {ACCENT} !important;
             font-weight: 700 !important;
+            background-color: {ACCENT_BG} !important;
+            border-radius: 6px !important;
+        }}
+        div[data-baseweb="select"] > div:focus-within,
+        div[data-baseweb="input"]:focus-within,
+        input:focus-visible,
+        button:focus-visible {{
+            border-color: {ACCENT} !important;
+            box-shadow: 0 0 0 2px rgba(3, 105, 161, 0.22) !important;
+            outline: none !important;
         }}
         [data-testid="stAppDeployButton"],
         [data-testid="stDeployButton"] {{
@@ -2100,12 +2113,21 @@ def _render_tier3_chart(section_key: str, role: str, rq1_view: str = "compare") 
             else ["Test Lockbox (2023–24)", "Calibration (2021–22)", "Validation (2020)", "Train (2015–19)"]
         )
         counts = [100194, 82094, 24406, 270938]
-        notes = [
-            "Helene 51,502 + Milton 16,026 (~67% Lockbox) · mở 1 lần",
-            "Fit phân vị Conformal V0–V3 & khởi tạo V4",
-            "Tinh chỉnh, kiểm định RQ2 (20 seed) & khóa fixed-tau",
-            "Fit M0–M3, county_tier, Q90_train = $189,467",
-        ]
+        notes = (
+            [
+                "Chứa 2 trận bão lớn cuối 2024 — giữ riêng để chấm độc lập",
+                "Dùng để hiệu chỉnh khoảng dao động theo từng nhóm vùng",
+                "Dùng để chọn cấu hình và khóa ngưỡng ưu tiên",
+                "Dữ liệu lịch sử 2015–2019 dùng để huấn luyện ban đầu",
+            ]
+            if role == "reviewer"
+            else [
+                "Helene 51,502 + Milton 16,026 (~67% Lockbox) · mở 1 lần",
+                "Fit phân vị Conformal V0–V3 & khởi tạo V4",
+                "Tinh chỉnh, kiểm định RQ2 (20 seed) & khóa fixed-tau",
+                "Fit M0–M3, county_tier, Q90_train = $189,467",
+            ]
+        )
         fig.add_trace(
             go.Bar(
                 y=splits,
@@ -2149,7 +2171,11 @@ def _render_tier3_chart(section_key: str, role: str, rq1_view: str = "compare") 
                 text=[f"{v:.4f}" for v in val_wape],
                 textposition="outside",
                 textfont=dict(size=10.5, color=MUTED),
-                hovertemplate="<b>%{x}</b><br>Val 2020 (n=24,406): %{y:.4f}<extra></extra>",
+                hovertemplate=(
+                    "<b>%{x}</b><br>Năm 2020 (24,406 hồ sơ): %{y:.4f}<extra></extra>"
+                    if role == "reviewer"
+                    else "<b>%{x}</b><br>Val 2020 (n=24,406): %{y:.4f}<extra></extra>"
+                ),
             )
         )
         fig.add_trace(
@@ -2162,10 +2188,14 @@ def _render_tier3_chart(section_key: str, role: str, rq1_view: str = "compare") 
                 textposition="outside",
                 textfont=dict(size=11, color=INK),
                 customdata=list(zip(test_mae, test_ser)),
-                hovertemplate="<b>%{x}</b><br>Test (n=100,194): %{y:.4f}<br>MAE: %{customdata[0]} · SER: %{customdata[1]}<extra></extra>",
+                hovertemplate=(
+                    "<b>%{x}</b><br>Kiểm tra 2023–24 (100,194 hồ sơ): %{y:.4f}<br>Lệch TB: %{customdata[0]} · Sót vụ lớn: %{customdata[1]}<extra></extra>"
+                    if role == "reviewer"
+                    else "<b>%{x}</b><br>Test (n=100,194): %{y:.4f}<br>MAE: %{customdata[0]} · SER: %{customdata[1]}<extra></extra>"
+                ),
             )
         )
-        y_title = "Sai số WAPE (thấp hơn tốt hơn)"
+        y_title = "Mức sai số (thấp hơn tốt hơn)" if role == "reviewer" else "Sai số WAPE (thấp hơn tốt hơn)"
         y_range = [0.0, 1.58]
     elif section_key == "rq1_uncertainty":
         if rq1_view == "helene":
@@ -2185,7 +2215,11 @@ def _render_tier3_chart(section_key: str, role: str, rq1_view: str = "compare") 
                     text=[f"{v:.2f}%" for v in v2_vals],
                     textposition="outside",
                     textfont=dict(size=11.5, color=INK),
-                    hovertemplate="<b>%{x}</b><br>V2 CQR: %{y:.2f}%<extra></extra>",
+                    hovertemplate=(
+                        "<b>%{x}</b><br>Theo vùng ★: %{y:.2f}%<extra></extra>"
+                        if role == "reviewer"
+                        else "<b>%{x}</b><br>V2 CQR: %{y:.2f}%<extra></extra>"
+                    ),
                 )
             )
             fig.add_trace(
@@ -2197,7 +2231,11 @@ def _render_tier3_chart(section_key: str, role: str, rq1_view: str = "compare") 
                     text=[f"{v:.2f}%" for v in v4_vals],
                     textposition="outside",
                     textfont=dict(size=11.5, color=INK),
-                    hovertemplate="<b>%{x}</b><br>V4 ACI: %{y:.2f}%<br>Độ trễ 180d trước Helene<extra></extra>",
+                    hovertemplate=(
+                        "<b>%{x}</b><br>Tự chỉnh trễ 180 ngày: %{y:.2f}%<br>Phản ứng chậm khi bão lớn ập tới<extra></extra>"
+                        if role == "reviewer"
+                        else "<b>%{x}</b><br>V4 ACI: %{y:.2f}%<br>Độ trễ 180d trước Helene<extra></extra>"
+                    ),
                 )
             )
             fig.add_hline(y=90.0, line_dash="dash", line_color=MUTED, line_width=1.3, layer="below")
@@ -2213,13 +2251,23 @@ def _render_tier3_chart(section_key: str, role: str, rq1_view: str = "compare") 
             overall_cov = [86.44, 86.88, 91.87, 92.22, 81.72]
             sparse_cov = [92.63, 91.09, 88.25, 88.22, 88.78]
             mean_widths = ["$169,262", "$171,396", "$185,612", "$188,556", "$140,726"]
-            ci_notes = [
-                "Tham chiếu cơ sở (Sparse: 9,846 đơn / 650 hạt)",
-                "V1−V0 Sparse: −1.53pp [−1.84; −1.23]pp",
-                "V2−V0 Sparse: −4.38pp [−5.52; −3.35]pp · Chọn chuẩn",
-                "V3−V0 Sparse: −4.41pp [−5.56; −3.39]pp · Đắt & nặng hơn",
-                "V4−V0 Sparse: −3.85pp [−5.28; −2.67]pp (Holm p=5.8e-9)",
-            ]
+            ci_notes = (
+                [
+                    "Cách dùng chung cơ bản (9,846 hồ sơ ít mẫu)",
+                    "Cách tách vùng cơ bản: thấp hơn dùng chung 1.53 điểm %",
+                    "Cách được chọn: cân bằng nhất trên cả tổng thể lẫn vùng ít mẫu",
+                    "Cách thêm trọng số: độ rộng lớn hơn và phức tạp hơn",
+                    "Cách tự chỉnh trễ 180 ngày: hụt mạnh khi bão lớn ập tới",
+                ]
+                if role == "reviewer"
+                else [
+                    "Tham chiếu cơ sở (Sparse: 9,846 đơn / 650 hạt)",
+                    "V1−V0 Sparse: −1.53pp [−1.84; −1.23]pp",
+                    "V2−V0 Sparse: −4.38pp [−5.52; −3.35]pp · Chọn chuẩn",
+                    "V3−V0 Sparse: −4.41pp [−5.56; −3.39]pp · Đắt & nặng hơn",
+                    "V4−V0 Sparse: −3.85pp [−5.28; −2.67]pp (Holm p=5.8e-9)",
+                ]
+            )
             # Shaded 88%-92% target band + 90% dashed line
             fig.add_hrect(y0=88, y1=92, fillcolor="rgba(2,132,199,0.06)", line_width=0, layer="below")
             fig.add_hline(y=90.0, line_dash="dash", line_color=MUTED, line_width=1.2, layer="below")
@@ -2249,7 +2297,11 @@ def _render_tier3_chart(section_key: str, role: str, rq1_view: str = "compare") 
                     textposition="top center",
                     textfont=dict(size=10.5, color=ACCENT_DARK),
                     customdata=[(mean_widths[i], ci_notes[i]) for i in pass_idx],
-                    hovertemplate="<b>%{x}</b><br>Overall (n=100,194): %{y:.2f}%<br>Độ rộng TB: %{customdata[0]}<br>%{customdata[1]}<extra></extra>",
+                    hovertemplate=(
+                        "<b>%{x}</b><br>Tổng thể (100,194 hồ sơ): %{y:.2f}%<br>Độ rộng TB: %{customdata[0]}<br>%{customdata[1]}<extra></extra>"
+                        if role == "reviewer"
+                        else "<b>%{x}</b><br>Overall (n=100,194): %{y:.2f}%<br>Độ rộng TB: %{customdata[0]}<br>%{customdata[1]}<extra></extra>"
+                    ),
                 )
             )
             # Overall < 90% (Amber — clear legend!)
@@ -2264,7 +2316,11 @@ def _render_tier3_chart(section_key: str, role: str, rq1_view: str = "compare") 
                     textposition="bottom center",
                     textfont=dict(size=10.5, color="#92400E"),
                     customdata=[(mean_widths[i], ci_notes[i]) for i in fail_idx],
-                    hovertemplate="<b>%{x}</b><br>Overall (n=100,194): %{y:.2f}%<br>Độ rộng TB: %{customdata[0]}<br>%{customdata[1]}<extra></extra>",
+                    hovertemplate=(
+                        "<b>%{x}</b><br>Tổng thể (100,194 hồ sơ): %{y:.2f}%<br>Độ rộng TB: %{customdata[0]}<br>%{customdata[1]}<extra></extra>"
+                        if role == "reviewer"
+                        else "<b>%{x}</b><br>Overall (n=100,194): %{y:.2f}%<br>Độ rộng TB: %{customdata[0]}<br>%{customdata[1]}<extra></extra>"
+                    ),
                 )
             )
             # Sparse (%) — crisp Slate hollow diamond
@@ -2279,7 +2335,11 @@ def _render_tier3_chart(section_key: str, role: str, rq1_view: str = "compare") 
                     textposition=["top center", "top center", "bottom center", "bottom center", "bottom center"],
                     textfont=dict(size=10, color=MUTED),
                     customdata=ci_notes,
-                    hovertemplate="<b>%{x}</b><br>Sparse (n=9,846, 650 hạt): %{y:.2f}%<br>%{customdata}<extra></extra>",
+                    hovertemplate=(
+                        "<b>%{x}</b><br>Nhóm ít mẫu (9,846 hồ sơ): %{y:.2f}%<br>%{customdata}<extra></extra>"
+                        if role == "reviewer"
+                        else "<b>%{x}</b><br>Sparse (n=9,846, 650 hạt): %{y:.2f}%<br>%{customdata}<extra></extra>"
+                    ),
                 )
             )
             fig.add_annotation(
@@ -2303,7 +2363,11 @@ def _render_tier3_chart(section_key: str, role: str, rq1_view: str = "compare") 
                 font=dict(color=INK_SOFT, size=11, family="Inter, sans-serif"),
                 legend=dict(orientation="h", yanchor="bottom", y=1.02, xanchor="left", x=0, font=dict(size=10.5)),
                 yaxis=dict(
-                    title="Độ phủ · Dot plot (dải 88%–92%)",
+                    title=(
+                        "Độ phủ thực tế (dải mục tiêu 88%–92%)"
+                        if role == "reviewer"
+                        else "Độ phủ · Dot plot (dải 88%–92%)"
+                    ),
                     range=[78, 96.5],
                     gridcolor="#F1F5F9",
                     fixedrange=True,
@@ -2318,11 +2382,19 @@ def _render_tier3_chart(section_key: str, role: str, rq1_view: str = "compare") 
             else ["SHAP_bg\n(chẩn đoán)", "SHAP_model\n(Spearman)", "Ensemble var\n(đối chứng)"]
         )
         vals = [-0.1643, -0.0765, 0.1409]
-        notes = [
-            "KernelSHAP mẫu 90 đơn — chỉ chẩn đoán phụ",
-            "Val 2020 (n=24,406, 20 seed) — ngược kỳ vọng",
-            "Đối chứng bắt buộc (n=24,406) — thắng tuyệt đối",
-        ]
+        notes = (
+            [
+                "Thử phụ trên 90 hồ sơ cân bằng — chỉ để đối chiếu",
+                "Kiểm tra năm 2020 (24,406 hồ sơ) — đi ngược kỳ vọng",
+                "Mốc đối chứng đơn giản (24,406 hồ sơ) — đúng hướng hơn",
+            ]
+            if role == "reviewer"
+            else [
+                "KernelSHAP mẫu 90 đơn — chỉ chẩn đoán phụ",
+                "Val 2020 (n=24,406, 20 seed) — ngược kỳ vọng",
+                "Đối chứng bắt buộc (n=24,406) — thắng tuyệt đối",
+            ]
+        )
         fig.add_trace(
             go.Bar(
                 x=labels,
@@ -2333,7 +2405,11 @@ def _render_tier3_chart(section_key: str, role: str, rq1_view: str = "compare") 
                 textfont=dict(size=11.5, color=INK),
                 width=0.46,
                 customdata=notes,
-                hovertemplate="<b>%{x}</b><br>Spearman rho: %{y:+.4f}<br>%{customdata}<extra></extra>",
+                hovertemplate=(
+                    "<b>%{x}</b><br>Độ đồng thuận: %{y:+.4f}<br>%{customdata}<extra></extra>"
+                    if role == "reviewer"
+                    else "<b>%{x}</b><br>Spearman rho: %{y:+.4f}<br>%{customdata}<extra></extra>"
+                ),
             )
         )
         fig.add_hline(y=0.0, line_color=INK, line_width=1.2)
@@ -2357,15 +2433,24 @@ def _render_tier3_chart(section_key: str, role: str, rq1_view: str = "compare") 
         cqr_sse = [11.97, 21.19, 35.22, 43.67]
         pred_sse = [35.46, 41.20, 48.60, 54.31]
         rand_sse = [59.28, 69.45, 79.44, 84.57]
-        cqr_hover = [
-            "n=100,194 (1,303 hạt) · SSE=11.97%",
-            "n=100,194 (1,303 hạt) · SSE=21.19%",
-            "−13.38pp vs Predicted-Loss · 95% CI [−19.15; −6.48]pp · WAPE −2.55pp",
-            "n=100,194 (1,303 hạt) · SSE=43.67%",
-        ]
+        cqr_hover = (
+            [
+                "100,194 hồ sơ · Sai số lớn lọt qua: 11.97%",
+                "100,194 hồ sơ · Sai số lớn lọt qua: 21.19%",
+                "Giảm 13.38 điểm % so với xếp theo số tiền dự báo",
+                "100,194 hồ sơ · Sai số lớn lọt qua: 43.67%",
+            ]
+            if role == "reviewer"
+            else [
+                "n=100,194 (1,303 hạt) · SSE=11.97%",
+                "n=100,194 (1,303 hạt) · SSE=21.19%",
+                "−13.38pp vs Predicted-Loss · 95% CI [−19.15; −6.48]pp · WAPE −2.55pp",
+                "n=100,194 (1,303 hạt) · SSE=43.67%",
+            ]
+        )
         fig.add_trace(
             go.Scatter(
-                name="Độ rộng CQR ★" if role == "reviewer" else "CQR USD-width ★",
+                name="Độ rộng dự báo ★" if role == "reviewer" else "CQR USD-width ★",
                 x=cov_levels,
                 y=cqr_sse,
                 mode="lines+markers+text",
@@ -2375,7 +2460,11 @@ def _render_tier3_chart(section_key: str, role: str, rq1_view: str = "compare") 
                 textposition="bottom center",
                 textfont=dict(size=10.5, color=ACCENT_DARK),
                 customdata=cqr_hover,
-                hovertemplate="<b>CQR @ %{x}% tự duyệt</b><br>SSE: %{y:.2f}%<br>%{customdata}<extra></extra>",
+                hovertemplate=(
+                    "<b>Ưu tiên theo độ rộng @ %{x}%</b><br>Sai số lớn lọt qua: %{y:.2f}%<br>%{customdata}<extra></extra>"
+                    if role == "reviewer"
+                    else "<b>CQR @ %{x}% tự duyệt</b><br>SSE: %{y:.2f}%<br>%{customdata}<extra></extra>"
+                ),
             )
         )
         fig.add_trace(
@@ -2386,7 +2475,11 @@ def _render_tier3_chart(section_key: str, role: str, rq1_view: str = "compare") 
                 mode="lines+markers",
                 line=dict(color=WARN_BORDER, width=2.4, dash="dash"),
                 marker=dict(size=8),
-                hovertemplate="<b>Predicted-Loss @ %{x}%</b><br>SSE: %{y:.2f}%<extra></extra>",
+                hovertemplate=(
+                    "<b>Theo số tiền dự báo @ %{x}%</b><br>Sai số lớn lọt qua: %{y:.2f}%<extra></extra>"
+                    if role == "reviewer"
+                    else "<b>Predicted-Loss @ %{x}%</b><br>SSE: %{y:.2f}%<extra></extra>"
+                ),
             )
         )
         fig.add_trace(
@@ -2397,7 +2490,11 @@ def _render_tier3_chart(section_key: str, role: str, rq1_view: str = "compare") 
                 mode="lines+markers",
                 line=dict(color="#CBD5E1", width=2, dash="dot"),
                 marker=dict(size=7),
-                hovertemplate="<b>Random @ %{x}%</b><br>SSE: %{y:.2f}%<extra></extra>",
+                hovertemplate=(
+                    "<b>Chọn ngẫu nhiên @ %{x}%</b><br>Sai số lớn lọt qua: %{y:.2f}%<extra></extra>"
+                    if role == "reviewer"
+                    else "<b>Random @ %{x}%</b><br>SSE: %{y:.2f}%<extra></extra>"
+                ),
             )
         )
         fig.add_shape(
@@ -2551,7 +2648,7 @@ def _render_popover_body(snapshot: Mapping[str, Any]) -> None:
             data=html_bytes,
             file_name="blue_umbrella_gonogo_packet.html",
             mime="text/html",
-            use_container_width=True,
+            width="stretch",
             key="rc_dl_html",
         )
     with d2:
@@ -2560,7 +2657,7 @@ def _render_popover_body(snapshot: Mapping[str, Any]) -> None:
             data=md_bytes,
             file_name="blue_umbrella_gonogo_packet.md",
             mime="text/markdown",
-            use_container_width=True,
+            width="stretch",
             key="rc_dl_md",
         )
 
@@ -2625,7 +2722,7 @@ def _render_header(snapshot: Mapping[str, Any], role: str, role_copy: Mapping[st
         )
         pop_col, hint_col = st.columns([1.15, 1.35], vertical_alignment="center")
         with pop_col:
-            with st.popover("📄 Go/No-Go", use_container_width=True):
+            with st.popover("📄 Go/No-Go", width="stretch"):
                 _render_popover_body(snapshot)
         with hint_col:
             hint_txt = f"Snapshot {meta['snapshot_date']}"
@@ -2681,13 +2778,13 @@ def _render_scenario_buttons(snapshot: Mapping[str, Any], role_copy: Mapping[str
                 role_copy["case_labels"][idx],
                 key=f"rc_case_btn_{case['scenario_id']}",
                 type="primary" if is_active else "secondary",
-                use_container_width=True,
+                width="stretch",
             ):
                 st.session_state["rc_scenario_id"] = case["scenario_id"]
                 _set_selected_step(case["failed_step"] or DEFAULT_STEP, snapshot)
                 st.rerun()
     with btn_cols[5]:
-        if st.button("Đặt lại\n(mặc định)", key="rc_reset_btn", use_container_width=True):
+        if st.button("Đặt lại\n(mặc định)", key="rc_reset_btn", width="stretch"):
             st.session_state["rc_scenario_id"] = DEFAULT_SCENARIO_ID
             st.session_state["_rc_dss_action_by_case"] = {}
             st.session_state["_rc_dss_reason_by_case"] = {}
@@ -2744,7 +2841,7 @@ def _render_tier1(snapshot: Mapping[str, Any], role: str, role_copy: Mapping[str
                 unsafe_allow_html=True,
             )
             fig = _render_receipt_chart(r, role)
-            st.plotly_chart(fig, use_container_width=True, config={"displayModeBar": False})
+            st.plotly_chart(fig, width="stretch", config={"displayModeBar": False})
         else:
             gate_num = active_case["failed_step"] or 1
             shield_title = (
@@ -2950,14 +3047,22 @@ def _render_tier2(snapshot: Mapping[str, Any], role: str, role_copy: Mapping[str
         extra = f" · Lý do: {active_dss_reason}" if active_dss_reason else ""
         what_text = f"Thao tác chuyên viên đang chọn ở Trang 01: {act_lbl}{extra}. " + what_text
 
-    # Gate-specific trigger pill (zero future leakage at Gate 1!)
+    # Gate-specific trigger pill (accurate FIPS per scenario & zero future leakage on blocked cases!)
     if active_case["data_origin"] == "illustrative_mock" and active_case["receipt"] is not None:
         r = active_case["receipt"]
         if step_num == 1:
+            fips_map = {
+                "narrow_normal": ("12086", "Dense", 250000),
+                "sparse_wide_escalate": ("48999", "Sparse", 350000),
+                "borderline_cap_review": ("22051", "Medium", 120000),
+            }
+            fips_code, tier_tag, limit_val = fips_map.get(
+                active_case["scenario_id"], ("12086", "Dense", 250000)
+            )
             gate_badge = (
                 "Đủ 50 trường · hồ sơ giả lập"
                 if role == "reviewer"
-                else "features: 50/50 · county_fips='12086' · limit: $" + f"{250000 if active_case['scenario_id']=='narrow_normal' else (350000 if active_case['scenario_id']=='sparse_wide_escalate' else 120000):,}"
+                else f"features: 50/50 · county_fips='{fips_code}' (giả lập {tier_tag}) · limit: ${limit_val:,}"
             )
         elif step_num == 2:
             gate_badge = "0 thông tin bị cấm" if role == "reviewer" else "forbidden_matches=0 · pii=0"
@@ -2975,7 +3080,21 @@ def _render_tier2(snapshot: Mapping[str, Any], role: str, role_copy: Mapping[str
         else:
             gate_badge = short_headline
     else:
-        gate_badge = trigger_text
+        failed_num = active_case["failed_step"] or 1
+        if step_obj["status"] == "fail":
+            gate_badge = trigger_text
+        elif step_obj["status"] == "locked":
+            gate_badge = (
+                f"Đã khóa sau bước {failed_num}"
+                if role == "reviewer"
+                else f"Khóa an toàn (do Cổng {failed_num} chặn)"
+            )
+        else:
+            gate_badge = (
+                "Đã nhận hồ sơ · chờ bước kiểm tra tiếp"
+                if role == "reviewer"
+                else f"pilot_case_id hợp lệ · chuyển sang Cổng {step_num + 1}"
+            )
 
     refusal_text = STEP_REFUSAL_RULES[step_num]["plain" if role == "reviewer" else "tech"]
     status_label = {"pass": "ĐẠT", "warn": "CẢNH BÁO", "fail": "CHẶN", "locked": "KHÓA"}.get(step_obj["status"], "ĐẠT")
@@ -3064,7 +3183,7 @@ def _render_tier3(snapshot: Mapping[str, Any], role: str, role_copy: Mapping[str
                 SPRINT_TAB_LABELS[sec_key][label_mode],
                 key=f"rc_xai_btn_{sec_key}",
                 type="primary" if sec_key == current_tab else "secondary",
-                use_container_width=True,
+                width="stretch",
             ):
                 st.session_state["rc_xai_tab"] = sec_key
                 st.rerun()
@@ -3144,7 +3263,7 @@ def _render_tier3(snapshot: Mapping[str, Any], role: str, role_copy: Mapping[str
             )
             st.markdown(f'<div class="rc-chart-card-head">{esc(chart_head)}</div>', unsafe_allow_html=True)
             fig = _render_tier3_chart(sec_key, role, rq1_view=rq1_view)
-            st.plotly_chart(fig, use_container_width=True, config={"displayModeBar": False})
+            st.plotly_chart(fig, width="stretch", config={"displayModeBar": False})
 
     if role == "qa":
         meta = snapshot["meta"]
@@ -3191,7 +3310,7 @@ def _render_tier4(snapshot: Mapping[str, Any], role: str, role_copy: Mapping[str
                 btn_lbl,
                 key=f"rc_run_btn_{run['run_id']}",
                 type="primary" if run["run_id"] == current_run_id else "secondary",
-                use_container_width=True,
+                width="stretch",
             ):
                 st.session_state["rc_run_id"] = run["run_id"]
                 st.rerun()
@@ -3321,11 +3440,11 @@ def _render_page_footer_nav(
     left_col, _, right_col = st.columns([1.4, 2.2, 1.4])
     with left_col:
         if prev_label and prev_page is not None:
-            if st.button(prev_label, key=prev_key, use_container_width=True):
+            if st.button(prev_label, key=prev_key, width="stretch"):
                 st.switch_page(prev_page)
     with right_col:
         if next_label and next_page is not None:
-            if st.button(next_label, key=next_key, type="primary", use_container_width=True):
+            if st.button(next_label, key=next_key, type="primary", width="stretch"):
                 st.switch_page(next_page)
 
 
@@ -3419,7 +3538,7 @@ def main() -> None:
             prev_page=page_research,
         )
 
-    page_dss = st.Page(_page_dss, title=t_p1, url_path="dss", default=True)
+    page_dss = st.Page(_page_dss, title=t_p1, default=True)
     page_xai = st.Page(_page_xai, title=t_p2, url_path="xai-trace")
     page_research = st.Page(_page_research, title=t_p3, url_path="research")
     page_readiness = st.Page(_page_readiness, title=t_p4, url_path="readiness")
